@@ -155,7 +155,9 @@ export function selectChart(type: string) {
         ...chart,
         type,
         legend: defaultLegend(type, multi),
-        extraCols: multi ? defaultExtraCols(dataset, axes.valueCol) : [],
+        extraCols: multi
+          ? defaultExtraCols(dataset, axes.valueCol, supports.maxSeries)
+          : [],
         ...columns,
         ...axes,
         title: followsColumns

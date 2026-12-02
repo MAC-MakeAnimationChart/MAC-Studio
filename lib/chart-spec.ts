@@ -91,6 +91,7 @@ const isKorean = (header: string) => /[가-힣]\s*(\([^)]*\))?$/.test(header)
 export function autoTitle(dataset: Dataset, labelCol: number, valueCol: number, type?: string) {
   const label = dataset.headers[labelCol]?.trim() ?? ''
   const value = dataset.headers[valueCol]?.trim() ?? ''
+  if (type === '상관 행렬 그래프') return '상관 행렬'
   if ((type === '히스토그램' || type === '밀도 그래프') && value) return isKorean(value) ? `${value} 분포` : `Distribution of ${value}`
   if (!label || !value) return value || label
   if (isKorean(label)) return `${label}별 ${value}`
@@ -105,10 +106,10 @@ export const defaultLegend = (type: string, multiSeries = false) => multiSeries 
 export const MAX_SERIES = 8
 
 // Series to start a multi-series chart with: every number column after the value one.
-export const defaultExtraCols = (dataset: Dataset, valueCol: number) =>
+export const defaultExtraCols = (dataset: Dataset, valueCol: number, limit = MAX_SERIES) =>
   numericColumns(dataset)
     .filter((c) => c !== valueCol)
-    .slice(0, MAX_SERIES - 1)
+    .slice(0, limit - 1)
 
 // Columns for a chart with an upper level (treemap, sunburst): with two text columns, as in "분류, 항목, 매출",
 // the first is the group and the second the item. Otherwise there is no group.
@@ -128,7 +129,7 @@ export function defaultXY(dataset: Dataset, size: boolean) {
 
 // `opts` is the chart's `supports`: multi-series charts start with every number column as a series,
 // charts with an upper level start with it picked when the table has one.
-export function createChartSpec(id: string, type: string, dataset: Dataset, opts: { multiSeries?: boolean; hierarchy?: boolean; xy?: boolean; sizeColumn?: boolean } = {}): ChartSpec {
+export function createChartSpec(id: string, type: string, dataset: Dataset, opts: { multiSeries?: boolean; hierarchy?: boolean; xy?: boolean; sizeColumn?: boolean; maxSeries?: number } = {}): ChartSpec {
   const numCols = numericColumns(dataset)
   const { xCol, valueCol, sizeCol } = opts.xy ? defaultXY(dataset, !!opts.sizeColumn) : { xCol: null, valueCol: numCols[0] ?? 1, sizeCol: null }
   const { groupCol, labelCol } = opts.hierarchy ? defaultHierarchy(dataset) : { groupCol: null, labelCol: 0 }
@@ -141,7 +142,7 @@ export function createChartSpec(id: string, type: string, dataset: Dataset, opts
     xCol,
     sizeCol,
     pointLabels: false,
-    extraCols: multiSeries ? defaultExtraCols(dataset, valueCol) : [],
+    extraCols: multiSeries ? defaultExtraCols(dataset, valueCol, opts.maxSeries) : [],
     groupCol,
     // the number column after the value one, as in "평균, 오차"
     errorCol: numCols[1] ?? null,
