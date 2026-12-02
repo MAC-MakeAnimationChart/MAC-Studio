@@ -65,15 +65,17 @@ function SeriesPicker({
   dataset,
   numCols,
   spec,
+  max,
   onChange,
 }: {
   dataset: Dataset;
   numCols: number[];
   spec: ChartSpec;
+  max: number;
   onChange: (patch: Pick<ChartSpec, "valueCol" | "extraCols">) => void;
 }) {
   const chosen = new Set([spec.valueCol, ...spec.extraCols]);
-  const full = chosen.size >= MAX_SERIES;
+  const full = chosen.size >= max;
   const toggle = (col: number) => {
     const next = new Set(chosen);
     if (next.has(col)) next.delete(col);
@@ -86,7 +88,7 @@ function SeriesPicker({
   return (
     <div className="flex flex-col gap-1.5">
       <span className={caption}>
-        값 열 ({chosen.size}개, 열 하나가 계열 하나 · 최대 {MAX_SERIES}개)
+        값 열 ({chosen.size}개, 열 하나가 계열 하나 · 최대 {max}개)
       </span>
       <ul className="rounded-lg border border-[color:var(--c-border-e3e6f0)] p-1">
         {numCols.map((c) => {
@@ -578,6 +580,7 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
             dataset={dataset}
             numCols={numCols}
             spec={spec}
+            max={def.supports.maxSeries ?? MAX_SERIES}
             onChange={(patch) => set(patch)}
           />
         ) : (

@@ -45,7 +45,8 @@ export function prepareData(ds: Dataset, spec: ChartSpec, allowSort: boolean, fi
 
   // a blank cell is a missing observation, not a 0
   if (observations) {
-    const needed = [spec.valueCol, spec.xCol, spec.sizeCol].filter((c) => c !== null)
+    // every column a chart draws must have a number, or the row is left out
+    const needed = [spec.valueCol, spec.xCol, spec.sizeCol, ...(spec.extraCols ?? [])].filter((c) => c !== null)
     rows = rows.filter((r) => needed.every((c) => (r[c] ?? '').trim() !== '' && Number.isFinite(Number(r[c].replace(/,/g, '')))))
   }
 

@@ -2,10 +2,12 @@ import { areaChart } from './area-chart'
 import { barChart } from './bar-chart'
 import { boxPlotChart } from './box-plot-chart'
 import { bubbleChart } from './bubble-chart'
+import { correlationChart } from './correlation-chart'
 import { densityChart } from './density-chart'
 import { donutChart } from './donut-chart'
 import { errorBarChart } from './error-bar-chart'
 import { groupedBarChart } from './grouped-bar-chart'
+import { heatmapChart } from './heatmap-chart'
 import { histogramChart } from './histogram-chart'
 import { lineChart } from './line-chart'
 import { paretoChart } from './pareto-chart'
@@ -35,6 +37,8 @@ export const CHARTS: ChartDefinition[] = [
   donutChart,
   scatterChart,
   bubbleChart,
+  heatmapChart,
+  correlationChart,
   histogramChart,
   densityChart,
   boxPlotChart,

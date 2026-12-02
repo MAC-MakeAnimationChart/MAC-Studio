@@ -13,6 +13,7 @@ export type ChartSupports = {
   sortable: boolean // ordering rows (by value / name) makes sense (false when row order is the meaning, e.g. time series)
   errorBars?: boolean // a ± column can be picked (error bar chart)
   multiSeries?: boolean // several value columns can be picked, one series each (grouped / stacked bars, ...)
+  maxSeries?: number // how many columns a multi-series chart can use; the 8 palette colors by default (heatmap and correlation need no color per column)
   hierarchy?: boolean // an upper-level column can be picked to group the items (treemap, sunburst)
   // each row is one observation of the value column (distribution charts): no sort or "show N", blank cells are left out.
   // 'grouped' charts draw one shape per distinct label, 'pooled' charts ignore the label column,
