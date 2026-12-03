@@ -54,4 +54,3 @@ export const STUDIO_CATALOG: CatalogItem[] = items.map(([ko, en, family], i) => 
 export const catalogByFamily = (): { family: ChartFamily; items: CatalogItem[] }[] =>
   CHART_FAMILIES.map((family) => ({ family, items: STUDIO_CATALOG.filter((c) => c.family === family) })).filter((g) => g.items.length > 0)
 
-export const EXPERT_CHART_COUNT = 100

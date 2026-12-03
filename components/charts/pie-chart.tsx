@@ -54,6 +54,6 @@ export const pieChart: ChartDefinition = {
   desc: '전체에서 차지하는 비율',
   icon: PieIcon,
   tint: 'bg-[#FFF0E5]',
-  supports: { barWidth: false, sliceColors: true, axes: false, sortable: true },
+  supports: { barWidth: false, aggregate: true, sliceColors: true, axes: false, sortable: true },
   Component: PieChart,
 }

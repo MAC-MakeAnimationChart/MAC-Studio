@@ -39,6 +39,6 @@ export const groupedBarChart: ChartDefinition = {
   icon: ChartColumnBig,
   tint: 'bg-[#E6EEFF]',
   // sorting by value uses the first series
-  supports: { barWidth: true, sliceColors: false, axes: true, sortable: true, multiSeries: true },
+  supports: { barWidth: true, aggregate: true, sliceColors: false, axes: true, sortable: true, multiSeries: true },
   Component: GroupedBarChart,
 }

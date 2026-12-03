@@ -6,6 +6,7 @@ import { correlationChart } from './correlation-chart'
 import { densityChart } from './density-chart'
 import { donutChart } from './donut-chart'
 import { errorBarChart } from './error-bar-chart'
+import { ganttChart } from './gantt-chart'
 import { groupedBarChart } from './grouped-bar-chart'
 import { heatmapChart } from './heatmap-chart'
 import { histogramChart } from './histogram-chart'
@@ -13,7 +14,11 @@ import { lineChart } from './line-chart'
 import { paretoChart } from './pareto-chart'
 import { percentStackedBarChart } from './percent-stacked-bar-chart'
 import { pieChart } from './pie-chart'
+import { radarChart } from './radar-chart'
 import { scatterChart } from './scatter-chart'
+import { raceChart } from './race-chart'
+import { mapChart } from './map-chart'
+import { sankeyChart } from './sankey-chart'
 import { stackedAreaChart } from './stacked-area-chart'
 import { stackedBarChart } from './stacked-bar-chart'
 import { stripPlotChart } from './strip-plot-chart'
@@ -39,6 +44,11 @@ export const CHARTS: ChartDefinition[] = [
   bubbleChart,
   heatmapChart,
   correlationChart,
+  radarChart,
+  ganttChart,
+  sankeyChart,
+  raceChart,
+  mapChart,
   histogramChart,
   densityChart,
   boxPlotChart,
