@@ -155,6 +155,8 @@ MAC Studio의 검색 노출 설정이 **어디에 있고, 무엇이 끝났고, �
 | `NEXT_PUBLIC_NAVER_SITE_VERIFICATION` | 네이버 서치어드바이저 소유 확인 코드 | 태그를 넣지 않음 |
 | `NEXT_PUBLIC_GA_ID` | GA4 측정 ID(`G-XXXXXXXXXX`) | GA를 불러오지 않음 |
 
+> **서비스 도메인은 `https://www.studiomac.co.kr`로 정해졌어요(2026-12-03).** 지금은 Vercel, 나중에 AWS로 옮길 예정이니, 호스팅을 옮길 때도 환경변수 `NEXT_PUBLIC_SITE_URL`을 이 값으로 유지하세요.
+>
 > **도메인이 정해지면 `NEXT_PUBLIC_SITE_URL`을 꼭 설정하세요.** 설정하지 않은 채 도메인을 바꾸면 canonical과 사이트맵이 옛 주소를 가리킵니다.
 
 > **Vercel 미리보기 배포(`VERCEL_ENV=preview`)는 자동으로 noindex + robots 전체 차단**입니다. 미리보기 주소가 검색에 잡히는 것을 막기 위함입니다. 로컬 `npm run build`는 운영과 같게 동작해서 결과를 확인할 수 있습니다.

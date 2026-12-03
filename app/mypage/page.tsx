@@ -7,9 +7,10 @@ import { FolderOpen, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ChartView } from "@/components/charts/chart-view";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { NewChartDialog } from "@/components/new-chart-dialog";
 import { useUser } from "@/lib/auth";
 import { RETENTION } from "@/lib/storage-cleanup";
-import { loadDataset, openWorkspace } from "@/lib/workspace";
+import { openWorkspace, selectChart } from "@/lib/workspace";
 import {
   MEMBER_STORAGE_MB,
   sizeOf,
@@ -28,6 +29,8 @@ export default function MyPage() {
   const router = useRouter();
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  // the folder that is choosing a chart type for a new chart
+  const [creatingId, setCreatingId] = useState<string | null>(null);
   // the delete the user has asked for but not yet confirmed
   const [pending, setPending] = useState<
     | { kind: "folder"; folderId: string }
@@ -73,9 +76,11 @@ export default function MyPage() {
     router.push("/studio/loading");
   };
 
-  const newChart = (s: SavedDataset) => {
-    loadDataset(s.dataset, s.id);
-    router.push("/studio");
+  // the dataset is fixed: only the chart type is asked, then straight to loading and the editor
+  const newChart = (s: SavedDataset, type: string) => {
+    openWorkspace(s.dataset, null, s.id);
+    selectChart(type);
+    router.push("/studio/loading");
   };
 
   const removeFolder = (s: SavedDataset) => {
@@ -252,7 +257,7 @@ export default function MyPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => newChart(current)}
+                    onClick={() => setCreatingId(current.id)}
                     className="flex items-center gap-1.5 rounded-lg bg-[color:var(--c-bg-2f66f5)] px-3.5 py-2 text-[12px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)]"
                   >
                     <Plus size={14} /> 새 차트 만들기
@@ -357,6 +362,18 @@ export default function MyPage() {
           안에 저장된 차트 {pendingFolder.charts.length}개가 모두 삭제돼요.
           삭제하면 되돌릴 수 없어요.
         </ConfirmDialog>
+      )}
+      {creatingId && saved.some((x) => x.id === creatingId) && (
+        <NewChartDialog
+          datasetName={saved.find((x) => x.id === creatingId)!.name}
+          onCancel={() => setCreatingId(null)}
+          onPick={(type) =>
+            newChart(
+              saved.find((x) => x.id === creatingId)!,
+              type,
+            )
+          }
+        />
       )}
       {pending?.kind === "chart" && pendingFolder && pendingChart && (
         <ConfirmDialog

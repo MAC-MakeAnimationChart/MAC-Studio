@@ -1,12 +1,15 @@
 import { DEFAULT_FONT } from './chart-fonts'
 import { DEFAULT_BG, DEFAULT_COLOR } from './chart-palette'
 import { numericColumns, type Dataset } from './csv'
+import { dateColumns } from './dates'
 
 export type Align = 'left' | 'center' | 'right'
 export type TextStyle = { size: number; bold: boolean; align: Align }
 
 // How the rows are put in order before "show N" cuts the list.
 export type RowSort = 'none' | 'valueDesc' | 'valueAsc' | 'nameAsc' | 'nameDesc'
+// What to do with rows that share the same item name: keep each row, or combine them into one item.
+export type Aggregate = 'none' | 'sum' | 'mean' | 'count'
 // Direction of the x-axis labels.
 export type LabelDir = 'horizontal' | 'vertical' | 'diagonal'
 // Extra space around the chart, in px. The canvas grows by this much on each side.
@@ -32,6 +35,11 @@ export type ChartSpec = {
   valueCol: number // the first (or only) value column
   xCol: number | null // the x column of charts with two number axes (scatter, bubble); null on other charts
   sizeCol: number | null // the column that sets point size (bubble)
+  startCol: number | null // first and last day of each task (gantt); null on other charts
+  endCol: number | null
+  targetCol: number | null // where each flow goes (sankey); null on other charts
+  frame: number | null // the time point (row, from 0) a bar chart race shows; null = the last one
+  raceBars: number // how many bars a bar chart race shows at a time
   pointLabels: boolean // write each point's name beside it (scatter, bubble)
   extraCols: number[] // more value columns after valueCol, one series each; only charts with supports.multiSeries use them
   errorCol: number | null // the ± column, error bar charts only; null = no error bars
@@ -41,6 +49,7 @@ export type ChartSpec = {
   rowEnd: number | null // 1-based, inclusive; null = through the last row (range mode)
   picked: number[] // 1-based row numbers (manual mode)
   sort: RowSort
+  aggregate: Aggregate // combine rows with the same item name before sorting and "show N"
   topN: number | null // null = show everything; otherwise the first N after sorting
   groupOthers: boolean // fold the rest into "기타" when topN is on
 
@@ -92,6 +101,10 @@ export function autoTitle(dataset: Dataset, labelCol: number, valueCol: number, 
   const label = dataset.headers[labelCol]?.trim() ?? ''
   const value = dataset.headers[valueCol]?.trim() ?? ''
   if (type === '상관 행렬 그래프') return '상관 행렬'
+  if (type === '세계 지도 단계구분도' && value) return isKorean(value) ? `국가별 ${value}` : `${value} by Country`
+  if (type === '바 차트 레이스' && label) return isKorean(label) ? `${label}별 순위` : `Ranking by ${label}`
+  if (type === '생키 다이어그램' && value) return isKorean(value) ? `${value} 흐름` : `Flow of ${value}`
+  if (type === '간트 차트' && label) return isKorean(label) ? `${label}별 일정` : `Schedule by ${label}`
   if ((type === '히스토그램' || type === '밀도 그래프') && value) return isKorean(value) ? `${value} 분포` : `Distribution of ${value}`
   if (!label || !value) return value || label
   if (isKorean(label)) return `${label}별 ${value}`
@@ -100,7 +113,7 @@ export function autoTitle(dataset: Dataset, labelCol: number, valueCol: number, 
 
 // A single series needs no legend (the title says what it is); pies and donuts list their slices,
 // and charts with several series need it to tell them apart.
-export const defaultLegend = (type: string, multiSeries = false) => multiSeries || type === '원형 차트' || type === '도넛 차트' || type === '버블 차트'
+export const defaultLegend = (type: string, multiSeries = false) => multiSeries || type === '원형 차트' || type === '도넛 차트' || type === '버블 차트' || type === '세계 지도 단계구분도'
 
 // One color per series from the 8-color palette, so more would repeat colors
 export const MAX_SERIES = 8
@@ -127,12 +140,33 @@ export function defaultXY(dataset: Dataset, size: boolean) {
   return { xCol, valueCol, sizeCol: size ? (numCols[2] ?? valueCol) : null }
 }
 
+// Columns for a chart with start and end dates, as in "작업, 시작, 종료": the first two date columns, and the first other column as the name.
+export function defaultDates(dataset: Dataset) {
+  const dates = dateColumns(dataset)
+  const labelCol = dataset.headers.findIndex((_, i) => !dates.includes(i))
+  return { startCol: dates[0] ?? null, endCol: dates[1] ?? dates[0] ?? null, labelCol: Math.max(labelCol, 0) }
+}
+
+// Columns for a chart of flows, as in "출발, 도착, 방문자": the first two text columns are where a flow starts and ends.
+export function defaultFlow(dataset: Dataset) {
+  const numCols = new Set(numericColumns(dataset))
+  const textCols = dataset.headers.map((_, i) => i).filter((i) => !numCols.has(i))
+  return { labelCol: textCols[0] ?? 0, targetCol: textCols[1] ?? null }
+}
+
 // `opts` is the chart's `supports`: multi-series charts start with every number column as a series,
 // charts with an upper level start with it picked when the table has one.
-export function createChartSpec(id: string, type: string, dataset: Dataset, opts: { multiSeries?: boolean; hierarchy?: boolean; xy?: boolean; sizeColumn?: boolean; maxSeries?: number } = {}): ChartSpec {
+export function createChartSpec(
+  id: string,
+  type: string,
+  dataset: Dataset,
+  opts: { multiSeries?: boolean; hierarchy?: boolean; xy?: boolean; sizeColumn?: boolean; maxSeries?: number; dates?: boolean; flow?: boolean } = {},
+): ChartSpec {
   const numCols = numericColumns(dataset)
   const { xCol, valueCol, sizeCol } = opts.xy ? defaultXY(dataset, !!opts.sizeColumn) : { xCol: null, valueCol: numCols[0] ?? 1, sizeCol: null }
-  const { groupCol, labelCol } = opts.hierarchy ? defaultHierarchy(dataset) : { groupCol: null, labelCol: 0 }
+  const dates = opts.dates ? defaultDates(dataset) : null
+  const flow = opts.flow ? defaultFlow(dataset) : null
+  const { groupCol, labelCol } = opts.hierarchy ? defaultHierarchy(dataset) : { groupCol: null, labelCol: dates?.labelCol ?? flow?.labelCol ?? 0 }
   const multiSeries = !!opts.multiSeries
   return {
     id,
@@ -141,6 +175,11 @@ export function createChartSpec(id: string, type: string, dataset: Dataset, opts
     valueCol,
     xCol,
     sizeCol,
+    startCol: dates?.startCol ?? null,
+    endCol: dates?.endCol ?? null,
+    targetCol: flow?.targetCol ?? null,
+    frame: null,
+    raceBars: 10,
     pointLabels: false,
     extraCols: multiSeries ? defaultExtraCols(dataset, valueCol, opts.maxSeries) : [],
     groupCol,
@@ -151,6 +190,7 @@ export function createChartSpec(id: string, type: string, dataset: Dataset, opts
     rowEnd: null,
     picked: [],
     sort: 'none',
+    aggregate: 'none',
     topN: null,
     groupOthers: false,
     title: autoTitle(dataset, xCol ?? labelCol, valueCol, type),

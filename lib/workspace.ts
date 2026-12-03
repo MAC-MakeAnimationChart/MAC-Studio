@@ -6,6 +6,8 @@ import {
   defaultExtraCols,
   defaultHierarchy,
   defaultLegend,
+  defaultDates,
+  defaultFlow,
   defaultXY,
   normalizeChart,
   type ChartSpec,
@@ -135,13 +137,21 @@ export function selectChart(type: string) {
   const supports = getChart(type).supports;
   const multi = !!supports.multiSeries;
   if (chart) {
+    // charts with start and end dates (gantt) pick their own columns too
+    const dates = supports.dates ? defaultDates(dataset) : null;
+    const flow = supports.flow ? defaultFlow(dataset) : null;
     const columns = supports.hierarchy
       ? defaultHierarchy(dataset)
-      : { groupCol: null, labelCol: chart.labelCol };
+      : { groupCol: null, labelCol: dates?.labelCol ?? flow?.labelCol ?? chart.labelCol };
     // charts with two number axes pick their own columns; others drop x and size
-    const axes = supports.xy
-      ? defaultXY(dataset, !!supports.sizeColumn)
-      : { xCol: null, sizeCol: null, valueCol: chart.valueCol };
+    const axes = {
+      ...(supports.xy
+        ? defaultXY(dataset, !!supports.sizeColumn)
+        : { xCol: null, sizeCol: null, valueCol: chart.valueCol }),
+      startCol: dates?.startCol ?? null,
+      endCol: dates?.endCol ?? null,
+      targetCol: flow?.targetCol ?? null,
+    };
     const followsColumns =
       chart.title ===
       autoTitle(

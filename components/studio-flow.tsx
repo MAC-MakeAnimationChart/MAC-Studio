@@ -8,7 +8,6 @@ import {
   Check,
   CloudUpload,
   FileSpreadsheet,
-  Lock,
   Plus,
   ShieldCheck,
 } from "lucide-react";
@@ -269,10 +268,6 @@ export function StudioFlow({ previews }: { previews: PreviewNodes }) {
               selectChart(name);
             }}
           />
-          <p className="mt-4 flex items-center gap-2 text-[11px] text-[color:var(--c-text-a0a8b8)]">
-            <Lock size={12} /> 나머지 Studio 차트는 순서대로 열려요.
-            Expert(유료)에서는 더 많은 차트를 제공할 예정이에요.
-          </p>
         </div>
       )}
 

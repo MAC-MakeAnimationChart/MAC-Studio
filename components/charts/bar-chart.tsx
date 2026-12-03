@@ -19,7 +19,7 @@ export function BarChart({ spec, data }: ChartComponentProps) {
       <SeriesLegend spec={spec} layout={layout} name={data.seriesName} color={fill} />
       <Axes spec={spec} data={data} layout={layout} g={g} />
       {data.values.map((v, i) => (
-        <rect key={i} x={g.x(i) - bar / 2} y={g.y(v)} width={bar} height={layout.plotBottom - g.y(v)} rx={Math.min(4, bar / 2)} fill={fill} />
+        <rect key={i} x={g.x(i) - bar / 2} y={g.y(v)} width={bar} height={layout.plotBottom - g.y(v)} rx={Math.min(4, bar / 2)} fill={spec.sliceColors[data.labels[i]] ?? fill} />
       ))}
     </ChartFrame>
   )
@@ -31,6 +31,6 @@ export const barChart: ChartDefinition = {
   desc: '항목별 크기 비교',
   icon: BarChart3,
   tint: 'bg-[#E6EEFF]',
-  supports: { barWidth: true, sliceColors: false, axes: true, sortable: true },
+  supports: { barWidth: true, aggregate: true, sliceColors: false, itemColors: true, axes: true, sortable: true },
   Component: BarChart,
 }

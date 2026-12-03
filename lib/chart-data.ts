@@ -1,5 +1,6 @@
 import type { ChartSpec, RowSort } from './chart-spec'
 import { toNumber, type Dataset } from './csv'
+import { parseDate } from './dates'
 
 // What a chart component actually draws: already cut down to the chosen rows, order and top N.
 export type ChartData = {
@@ -12,6 +13,11 @@ export type ChartData = {
   xName: string
   sizes: number[]
   sizeName: string
+  // gantt: the first and last day of each task as UTC milliseconds (see lib/dates.ts); empty otherwise
+  starts: number[]
+  ends: number[]
+  // sankey: where each flow goes (the label is where it starts); empty otherwise
+  targets: string[]
   // every value column as a series: the first is { seriesName, values } above, the rest come from
   // spec.extraCols (multi-series charts). Single-series charts can keep reading `values`.
   series: Series[]
@@ -22,7 +28,7 @@ export type Series = { name: string; values: number[] }
 
 export const OTHERS_LABEL = '기타'
 
-type Item = { label: string; value: number; x: number; size: number; error: number; extras: number[]; group: string }
+type Item = { label: string; value: number; x: number; size: number; start: number; end: number; target: string; error: number; extras: number[]; group: string }
 
 const byName = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' })
 
@@ -46,8 +52,12 @@ export function prepareData(ds: Dataset, spec: ChartSpec, allowSort: boolean, fi
   // a blank cell is a missing observation, not a 0
   if (observations) {
     // every column a chart draws must have a number, or the row is left out
-    const needed = [spec.valueCol, spec.xCol, spec.sizeCol, ...(spec.extraCols ?? [])].filter((c) => c !== null)
-    rows = rows.filter((r) => needed.every((c) => (r[c] ?? '').trim() !== '' && Number.isFinite(Number(r[c].replace(/,/g, '')))))
+    // (a chart with dates has no value column, it needs a date in both date columns instead)
+    const dated = spec.startCol !== null && spec.endCol !== null
+    const needed = [dated ? null : spec.valueCol, spec.xCol, spec.sizeCol, ...(spec.extraCols ?? [])].filter((c) => c !== null)
+    rows = rows
+      .filter((r) => needed.every((c) => (r[c] ?? '').trim() !== '' && Number.isFinite(Number(r[c].replace(/,/g, '')))))
+      .filter((r) => !dated || (parseDate(r[spec.startCol!]) !== null && parseDate(r[spec.endCol!]) !== null))
   }
 
   // saved specs may name a column that no longer exists (or the value column twice)
@@ -58,10 +68,29 @@ export function prepareData(ds: Dataset, spec: ChartSpec, allowSort: boolean, fi
     value: toNumber(r[spec.valueCol]),
     x: spec.xCol === null ? 0 : toNumber(r[spec.xCol]),
     size: spec.sizeCol === null ? 0 : toNumber(r[spec.sizeCol]),
+    target: spec.targetCol === null ? '' : (r[spec.targetCol] ?? ''),
+    start: spec.startCol === null ? 0 : (parseDate(r[spec.startCol]) ?? 0),
+    end: spec.endCol === null ? 0 : (parseDate(r[spec.endCol]) ?? 0),
     error: spec.errorCol === null ? 0 : Math.abs(toNumber(r[spec.errorCol])),
     extras: extraCols.map((c) => toNumber(r[c])),
     group: spec.groupCol === null ? '' : (r[spec.groupCol] ?? '').trim(),
   }))
+
+  // the same item name on several rows (individual records, not a summary table): combine them into one item, in order of first appearance
+  if (!observations && spec.aggregate && spec.aggregate !== 'none') {
+    const groups = new Map<string, Item[]>()
+    for (const item of items) {
+      const key = item.label.trim()
+      groups.set(key, [...(groups.get(key) ?? []), item])
+    }
+    const combine = (nums: number[]) => (spec.aggregate === 'count' ? nums.length : spec.aggregate === 'mean' ? nums.reduce((s, v) => s + v, 0) / nums.length : nums.reduce((s, v) => s + v, 0))
+    items = [...groups.values()].map((rows) => ({
+      ...rows[0],
+      value: combine(rows.map((r) => r.value)),
+      extras: extraCols.map((_, k) => combine(rows.map((r) => r.extras[k]))),
+      error: 0,
+    }))
+  }
 
   if (sort !== 'none') {
     const order: Record<Exclude<RowSort, 'none'>, (a: Item, b: Item) => number> = {
@@ -87,6 +116,9 @@ export function prepareData(ds: Dataset, spec: ChartSpec, allowSort: boolean, fi
               // "show N" is not offered on charts with an x or size column
               x: 0,
               size: 0,
+              start: 0,
+              end: 0,
+              target: '',
               // a sum has no meaningful ± from the parts' errors, so "기타" gets no error bar
               error: 0,
               extras: extraCols.map((_, k) => rest.reduce((sum, i) => sum + i.extras[k], 0)),
@@ -108,6 +140,9 @@ export function prepareData(ds: Dataset, spec: ChartSpec, allowSort: boolean, fi
     xName: spec.xCol === null ? '' : (ds.headers[spec.xCol] ?? ''),
     sizes: spec.sizeCol === null ? [] : items.map((i) => i.size),
     sizeName: spec.sizeCol === null ? '' : (ds.headers[spec.sizeCol] ?? ''),
+    targets: spec.targetCol === null ? [] : items.map((i) => i.target),
+    starts: spec.startCol === null ? [] : items.map((i) => i.start),
+    ends: spec.endCol === null ? [] : items.map((i) => i.end),
     series: [{ name: seriesName, values }, ...extraCols.map((c, k) => ({ name: ds.headers[c] ?? '', values: items.map((i) => i.extras[k]) }))],
     groups: items.map((i) => i.group),
   }

@@ -7,12 +7,13 @@ import { HomeCharts } from "@/components/home-charts";
 import { HomeSteps } from "@/components/home-steps";
 import { renderPreviews } from "@/components/preview-nodes";
 import { Reveal } from "@/components/reveal";
-import { STUDIO_CATALOG, EXPERT_CHART_COUNT } from "@/lib/chart-catalog";
+import { STUDIO_CATALOG } from "@/lib/chart-catalog";
 import {
   ORG_NAME,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_URL,
+  INSTAGRAM_URL,
   pageMetadata,
 } from "@/lib/seo";
 import {
@@ -33,7 +34,7 @@ const structuredData = {
       name: ORG_NAME,
       url: SITE_URL,
       logo: `${SITE_URL}/logo-mark.png`,
-      // Add the official SNS / channel addresses here when they exist ("sameAs": ["https://..."]).
+      sameAs: [INSTAGRAM_URL],
     },
     {
       "@type": "WebSite",
@@ -168,18 +169,12 @@ export default function Home() {
             지원하는 차트
           </h2>
           <p className="text-[15px] leading-7 text-[color:var(--c-text-4a5272)]">
-            MAC Studio(무료)는 총 {STUDIO_CATALOG.length}가지 차트를 제공할
-            예정이에요. 지금은{" "}
-            <b className="text-[color:var(--c-text-2f66f5)]">{available}가지</b>
-            를 바로 만들 수 있고, 나머지는 순서대로 열어요.
+            MAC Studio(무료)는{" "}
+            <b className="text-[color:var(--c-text-2f66f5)]">{available}가지</b>{" "}
+            차트를 바로 만들 수 있어요.
           </p>
         </Reveal>
         <HomeCharts previews={previews} />
-        <p className="flex items-center gap-2 text-[13px] text-[color:var(--c-text-6b7390)]">
-          <span className="inline-block size-2 rounded-full bg-[color:var(--c-bg-f97316)]" />
-          유료 버전(Expert)에서는 Studio 차트를 포함해 총 {EXPERT_CHART_COUNT}
-          가지 차트를 제공할 예정이에요.
-        </p>
       </section>
 
       <section className="mx-auto max-w-[1200px] px-8 pb-24">
@@ -243,47 +238,6 @@ export default function Home() {
             스튜디오 시작하기 →
           </Link>
         </Reveal>
-      </section>
-
-      {/* Expert teaser: a dark sheet that slides up over the page. Brand colors are fixed, so it
-          looks the same in light and dark mode. */}
-      <section className="rounded-t-[40px] bg-[#0B0B0F] text-white">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-10 px-8 py-24 sm:py-32">
-          <Reveal className="flex flex-col gap-6">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#F97316]/60 px-3.5 py-1 text-[12px] font-medium text-[#FDBA74]">
-              <span className="size-1.5 rounded-full bg-[#F97316]" />
-              MAC Expert · 준비 중
-            </span>
-            <h2 className="text-[38px] font-light leading-[1.15] tracking-[-0.03em] sm:text-[56px]">
-              더 많은 차트,
-              <br />더 선명한 결과물.
-            </h2>
-            <p className="max-w-[560px] text-[16px] leading-[1.8] text-white/70">
-              Studio에서 익숙해졌다면 Expert에서 한 단계 더 나아가세요. 아래
-              내용은 모두 예정이고, 달라질 수 있어요.
-            </p>
-          </Reveal>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[
-              [`${EXPERT_CHART_COUNT}가지`, "Studio 차트를 포함한 전체 차트"],
-              ["1200 DPI", "인쇄·출판 수준의 내보내기 해상도"],
-              ["Studio 그대로", "만들던 방식 그대로 이어서 사용"],
-            ].map(([big, small], i) => (
-              <Reveal
-                key={big}
-                delay={i * 100}
-                className="rounded-2xl border border-white/10 bg-white/[0.04] p-7"
-              >
-                <div className="text-[34px] font-light tracking-[-0.02em] text-[#F97316]">
-                  {big}
-                </div>
-                <div className="mt-2 text-[14px] leading-[1.7] text-white/70">
-                  {small}
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
       </section>
     </main>
   );
