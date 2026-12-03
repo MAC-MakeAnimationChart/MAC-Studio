@@ -1,0 +1,87 @@
+# Deploys the site to the EC2 server when something is merged into `main` (or when started by hand).
+# Setup of the server and of the GitHub settings below: docs/DEPLOY_AWS.md
+name: Deploy to AWS (EC2)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Two deploys never run at the same time; a newer push waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      # NEXT_PUBLIC_* values are baked into the code at build time, so they are set here, not on the server.
+      # They are public (they end up in the browser), so they live in repository Variables, not Secrets.
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_IS_MOCK: ${{ vars.NEXT_PUBLIC_IS_MOCK || 'true' }}
+      NEXT_PUBLIC_API_BASE: ${{ vars.NEXT_PUBLIC_API_BASE }}
+      NEXT_PUBLIC_TERMS_VERSION: ${{ vars.NEXT_PUBLIC_TERMS_VERSION || 'v1' }}
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+      NEXT_PUBLIC_KAKAO_CLIENT_ID: ${{ vars.NEXT_PUBLIC_KAKAO_CLIENT_ID }}
+      NEXT_PUBLIC_NAVER_CLIENT_ID: ${{ vars.NEXT_PUBLIC_NAVER_CLIENT_ID }}
+      NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }}
+      NEXT_PUBLIC_NAVER_SITE_VERIFICATION: ${{ vars.NEXT_PUBLIC_NAVER_SITE_VERIFICATION }}
+      NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
+      NEXT_OUTPUT: standalone
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check required variables
+        run: |
+          missing=0
+          if [ -z "$NEXT_PUBLIC_SITE_URL" ]; then echo "::error::Repository variable NEXT_PUBLIC_SITE_URL is not set (https://www.studiomac.co.kr)"; missing=1; fi
+          if [ "$NEXT_PUBLIC_IS_MOCK" = "false" ] && [ -z "$NEXT_PUBLIC_API_BASE" ]; then echo "::error::NEXT_PUBLIC_IS_MOCK is false, so NEXT_PUBLIC_API_BASE must be set"; missing=1; fi
+          exit $missing
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+      - name: Pack the server folder
+        run: |
+          # `standalone` holds server.js and the files it needs; static files and public/ are added by hand (Next.js docs: output)
+          mkdir release
+          cp -r .next/standalone/. release/
+          mkdir -p release/.next
+          cp -r .next/static release/.next/static
+          cp -r public release/public
+          tar -czf "release-${GITHUB_SHA}.tar.gz" -C release .
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Upload and switch to the new version
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          USER_NAME: ${{ secrets.EC2_USER }}
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "release-${GITHUB_SHA}.tar.gz" "${USER_NAME}@${HOST}:/tmp/release-${GITHUB_SHA}.tar.gz"
+          $SSH "${USER_NAME}@${HOST}" "bash -s -- ${GITHUB_SHA}" < deploy/deploy.sh
+
+      - name: Check the live site (does not fail the deploy)
+        continue-on-error: true
+        run: npm run seo:check -- "$NEXT_PUBLIC_SITE_URL"

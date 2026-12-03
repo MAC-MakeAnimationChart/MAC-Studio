@@ -160,7 +160,17 @@
 - [ ] **6-3. 세션 복원**: 앱이 열릴 때 `POST /auth/refresh`로 로그인 상태를 복원하도록 `lib/auth.ts`와 `lib/api-client.ts`(Bearer·401 재시도)를 바꿉니다. (BE_INTEGRATION §2·§3)
 - [ ] **6-4. 로그아웃·가입 API 연결**: `POST /auth/logout`, 이메일 가입·인증코드·로그인 API(`lib/email-verification.ts`, `components/auth-form.tsx`).
 - [ ] **6-5. 저장 API 연결**: `lib/saved.ts`의 저장·불러오기·삭제를 데이터셋·차트 API로 교체. **바뀐 게 없으면 요청을 보내지 않는** 현재 규칙은 유지.
-- [ ] **6-6. 저장 용량·한도를 서버 값으로 교체**(BE에 조회 API가 아직 없음 — BE_INTEGRATION §7-5).
+- [ ] **6-6. 저장 용량·한도를 서버 값으로 교체**: BE에 `GET /me`가 생겼어요(2026-12-03 확인). 마이페이지 "사용 중 n MB"와 `lib/limits.ts` 값을 이 응답으로 교체.
+- [ ] **6-9. BE 저장 API 연결 상세**(MAC-BE 저장소와 비교한 결과, 2026-12-03). 기준: BE_INTEGRATION §7.
+  - [ ] `lib/saved-sync.ts` 맨 위 설명 주석이 옛 내용(차트 추가 API 없음 등) → 현재 BE에 맞게 고치기.
+  - [ ] **`PATCH /charts/{id}`를 JSON으로** 보내기(지금 multipart). 썸네일은 별도 `PUT /charts/{id}/thumbnail`로.
+  - [ ] **폴더의 두 번째 차트 이후**를 `POST /datasets/{id}/charts`(JSON, `expectedDatasetRevision`)로 보내기(지금은 'unsupported' 안내). 응답 revision 저장.
+  - [ ] **썸네일 올리기**: 차트 저장 후 작은 PNG(가로 600px 안팎)를 `PUT /charts/{id}/thumbnail`로, `basedOnDatasetRevision`/`basedOnChartRevision` 포함. 데이터가 바뀌면(`invalidatedThumbnailCount`) 다시 올리기.
+  - [ ] **마이페이지를 서버 데이터로**: `GET /me/datasets`(페이지·검색), `GET /datasets/{id}/charts`, 썸네일은 인증 헤더로 fetch→blob. 로딩·빈 상태·오류 화면.
+  - [ ] **에러 코드별 안내**: DATASET_NAME_ALREADY_USED, DATASET_REVISION_CONFLICT(최신본 불러오기/덮어쓰기), STORAGE_LIMIT_EXCEEDED, DATASET_TOO_LARGE, FIGURE_TOO_LARGE, INVALID_* (한국어 해요체 문구).
+  - [ ] **저장 전 FE 검증**(BE 한도와 동일): 열 ≤1,000, 행 ≤100,000, 셀 ≤10,000자, 헤더 비어있지 않고 고유, figure ≤1MiB, 이름 ≤120자·제목 ≤255자·chartType ≤30자(앞뒤 공백 제거).
+  - [ ] **삭제·열기·새로고침 복원**: BE에 삭제·표 데이터 조회·figure 조회 API가 생길 때까지 서버 쪽은 막혀 있어요(EH_TODO 6번에 요청 기록). 생기면 `lib/saved.ts`의 삭제/불러오기를 서버로.
+  - [ ] 실제 BE 켜기: `NEXT_PUBLIC_IS_MOCK=false`, `NEXT_PUBLIC_API_BASE=https://api.studiomac.co.kr`, 쿠키 도메인·CORS(`www.studiomac.co.kr`) BE와 맞추기.
 - [x] **6-8. 새 화면**: 비밀번호 재설정(`/reset-password`), 회원 탈퇴(`/withdraw`, 소셜은 재인증 먼저) 만들었어요. 실제 BE·소셜 제공사로 확인만 남았어요. BE_INTEGRATION §5·§6.
 - [ ] **6-7. 브라우저 저장소 정리 코드 줄이기**: 저장이 서버로 옮겨가면 `lib/storage-cleanup.ts`의 "계정별 저장 데이터 90일 정리"와
   마이페이지의 90일 안내 문구를 제거하고, 로그인 표시(30일) 규칙은 서버 세션 만료로 대체합니다. 가짜 서버용 키(`mac-studio:mock:*`)도 지웁니다.
@@ -190,7 +200,7 @@
 ## 8단계. 마무리
 
 - [ ] **8-1. README 갱신**: 구현된 차트 수, 달라진 기능.
-- [ ] **8-2. 배포 확인**: `develop` → `main` PR 병합 후 Vercel에 새 배포가 뜨는지, 배포된 사이트에서 핵심 흐름 확인.
+- [ ] **8-2. 배포 확인**: `develop` → `main` PR 병합 후 새 배포가 뜨는지, 배포된 사이트에서 핵심 흐름 확인. (배포는 AWS EC2 + GitHub Actions로 하기로 했어요: [DEPLOY_AWS.md](DEPLOY_AWS.md). 워크플로·서버 설정 파일은 만들어 두었고, EC2·DNS·GitHub 설정은 사람이 해야 해요.)
 - [x] **8-3. 베타 출시** — 베타 없이 바로 정식 출시(2026-12-03). 출시 일정이 정해지면 README에 기록.
 - [ ] **8-4. 사업자 정보 입력** (나중에): `lib/company.ts`에 상호·대표자·사업자등록번호·통신판매업 신고번호·주소·이메일·전화번호. 정해지면 푸터에 자동으로 나와요. 상호·주소·전화번호는 다른 채널과 똑같이.
 - [ ] **8-5. 이용약관·개인정보처리방침 검토**: 이용약관은 AI가 쓴 임시본(`app/terms/page.tsx`)이라 법무 확인 후 고치고, 개인정보처리방침은 아직 안내 문구뿐이에요(`app/privacy/page.tsx`).

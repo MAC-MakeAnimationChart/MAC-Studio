@@ -66,6 +66,7 @@
 
 순서와 방법은 [SEO.md 5번](SEO.md)에 있어요.
 
+- [ ] 🟢 **AWS(EC2) 배포 준비** ([DEPLOY_AWS.md](DEPLOY_AWS.md) 1~5번): EC2(Ubuntu 24.04, x86) 만들기 + 탄력적 IP, DNS A 레코드(`www`와 루트 도메인), 서버 처음 설정(Node 22·nginx·certbot·`deploy` 계정), 배포용 SSH 키, GitHub `production` 환경의 Secrets·Variables 입력, 첫 배포 실행
 - [ ] 🟢 **Vercel**: 도메인 연결, www/non-www 중 하나로 Redirect, 환경변수 입력(`NEXT_PUBLIC_*`), `develop` → `main` PR 병합 후 새 배포가 뜨는지 확인
 - [ ] 🟢 **Google Search Console**: 소유 확인(`NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`), `sitemap.xml` 제출, 홈·`/studio` 색인 요청
 - [ ] 🟢 **네이버 서치어드바이저**: 소유 확인(`NEXT_PUBLIC_NAVER_SITE_VERIFICATION`), 사이트맵 제출, 수집 요청
@@ -100,7 +101,8 @@
   - [x] 토큰·비밀번호: BE 기본값을 따라요(Access 10분, Refresh 7일, 묶음 30일, 비밀번호 8자 이상 = FE 검증과 같음). BE 문서가 "운영 확정 전"이라고 적어 둔 값이라, BE가 바꾸면 같이 따라가요.
   - [x] **쿠키·도메인**: **API를 같은 상위 도메인(`api.studiomac.co.kr`)에 둬요**(2026-12-03 결정). `SameSite=Lax` 쿠키가 FE 코드 변경 없이 동작해요. 남은 일(BE 담당과, 배포 전 필수): `CORS_ALLOWED_ORIGINS=https://www.studiomac.co.kr`, `AUTH_SECURE_COOKIE=true`, 소셜 콜백 허용 목록(`*_OAUTH_REDIRECT_URIS`)에 `https://www.studiomac.co.kr/auth/callback/{google|kakao|naver}` 등록, FE `NEXT_PUBLIC_API_BASE=https://api.studiomac.co.kr`.
   - [x] 기존 브라우저 저장 데이터(`saved:v3`): **서버로 옮기지 않고 버려요**(2026-12-03 결정). 데모 데이터라 옮길 가치가 없고 90일이 지나면 자동으로 정리돼요. 출시 후 실제 사용자 데이터가 생기면 이관을 다시 검토해요.
-- [ ] 🟢 **BE 팀에 질문 전달**: `docs/BE_INTEGRATION.md` §8의 질문 10개와 §7-5(목록·상세·삭제·차트 추가·한도 조회 API 일정)
+- [ ] 🟢 **BE 팀에 질문 전달**: `docs/BE_INTEGRATION.md` §8의 질문 10개와 §7-5(목록·상세·삭제·차트 추가·한도 조회 API 일정)
+- [ ] 🟢 **BE 팀에 API 요청 (2026-12-03 비교 결과)**: 데이터셋·차트 **삭제**, 데이터셋 **표 데이터 조회**, 차트 **figure 조회** API가 BE에 없어요. 이게 있어야 마이페이지 열기·삭제·새로고침 복원을 서버로 옮길 수 있어요. 질문은 BE_INTEGRATION §8의 11·12번. FE 할 일은 TODO 6-9.
 - [ ] 🟢 **백엔드와 정할 것**: 카카오에서 이메일을 못 받는 계정 처리, 탈퇴 시 즉시 삭제 vs 보관 기간, 데이터셋 저장 위치(DB vs 오브젝트 스토리지), 같은 이메일의 소셜·이메일 계정 연결 정책(`EMAIL_CONFLICT`), 쿠키 도메인(`app.` / `api.`)
 - [ ] 🟢 **디자인 전달 문서 반응 확인**: `docs/design-handoff/design-handoff.html`과 zip을 보냈어요.
 

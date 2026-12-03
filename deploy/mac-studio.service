@@ -1,0 +1,25 @@
+# systemd unit: keeps the Next.js server running and starts it again after a crash or a reboot.
+# Install: sudo cp deploy/mac-studio.service /etc/systemd/system/ && sudo systemctl enable --now mac-studio
+[Unit]
+Description=MAC Studio (Next.js)
+After=network.target
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/srv/mac-studio/current
+# Only nginx talks to it, so it listens on the local address only.
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+# Hardening: the site only needs to read its own folder
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
