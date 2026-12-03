@@ -64,7 +64,7 @@ export const paretoChart: ChartDefinition = {
   icon: ChartColumnDecreasing,
   tint: 'bg-[#E6EEFF]',
   // always largest first: that order is what the cumulative line means
-  supports: { barWidth: true, sliceColors: false, axes: true, sortable: false },
+  supports: { barWidth: true, aggregate: true, sliceColors: false, axes: true, sortable: false },
   sort: 'valueDesc',
   Component: ParetoChart,
 }

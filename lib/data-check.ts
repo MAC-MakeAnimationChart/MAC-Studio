@@ -1,4 +1,5 @@
 import { numericColumns, type Dataset, type Encoding } from "./csv";
+import { dateColumns } from "./dates";
 
 export type Level = "error" | "warn" | "info";
 
@@ -232,8 +233,17 @@ export function inspectDataset(ds: Dataset, meta: Meta = {}): Issue[] {
     });
   }
 
-  // Nothing numeric to draw
-  if (numCols.length === 0) {
+  // A schedule (name, start date, end date) has nothing numeric, but a gantt chart can draw it
+  if (numCols.length === 0 && dateColumns(ds).length >= 2) {
+    issues.push({
+      id: "dates-only",
+      level: "info",
+      title: "날짜 열로 이루어진 표예요",
+      detail:
+        "시작·종료 날짜가 있어서 간트 차트로 그릴 수 있어요. 다른 차트는 숫자 열이 필요해요.",
+    });
+  } else if (numCols.length === 0) {
+    // Nothing numeric to draw
     const firstColNumeric =
       ds.rows.length > 0 && ds.rows.every((r) => isNumeric(r[0] ?? ""));
     issues.push({

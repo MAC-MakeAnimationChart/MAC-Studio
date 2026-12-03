@@ -4,7 +4,11 @@ import {
   autoTitle,
   createChartSpec,
   defaultExtraCols,
+  defaultHierarchy,
   defaultLegend,
+  defaultDates,
+  defaultFlow,
+  defaultXY,
   normalizeChart,
   type ChartSpec,
 } from "./chart-spec";
@@ -128,32 +132,73 @@ export function selectChart(type: string) {
   const { dataset, chart } = state;
   if (!dataset) return;
   if (chart?.type === type) return;
-  // multi-series charts start with every number column as a series; other charts keep only one
-  const multi = !!getChart(type).supports.multiSeries;
-  if (chart)
+  // multi-series charts start with every number column as a series; other charts keep only one.
+  // Charts with an upper level (treemap) start with it picked; other charts drop it.
+  const supports = getChart(type).supports;
+  const multi = !!supports.multiSeries;
+  if (chart) {
+    // charts with start and end dates (gantt) pick their own columns too
+    const dates = supports.dates ? defaultDates(dataset) : null;
+    const flow = supports.flow ? defaultFlow(dataset) : null;
+    const columns = supports.hierarchy
+      ? defaultHierarchy(dataset)
+      : { groupCol: null, labelCol: dates?.labelCol ?? flow?.labelCol ?? chart.labelCol };
+    // charts with two number axes pick their own columns; others drop x and size
+    const axes = {
+      ...(supports.xy
+        ? defaultXY(dataset, !!supports.sizeColumn)
+        : { xCol: null, sizeCol: null, valueCol: chart.valueCol }),
+      startCol: dates?.startCol ?? null,
+      endCol: dates?.endCol ?? null,
+      targetCol: flow?.targetCol ?? null,
+    };
+    const followsColumns =
+      chart.title ===
+      autoTitle(
+        dataset,
+        chart.xCol ?? chart.labelCol,
+        chart.valueCol,
+        chart.type,
+      );
     return set({
       chart: {
         ...chart,
         type,
         legend: defaultLegend(type, multi),
-        extraCols: multi ? defaultExtraCols(dataset, chart.valueCol) : [],
+        extraCols: multi
+          ? defaultExtraCols(dataset, axes.valueCol, supports.maxSeries)
+          : [],
+        ...columns,
+        ...axes,
+        title: followsColumns
+          ? autoTitle(
+              dataset,
+              axes.xCol ?? columns.labelCol,
+              axes.valueCol,
+              type,
+            )
+          : chart.title,
       },
     });
-  set({ chart: createChartSpec(newId(), type, dataset, multi) });
+  }
+  set({ chart: createChartSpec(newId(), type, dataset, supports) });
 }
 
 export function updateChart(spec: ChartSpec) {
   const { dataset, chart } = state;
   if (!chart) return;
   // keep the auto title in sync with the chosen columns until the user edits it
+  // charts with two number axes are titled after the x column, not the point names
+  const named = (s: ChartSpec) => s.xCol ?? s.labelCol;
   const followsColumns =
     dataset &&
-    chart.title === autoTitle(dataset, chart.labelCol, chart.valueCol);
+    chart.title ===
+      autoTitle(dataset, named(chart), chart.valueCol, chart.type);
   const columnsChanged =
-    spec.valueCol !== chart.valueCol || spec.labelCol !== chart.labelCol;
+    spec.valueCol !== chart.valueCol || named(spec) !== named(chart);
   const title =
     dataset && followsColumns && columnsChanged
-      ? autoTitle(dataset, spec.labelCol, spec.valueCol)
+      ? autoTitle(dataset, named(spec), spec.valueCol, chart.type)
       : spec.title;
   set({ chart: { ...spec, id: chart.id, title } });
 }

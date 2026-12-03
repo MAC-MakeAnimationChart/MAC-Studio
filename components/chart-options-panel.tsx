@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { COLOR_PRESETS, DEFAULT_BG } from "@/lib/chart-palette";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Pause, Play } from "lucide-react";
+import { COLOR_PRESETS, DEFAULT_BG, shade } from "@/lib/chart-palette";
 import { prepareData } from "@/lib/chart-data";
 import { CHART_FONTS } from "@/lib/chart-fonts";
 import {
@@ -19,6 +20,8 @@ import {
   type TextStyle,
 } from "@/lib/chart-spec";
 import { numericColumns, type Dataset } from "@/lib/csv";
+import { dateColumns } from "@/lib/dates";
+import { unknownCountries } from "@/components/charts/map-chart";
 import type { ChartDefinition } from "@/components/charts/types";
 
 const field =
@@ -65,15 +68,17 @@ function SeriesPicker({
   dataset,
   numCols,
   spec,
+  max,
   onChange,
 }: {
   dataset: Dataset;
   numCols: number[];
   spec: ChartSpec;
+  max: number;
   onChange: (patch: Pick<ChartSpec, "valueCol" | "extraCols">) => void;
 }) {
   const chosen = new Set([spec.valueCol, ...spec.extraCols]);
-  const full = chosen.size >= MAX_SERIES;
+  const full = chosen.size >= max;
   const toggle = (col: number) => {
     const next = new Set(chosen);
     if (next.has(col)) next.delete(col);
@@ -86,7 +91,7 @@ function SeriesPicker({
   return (
     <div className="flex flex-col gap-1.5">
       <span className={caption}>
-        값 열 ({chosen.size}개, 열 하나가 계열 하나 · 최대 {MAX_SERIES}개)
+        값 열 ({chosen.size}개, 열 하나가 계열 하나 · 최대 {max}개)
       </span>
       <ul className="rounded-lg border border-[color:var(--c-border-e3e6f0)] p-1">
         {numCols.map((c) => {
@@ -109,6 +114,77 @@ function SeriesPicker({
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+// Plays a bar chart race: steps the shown time point (spec.frame) once per beat until the last one.
+const RACE_BEAT_MS = 700;
+function RaceControls({
+  spec,
+  times,
+  onChange,
+}: {
+  spec: ChartSpec;
+  times: string[];
+  onChange: (patch: Partial<ChartSpec>) => void;
+}) {
+  const [playing, setPlaying] = useState(false);
+  const count = times.length;
+  const frame = Math.min(
+    Math.max(spec.frame ?? count - 1, 0),
+    Math.max(count - 1, 0),
+  );
+  // the timer reads the latest values through a ref, so it does not restart on every step
+  const latest = useRef({ frame, count, onChange });
+  useEffect(() => {
+    latest.current = { frame, count, onChange };
+  });
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => {
+      const { frame: now, count: total, onChange: change } = latest.current;
+      if (now >= total - 1) return setPlaying(false);
+      change({ frame: now + 1 });
+    }, RACE_BEAT_MS);
+    return () => clearInterval(timer);
+  }, [playing]);
+
+  const toggle = () => {
+    if (!playing && frame >= count - 1) onChange({ frame: 0 });
+    setPlaying(!playing);
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className={caption}>재생</span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggle}
+          disabled={count < 2}
+          className="flex w-16 shrink-0 items-center justify-center gap-1 rounded-lg border border-[color:var(--c-border-e4e7ee)] py-1.5 text-[12px] font-bold text-[color:var(--c-text-667087)] hover:bg-[color:var(--c-bg-fafbfc)] disabled:opacity-40"
+        >
+          {playing ? <Pause size={12} /> : <Play size={12} />}
+          {playing ? "멈춤" : "재생"}
+        </button>
+        <input
+          type="range"
+          min={1}
+          max={Math.max(count, 1)}
+          value={frame + 1}
+          aria-label="시점"
+          onChange={(e) => {
+            setPlaying(false);
+            onChange({ frame: Number(e.target.value) - 1 });
+          }}
+          className="min-w-0 flex-1 accent-[#2F66F5]"
+        />
+      </div>
+      <span className="text-[11px] text-[color:var(--c-text-99a1b1)]">
+        지금 {times[frame] ?? "-"} ({frame + 1}/{count}) · 내보내면 지금 보이는
+        장면이 저장돼요.
+      </span>
     </div>
   );
 }
@@ -361,6 +437,66 @@ function RowPicker({
   );
 }
 
+// One color picker per item (a pie slice, a bar). `colors` are the colors drawn now; a picked color is kept by item name.
+function ItemColorList({
+  spec,
+  labels,
+  colors,
+  onChange,
+}: {
+  spec: ChartSpec;
+  labels: string[];
+  colors: string[];
+  onChange: (patch: Partial<ChartSpec>) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className={caption}>항목별 색 (눌러서 직접 고르기)</span>
+      <ul className="flex flex-col gap-1">
+        {labels.map((label, i) => {
+          const custom = spec.sliceColors[label] !== undefined;
+          return (
+            <li key={`${i}-${label}`}>
+              <div className="flex items-center gap-2.5 rounded-lg border border-[color:var(--c-border-e3e6f0)] px-2 py-1.5">
+                <input
+                  type="color"
+                  value={colors[i]}
+                  onChange={(e) =>
+                    onChange({
+                      sliceColors: {
+                        ...spec.sliceColors,
+                        [label]: e.target.value,
+                      },
+                    })
+                  }
+                  aria-label={`${label} 색`}
+                  className="size-6 shrink-0 cursor-pointer rounded-md border border-[color:var(--c-border-e4e7ee)] bg-[color:var(--c-bg-ffffff)] p-0"
+                />
+                <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
+                  {label || "(비어 있음)"}
+                </span>
+                {custom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const rest = { ...spec.sliceColors };
+                      delete rest[label];
+                      onChange({ sliceColors: rest });
+                    }}
+                    className="shrink-0 text-[11px] font-bold text-[color:var(--c-text-2f66f5)] hover:underline"
+                  >
+                    기본색
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 // Colors for charts that color each category (pie). Up to MAX_SLICE_PICKERS categories every one
 // has its own picker; with more, one color series is chosen for the whole chart.
 function SliceColors({
@@ -435,50 +571,12 @@ function SliceColors({
   return (
     <div className="flex flex-col gap-4">
       {seriesPicker}
-      <div className="flex flex-col gap-1.5">
-        <span className={caption}>항목별 색 (눌러서 직접 고르기)</span>
-        <ul className="flex flex-col gap-1">
-          {labels.map((label, i) => {
-            const custom = spec.sliceColors[label] !== undefined;
-            return (
-              <li key={`${i}-${label}`}>
-                <div className="flex items-center gap-2.5 rounded-lg border border-[color:var(--c-border-e3e6f0)] px-2 py-1.5">
-                  <input
-                    type="color"
-                    value={colors[i]}
-                    onChange={(e) =>
-                      onChange({
-                        sliceColors: {
-                          ...spec.sliceColors,
-                          [label]: e.target.value,
-                        },
-                      })
-                    }
-                    aria-label={`${label} 색`}
-                    className="size-6 shrink-0 cursor-pointer rounded-md border border-[color:var(--c-border-e4e7ee)] bg-[color:var(--c-bg-ffffff)] p-0"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
-                    {label || "(비어 있음)"}
-                  </span>
-                  {custom && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const rest = { ...spec.sliceColors };
-                        delete rest[label];
-                        onChange({ sliceColors: rest });
-                      }}
-                      className="shrink-0 text-[11px] font-bold text-[color:var(--c-text-2f66f5)] hover:underline"
-                    >
-                      기본색
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <ItemColorList
+        spec={spec}
+        labels={labels}
+        colors={colors}
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -502,37 +600,143 @@ type Props = {
 export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
   const set = (patch: Partial<ChartSpec>) => onChange({ ...spec, ...patch });
   const numCols = numericColumns(dataset);
+  const dateCols = dateColumns(dataset);
   const rows = dataset.rows.length;
   const sortable = def.supports.sortable;
   const topOn = spec.topN !== null;
   // the categories as drawn: after the row pick, sort and top N
+  const observations = def.supports.observations;
   const labels = prepareData(dataset, spec, sortable, def.sort).labels;
 
   return (
     <div className="flex flex-col">
       <Section title="데이터" open>
-        <Field label="항목 이름 열">
-          <select
-            value={spec.labelCol}
-            onChange={(e) => set({ labelCol: Number(e.target.value) })}
-            className={field}
+        {observations !== "pooled" && (
+          <Field
+            label={
+              def.supports.labelName
+                ? def.supports.labelName
+                : observations === "grouped"
+                  ? "그룹 이름 열"
+                  : observations === "points"
+                    ? "점 이름 열"
+                    : "항목 이름 열"
+            }
           >
-            {dataset.headers.map((h, i) => (
-              <option key={i} value={i}>
-                {h || `열 ${i + 1}`}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {def.supports.multiSeries ? (
+            <select
+              value={spec.labelCol}
+              onChange={(e) => set({ labelCol: Number(e.target.value) })}
+              className={field}
+            >
+              {dataset.headers.map((h, i) => (
+                <option key={i} value={i}>
+                  {h || `열 ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {def.supports.hierarchy && (
+          <Field label="상위 항목 열 (묶음)">
+            <select
+              value={spec.groupCol ?? ""}
+              onChange={(e) =>
+                set({
+                  groupCol:
+                    e.target.value === "" ? null : Number(e.target.value),
+                })
+              }
+              className={field}
+            >
+              <option value="">없음</option>
+              {dataset.headers.map((h, i) =>
+                i === spec.labelCol || numCols.includes(i) ? null : (
+                  <option key={i} value={i}>
+                    {h || `열 ${i + 1}`}
+                  </option>
+                ),
+              )}
+            </select>
+          </Field>
+        )}
+        {def.supports.xy && (
+          <Field label="가로축(X) 열">
+            <select
+              value={spec.xCol ?? ""}
+              onChange={(e) => set({ xCol: Number(e.target.value) })}
+              className={field}
+            >
+              {numCols.map((i) => (
+                <option key={i} value={i}>
+                  {dataset.headers[i] || `열 ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {def.supports.flow && (
+          <Field label="도착 열">
+            <select
+              value={spec.targetCol ?? ""}
+              onChange={(e) => set({ targetCol: Number(e.target.value) })}
+              className={field}
+            >
+              {dataset.headers.map((h, i) => (
+                <option key={i} value={i}>
+                  {h || `열 ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {def.supports.dates && (
+          <>
+            <Field label="시작 날짜 열">
+              <select
+                value={spec.startCol ?? ""}
+                onChange={(e) => set({ startCol: Number(e.target.value) })}
+                className={field}
+              >
+                {dateCols.map((i) => (
+                  <option key={i} value={i}>
+                    {dataset.headers[i] || `열 ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="종료 날짜 열">
+              <select
+                value={spec.endCol ?? ""}
+                onChange={(e) => set({ endCol: Number(e.target.value) })}
+                className={field}
+              >
+                {dateCols.map((i) => (
+                  <option key={i} value={i}>
+                    {dataset.headers[i] || `열 ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </>
+        )}
+        {def.supports.dates ? null : def.supports.multiSeries ? (
           <SeriesPicker
             dataset={dataset}
             numCols={numCols}
             spec={spec}
+            max={def.supports.maxSeries ?? MAX_SERIES}
             onChange={(patch) => set(patch)}
           />
         ) : (
-          <Field label="값 열">
+          <Field
+            label={
+              def.supports.xy
+                ? "세로축(Y) 열"
+                : def.supports.flow
+                  ? "흐름 크기 열"
+                  : "값 열"
+            }
+          >
             <select
               value={spec.valueCol}
               onChange={(e) => set({ valueCol: Number(e.target.value) })}
@@ -545,6 +749,45 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
               ))}
             </select>
           </Field>
+        )}
+        {def.supports.sizeColumn && (
+          <Field label="원 크기 열">
+            <select
+              value={spec.sizeCol ?? ""}
+              onChange={(e) => set({ sizeCol: Number(e.target.value) })}
+              className={field}
+            >
+              {numCols.map((i) => (
+                <option key={i} value={i}>
+                  {dataset.headers[i] || `열 ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {def.supports.map && (
+          <>
+            <Check
+              label="국가 이름 표시 (값이 큰 60개까지)"
+              checked={spec.pointLabels}
+              onChange={(pointLabels) => set({ pointLabels })}
+            />
+            {unknownCountries(labels).length > 0 && (
+              <p className="text-[11px] leading-relaxed text-[color:var(--c-text-e0553a)]">
+                지도에서 찾지 못한 이름 {unknownCountries(labels).length}개는
+                칠하지 않았어요:{" "}
+                {unknownCountries(labels).slice(0, 6).join(", ")}
+                {unknownCountries(labels).length > 6 ? " …" : ""}
+              </p>
+            )}
+          </>
+        )}
+        {def.supports.xy && (
+          <Check
+            label="점 이름 표시 (점이 100개 이하일 때)"
+            checked={spec.pointLabels}
+            onChange={(pointLabels) => set({ pointLabels })}
+          />
         )}
         {def.supports.errorBars && (
           <Field label="오차 열 (±)">
@@ -565,6 +808,39 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
                 </option>
               ))}
             </select>
+          </Field>
+        )}
+        {def.supports.race && (
+          <>
+            <RaceControls spec={spec} times={labels} onChange={set} />
+            <Slider
+              label="한 번에 보일 막대 수"
+              value={spec.raceBars}
+              min={3}
+              max={20}
+              unit="개"
+              onChange={(raceBars) => set({ raceBars })}
+            />
+          </>
+        )}
+        {def.supports.aggregate && (
+          <Field label="같은 항목 묶기">
+            <select
+              value={spec.aggregate}
+              onChange={(e) =>
+                set({ aggregate: e.target.value as ChartSpec["aggregate"] })
+              }
+              className={field}
+            >
+              <option value="none">묶지 않아요 (한 줄이 한 항목)</option>
+              <option value="sum">합계</option>
+              <option value="mean">평균</option>
+              <option value="count">개수 (같은 이름의 행 수)</option>
+            </select>
+            <span className="text-[11px] leading-relaxed text-[color:var(--c-text-99a1b1)]">
+              이름이 같은 행을 하나의 항목으로 합쳐요. 개인별 원본 데이터를
+              올렸을 때 써요.
+            </span>
           </Field>
         )}
         <div className="flex flex-col gap-1.5">
@@ -674,28 +950,57 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
             이 차트는 값이 큰 순서로 자동 정렬돼요.
           </p>
         )}
-        <div className="flex flex-col gap-1.5">
-          <span className={caption}>
-            표시 개수 (정렬 순서대로 앞에서부터, 비우면 전부)
-          </span>
-          <input
-            type="number"
-            min={1}
-            placeholder="전체"
-            value={spec.topN ?? ""}
-            aria-label="표시 개수"
-            onChange={(e) =>
-              set({
-                topN:
-                  e.target.value === ""
-                    ? null
-                    : Math.max(1, Number(e.target.value) || 1),
-              })
-            }
-            className={field}
+        {def.supports.binWidth && (
+          <Field label="구간 너비 (비우면 자동)">
+            <input
+              type="number"
+              min={0}
+              step="any"
+              placeholder="자동"
+              value={spec.binWidth ?? ""}
+              onChange={(e) =>
+                set({
+                  binWidth: Number(e.target.value) > 0 ? +e.target.value : null,
+                })
+              }
+              className={field}
+            />
+          </Field>
+        )}
+        {def.supports.smoothing && (
+          <Slider
+            label="곡선 부드러움 (100%가 자동)"
+            value={spec.smoothing}
+            min={25}
+            max={300}
+            unit="%"
+            onChange={(smoothing) => set({ smoothing })}
           />
-        </div>
-        {topOn && (
+        )}
+        {!observations && (
+          <div className="flex flex-col gap-1.5">
+            <span className={caption}>
+              표시 개수 (정렬 순서대로 앞에서부터, 비우면 전부)
+            </span>
+            <input
+              type="number"
+              min={1}
+              placeholder="전체"
+              value={spec.topN ?? ""}
+              aria-label="표시 개수"
+              onChange={(e) =>
+                set({
+                  topN:
+                    e.target.value === ""
+                      ? null
+                      : Math.max(1, Number(e.target.value) || 1),
+                })
+              }
+              className={field}
+            />
+          </div>
+        )}
+        {!observations && topOn && (
           <Check
             label="나머지는 ‘기타’로 묶기"
             checked={spec.groupOthers}
@@ -776,6 +1081,18 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
             </div>
           </div>
         )}
+        {def.supports.itemColors &&
+          labels.length > 0 &&
+          labels.length <= MAX_SLICE_PICKERS && (
+            <ItemColorList
+              spec={spec}
+              labels={labels}
+              colors={labels.map(
+                (l) => spec.sliceColors[l] ?? shade(spec.color, spec.barShade),
+              )}
+              onChange={(patch) => set(patch)}
+            />
+          )}
         <div className="flex flex-col gap-1.5">
           <span className={caption}>배경 색</span>
           <div className="flex items-center gap-2">
@@ -803,9 +1120,13 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
       </Section>
 
       {def.supports.barWidth && (
-        <Section title="막대">
+        <Section title={def.supports.shapeName ?? "막대"}>
           <Slider
-            label="막대 두께 (남는 폭이 간격이 돼요)"
+            label={
+              def.supports.shapeName
+                ? `${def.supports.shapeName} 너비`
+                : "막대 두께 (남는 폭이 간격이 돼요)"
+            }
             value={spec.barWidth}
             min={20}
             max={100}
@@ -837,54 +1158,58 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
             checked={spec.textBold}
             onChange={(textBold) => set({ textBold })}
           />
-          <div className="flex flex-col gap-1.5">
-            <span className={caption}>X축 글자 방향</span>
-            <div
-              role="radiogroup"
-              aria-label="X축 글자 방향"
-              className="grid grid-cols-3 gap-1"
-            >
-              {LABEL_DIRS.map((d) => (
-                <button
-                  key={d.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={spec.xLabelDir === d.value}
-                  onClick={() => set({ xLabelDir: d.value })}
-                  className={`rounded-md border py-1 text-[11px] font-bold ${spec.xLabelDir === d.value ? "border-[color:var(--c-border-4f7cf5)] bg-[color:var(--c-bg-f3f7ff)] text-[color:var(--c-text-1f44b3)]" : "border-[color:var(--c-border-e3e6f0)] text-[color:var(--c-text-7b8497)] hover:bg-[color:var(--c-bg-fafafc)]"}`}
-                >
-                  {d.label}
-                </button>
-              ))}
+          {!def.supports.noLabelDir && (
+            <div className="flex flex-col gap-1.5">
+              <span className={caption}>X축 글자 방향</span>
+              <div
+                role="radiogroup"
+                aria-label="X축 글자 방향"
+                className="grid grid-cols-3 gap-1"
+              >
+                {LABEL_DIRS.map((d) => (
+                  <button
+                    key={d.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={spec.xLabelDir === d.value}
+                    onClick={() => set({ xLabelDir: d.value })}
+                    className={`rounded-md border py-1 text-[11px] font-bold ${spec.xLabelDir === d.value ? "border-[color:var(--c-border-4f7cf5)] bg-[color:var(--c-bg-f3f7ff)] text-[color:var(--c-text-1f44b3)]" : "border-[color:var(--c-border-e3e6f0)] text-[color:var(--c-text-7b8497)] hover:bg-[color:var(--c-bg-fafafc)]"}`}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </Section>
       )}
 
-      <Section title="범례">
-        <Check
-          label="범례 표시"
-          checked={spec.legend}
-          onChange={(legend) => set({ legend })}
-        />
-        {spec.legend && (
-          <>
-            <Slider
-              label="글자 크기"
-              value={spec.legendSize}
-              min={9}
-              max={20}
-              unit="px"
-              onChange={(legendSize) => set({ legendSize })}
-            />
-            <Check
-              label="굵게"
-              checked={spec.legendBold}
-              onChange={(legendBold) => set({ legendBold })}
-            />
-          </>
-        )}
-      </Section>
+      {!def.supports.noLegend && (
+        <Section title="범례">
+          <Check
+            label="범례 표시"
+            checked={spec.legend}
+            onChange={(legend) => set({ legend })}
+          />
+          {spec.legend && (
+            <>
+              <Slider
+                label="글자 크기"
+                value={spec.legendSize}
+                min={9}
+                max={20}
+                unit="px"
+                onChange={(legendSize) => set({ legendSize })}
+              />
+              <Check
+                label="굵게"
+                checked={spec.legendBold}
+                onChange={(legendBold) => set({ legendBold })}
+              />
+            </>
+          )}
+        </Section>
+      )}
 
       <Section title="글꼴">
         <Field label="차트 안의 모든 글자">

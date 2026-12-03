@@ -62,6 +62,6 @@ export const donutChart: ChartDefinition = {
   desc: '가운데가 빈 원형, 비율 비교',
   icon: Donut,
   tint: 'bg-[#FDECF3]',
-  supports: { barWidth: false, sliceColors: true, axes: false, sortable: true },
+  supports: { barWidth: false, aggregate: true, sliceColors: true, axes: false, sortable: true },
   Component: DonutChart,
 }

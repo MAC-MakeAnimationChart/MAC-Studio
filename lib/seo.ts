@@ -9,6 +9,8 @@ import type { Metadata } from "next";
 export const SITE_NAME = "MAC Studio";
 export const ORG_NAME = "MAC (Make A Chart)";
 export const SITE_LOCALE = "ko_KR";
+// Official SNS (listed as sameAs in the structured data). Add the other channels here when they exist.
+export const INSTAGRAM_URL = "https://www.instagram.com/make_a_chart_studio/";
 
 // Production address, with no trailing slash. Set NEXT_PUBLIC_SITE_URL once the real domain exists.
 // Until then Vercel's own production address is used, and localhost when developing.
@@ -51,7 +53,7 @@ export const SITE_PAGES: SitePage[] = [
     title: "MAC Studio – 무료 차트 만들기, CSV·엑셀을 차트로",
     description: SITE_DESCRIPTION,
     index: true,
-    lastModified: "2026-11-23",
+    lastModified: "2026-12-03",
     changeFrequency: "weekly",
     priority: 1,
   },
@@ -61,7 +63,7 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "CSV·엑셀 파일을 올리고 차트를 하나 고르면, 편집 화면에서 제목·색상·범례·글꼴·여백까지 다듬어 JPG·PNG·TIFF로 내려받을 수 있어요. 회원가입 없이 바로 시작하는 무료 차트 만들기 스튜디오이고, 파일은 내 브라우저 안에서만 처리돼요.",
     index: true,
-    lastModified: "2026-11-23",
+    lastModified: "2026-12-03",
     changeFrequency: "weekly",
     priority: 0.9,
   },
@@ -71,7 +73,7 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "차트가 잘 그려지는 표 모양과 자주 생기는 문제의 해결법, 차트별로 필요한 데이터, 내려받아 쓸 수 있는 샘플 CSV, AI에 표 정리를 맡기는 프롬프트까지 한곳에 모았어요. 엑셀 차트를 만들기 전에 확인해 보세요.",
     index: true,
-    lastModified: "2026-11-23",
+    lastModified: "2026-12-03",
     changeFrequency: "monthly",
     priority: 0.7,
   },
@@ -79,9 +81,9 @@ export const SITE_PAGES: SitePage[] = [
     path: "/terms",
     title: "이용약관",
     description:
-      "MAC Studio 서비스의 이용약관이에요. 서비스 이용 조건, 회원과 서비스의 권리와 의무, 책임의 범위, 계정과 저장한 데이터의 관리 같은 내용을 안내해요. 정식 공개 전에 약관 내용이 확정되면 이 페이지에 게시해요.",
+      "MAC Studio 서비스의 이용약관이에요. 서비스 이용 조건, 회원과 서비스의 권리와 의무, 책임의 범위, 계정과 저장한 데이터의 관리 같은 내용을 안내해요. 지금은 임시 약관이고, 정식 출시 전에 검토를 거쳐 바뀔 수 있어요.",
     index: true,
-    lastModified: "2026-11-23",
+    lastModified: "2026-12-03",
     changeFrequency: "yearly",
     priority: 0.2,
   },
@@ -107,6 +109,19 @@ export const SITE_PAGES: SitePage[] = [
     title: "회원가입",
     description:
       "MAC Studio에 가입하면 데이터셋과 차트를 저장하고 마이페이지에서 다시 편집할 수 있어요.",
+    index: false,
+  },
+  {
+    path: "/reset-password",
+    title: "비밀번호 재설정",
+    description:
+      "가입한 이메일로 인증코드를 받아 MAC Studio 비밀번호를 새로 정해요.",
+    index: false,
+  },
+  {
+    path: "/withdraw",
+    title: "회원 탈퇴",
+    description: "MAC Studio 계정을 탈퇴해요. 탈퇴 전에 안내를 꼭 확인하세요.",
     index: false,
   },
   {
