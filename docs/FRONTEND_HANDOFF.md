@@ -4,13 +4,16 @@
 > 라이브 반영은 ① 실제 서버(BE) 연결 확인 ② 개발자 코드 리뷰가 끝난 뒤에 해 주세요.
 > 디자인 기준은 디자이너 퍼블리싱 원본(`mac-web`)이에요. 화면 규칙은 [design-system/DESIGN.md](design-system/DESIGN.md)에 있어요.
 
-커밋은 세 개로 나눴어요.
+커밋은 팀 규칙(`style:` · `feat:` · `fix:` · `docs:`)대로 나눴어요. 1~3이 처음 작업, 4~6이 12/05 리뷰 반영이에요.
 
 | 순서 | 커밋 | 들어 있는 것 |
 | --- | --- | --- |
-| 1 | 디자인 이식 | 퍼블리싱 화면·부품(`components/ui`, `page`, `sections`, `mock`, `fx`), 문구(`content/*`), 화면용 lib, 팀 화면 다시 입히기, 공통 부품(Toast·Spinner·위험 버튼), 새 페이지 등록·옛 주소 이동(`lib/seo`, `next.config.ts`), `motion` 추가, lint 정리 |
-| 2 | 기능 연결 | `lib/session.ts`(화면 ↔ 팀 기능), 로그인·가입(인증코드)·소셜·비밀번호 찾기 연결, 마이페이지(예시 데이터 삭제), 저장 결과 안내·편집 상태 저장, 비회원 저장 보류(`lib/storage-keys`) |
-| 3 | 문서 | 이 문서, `CLAUDE.md`, `docs/EH_TODO.md`, `docs/design-system/DESIGN.md` |
+| 1 | style: 디자인 이식 | 퍼블리싱 화면·부품(`components/ui`, `page`, `sections`, `mock`, `fx`), 문구(`content/*`), 화면용 lib, 팀 화면 다시 입히기, 공통 부품(Toast·Spinner·위험 버튼), 새 페이지 등록·옛 주소 이동(`lib/seo`, `next.config.ts`), `motion` 추가, lint 정리 |
+| 2 | feat: 기능 연결 | `lib/session.ts`(화면 ↔ 팀 기능), 로그인·가입(인증코드)·소셜·비밀번호 찾기 연결, 마이페이지(예시 데이터 삭제), 저장 결과 안내·편집 상태 저장, 비회원 저장 보류(`lib/storage-keys`) |
+| 3 | docs: 문서 | 이 문서, `CLAUDE.md`, `docs/EH_TODO.md`, `docs/design-system/DESIGN.md` |
+| 4 | style: 위험 버튼 대비 | `--color-bg-danger`(red-700) 토큰, 위험 버튼·마이페이지 삭제 확인 버튼 |
+| 5 | fix: 예전 저장 차트 호환 | `lib/session.ts` — 옛 차트 설정 되살리기, 목록에 안 보이는 차트를 삭제에서 보호 |
+| 6 | docs: 리뷰 반영 | 경고 목록, 저장 호환성, 위험 버튼(이 문서·`EH_TODO`·`CLAUDE.md`·`DESIGN.md`) |
 
 커밋 1은 로그인·저장을 퍼블리싱 원본(브라우저 예시)대로 담고 있어서 lint 오류가 1개 있어요(`MyPage.tsx` 예시 데이터를 합치는 effect).
 커밋 2에서 그 코드가 빠지며 없어져요. 타입 검사와 빌드는 두 커밋 모두 따로 통과해요.
@@ -32,6 +35,8 @@
 - **마이페이지 예시 데이터 삭제**: 실제로 저장한 것만 보여요(팀 원칙 '화면에 거짓 없애기').
 - **편집 상태 저장**: 저장한 차트를 다시 열면 색·배경·행 범위·정렬·개수까지 저장할 때 그대로 열려요(6절 6번).
 - **옛 주소 이동**(`next.config.ts`): `/guide` → `/guide/data`, `/pricing` → `/usage`, `/studio/editor`·`/studio/loading` → `/start`.
+- **위험 버튼 대비 4.5:1 이상**: 새 토큰 `--color-bg-danger`(red-700) — 탈퇴·삭제 확인 버튼 5.26:1(6절 5번).
+- **예전에 저장한 차트 호환**: 옛 편집 화면에서 저장한 차트의 행·정렬·부제목 등을 되살리고, 목록에 안 보이는 차트가 삭제에 휩쓸리지 않게 했어요(6절 7번).
 - **lint 정리**: 오류 0, 경고 1(이유는 6절).
 
 ## 2. 기존 기능 유지 및 연결 현황
@@ -66,7 +71,7 @@
 | --- | --- | --- | --- |
 | 알림 Toast | `components/ui/Toast.tsx` + `app/globals.css` `.mac-toast*` | `--color-bg-primary`, `--color-text-primary`, `--color-border-default`, `--radius-md`, `--shadow-float`, `--font-sans` | sonner를 감쌌어요(팀이 쓰던 라이브러리·위치·시간 그대로: 왼쪽 아래, 3초, 2개까지). `data-theme`을 따라 밝은/어두운 모드가 바뀌어요. 팀의 `components/app-toaster.tsx`는 지우지 않고 남겨 뒀어요(지금은 안 씀). |
 | 불러오는 중 Spinner | `components/ui/Spinner.tsx` | `--icon-md`, `--icon-lg`, `--control-sm`, `--color-border-default`, `--color-bg-brand`, `rounded-pill` | `label`을 주면 `role="status"`와 화면 낭독용 글이 붙어요. 움직임 줄이기 설정에서는 돌지 않아요. |
-| 위험 버튼 | `Button variant="danger"` | `--color-status-error`, `--color-text-on-brand` | 탈퇴·삭제 확인에만 써요. |
+| 위험 버튼 | `Button variant="danger"`, 마이페이지 삭제 확인 버튼 | `--color-bg-danger`(= `--color-red-700` `#d22030`), `--color-text-on-brand` | 탈퇴·삭제 확인에만 써요. 흰 글자 대비 **5.26:1**(밝은·어두운 모드 같음). 처음 값 `#f04452`(red-500)는 3.7:1이라, 같은 토스 빨강 단계에서 4.5:1을 넘는 첫 단계(red-700)를 새 토큰으로 넣었어요(red-600 `#e42939`는 4.49:1). 오류 글자·테두리(`--color-status-error`)는 그대로예요. |
 
 ### 3-2. 다시 입힌 팀 화면
 
@@ -104,6 +109,9 @@
 | 빈 상태 | 저장한 것이 없는 마이페이지 | '아직 저장한 데이터셋이 없어요' + 차트 만들기 |
 | 파일 오류 | 표가 아닌 파일(.txt), 빈 CSV, 머리글만 있는 CSV | 각각 안내 문장, '다음' 막힘 |
 | 서버에 닿지 않을 때 | 실제 서버 모드로 빌드(`NEXT_PUBLIC_IS_MOCK=false`, 닿지 않는 `NEXT_PUBLIC_API_BASE`) 후 확인 | 아래 4-2 |
+| 위험 버튼 대비 | 탈퇴·마이페이지 삭제 확인 버튼의 실제 바탕·글자 색을 브라우저에서 읽어 계산(밝은·어두운) | 5.26:1(4곳 모두) |
+| 예전에 저장한 차트 | 옛 편집 화면 형식(`editor` 없음, 옛 색·글꼴 칸 있음)의 차트 3개를 저장소에 넣고 마이페이지 → 열기 → 다시 저장 → 다른 차트 삭제 | 6절 7번 결과대로 |
+| 개발 모드 경고 | 16개 페이지를 열고 홈은 끝까지 스크롤하며 콘솔 경고·오류 수집 | 6절 4번 표 |
 | 코드 검사 | `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run seo:check` | lint 오류 0·경고 1, 타입 통과, 빌드 통과, SEO 통과 |
 
 ### 4-1. 차트 28종
@@ -165,6 +173,7 @@ mock에서는 서버가 없어서 확인하지 못한 것들이에요. BE 연결
 - [ ] 다른 기기·브라우저에서 저장 목록을 서버에서 받아오는지(지금 목록은 이 브라우저 저장소 기준).
 - [ ] 차트 삭제: 서버 삭제 API가 없어 이 브라우저에서만 지워져요(서버에는 남음).
 - [ ] 업로드 제한(비회원 5MB·회원 10MB)과 저장 공간 30MB가 서버 규칙과 같은지.
+- [ ] 예전에 저장한 차트: 서버에 남은 옛 `figure`를 다른 기기에서 받아 열기·다시 저장(6절 7번).
 - [ ] 쿠키 도메인: 사이트와 API가 다른 도메인이면 refresh 쿠키가 안 실려요([BE_INTEGRATION.md](BE_INTEGRATION.md)).
 
 ## 6. 개발자 리뷰가 필요한 항목
@@ -194,22 +203,40 @@ mock에서는 서버가 없어서 확인하지 못한 것들이에요. BE 연결
 3. **사용하지 않는 변수 경고 12개 정리(동작 같음)**: `app/login`·`signup`·`mypage`·`start` 페이지의 안 쓰는 import, `ChartCatalog`의 `NEEDS`,
    `DataChart`의 `MAX_ITEMS`·`niceStep`·`colors`, `content/pages.ts` `dupLabels.title`의 안 쓰는 인자 등.
    **남은 경고 1개**: `MyPage.tsx`의 `window.location.href = "/start"`. 퍼블리싱 원본 그대로예요 — 새 파일 올리기에서 편집 상태를 전부 비우려고 페이지를 새로 불러와요.
-4. **소셜 팝업 개발 모드 경고(팀 코드, 고치지 않음)**: `/auth/callback/[provider]`, `/auth/mock/[provider]`의 `page.tsx`가 `<Suspense>` 밖에서 `await params`를 읽어서
-   Next 16(`cacheComponents`)이 "URL 데이터가 Suspense 밖에서 읽혀 즉시 이동을 막을 수 있다"고 알려 줘요(개발 모드에서만, 동작에는 문제 없음).
-   제안: 페이지 본문을 `<Suspense fallback={…}>`로 감싸거나, 팝업 화면은 즉시 이동이 필요 없으니 `export const instant = false`를 넣어요
-   (`node_modules/next/dist/docs/01-app/02-guides/instant-navigation.md`).
-5. **위험 버튼 대비**: 흰 글씨 + `#f04452`(`--color-red-500`)는 약 3.7:1로 일반 글씨 기준(4.5:1)에 못 미쳐요(큰 글씨 기준 3:1은 넘음). 버튼 글씨는 `text-body-md` 반굵게(600)라 WCAG의 '큰 글씨'(18.66px 굵게)에는 못 미쳐요. 디자이너와 색을 한 단계 진하게 할지 정해 주세요.
+4. **경고 목록(개발자 검토용, 고치지 않음)** — 16개 페이지를 개발 모드로 열고 홈은 끝까지 스크롤하며 모았어요.
+
+   | 어디서 | 경고 | 원인 | 제안 |
+   | --- | --- | --- | --- |
+   | `motion`(홈 스크롤 연출) | **없음** | — | 스크롤 위치 계산 경고(부모 `position`)·움직임 줄이기 관련 경고 모두 나오지 않았어요. 라이브러리 추가 자체만 리뷰해 주세요(1번). |
+   | 팀 코드 `app/auth/callback/[provider]/page.tsx`, `app/auth/mock/[provider]/page.tsx` | `Route "/auth/…/[provider]": Next.js encountered URL data during prerendering or a navigation. params or searchParams accessed outside of <Suspense> may prevent the navigation from being instant…` (개발 모드 화면 왼쪽 아래 'Insight' 배지로도 보여요) | 페이지가 `<Suspense>` 밖에서 `await params`를 읽어요. Next 16 `cacheComponents`의 즉시 이동 검사예요. 동작·빌드에는 문제없어요. | 본문을 `<Suspense fallback={…}>`로 감싸거나, 팝업이라 즉시 이동이 필요 없으니 `export const instant = false`(`node_modules/next/dist/docs/01-app/02-guides/instant-navigation.md`) |
+   | 퍼블리싱 코드 `components/page/MyPage.tsx` | lint 경고 `no-location-assign-relative-destination` | 새 파일 올리기에서 편집 상태를 모두 비우려고 페이지를 새로 불러와요(원본 그대로). | `router.push("/start")`로 바꾸려면 편집 상태 초기화를 따로 넣어야 해서 그대로 뒀어요. |
+   | 404 페이지 | `Failed to load resource: 404` | 없는 주소라 정상이에요. | — |
+
+5. **위험 버튼 대비 — 고침**: 처음 `#f04452` 3.7:1 → `--color-bg-danger`(`#d22030`) **5.26:1**(3-1). 마이페이지 삭제 확인 버튼도 같은 토큰으로 바꿔서 퍼블리싱 원본(mac-web)과 이 버튼 색만 달라요. **디자이너 원본에도 같은 토큰을 반영해 주세요.**
 6. **편집 상태 저장(`figure.editor`)**: `lib/session.ts`가 ChartSpec에 `editor`(색·배경·행·정렬·개수 등)를 함께 넣고, ChartSpec에 같은 뜻의 칸(`subtitle`, `footer`, `legend`, `rowMode`, `sort`, `topN`, `errorCol` …)도 채워요.
-   팀의 `normalizeChart`가 모르는 필드를 남겨 두는 것을 확인했어요. 12/05 전에 저장한 차트는 열·제목만 복원돼요.
-7. **옛 화면 코드는 지우지 않았어요**: `components/home/*`, `components/site-header.tsx`, `site-footer.tsx`, `components/charts/*`, `components/theme-toggle.tsx`, `components/app-toaster.tsx`,
+   팀의 `normalizeChart`가 모르는 필드를 남겨 두는 것을 확인했어요.
+7. **예전에 저장한 차트(12/05 전, 옛 편집 화면)의 호환성 — 확인 필요**
+   옛 형식 차트를 저장소에 직접 넣어 확인했어요(`editor` 없음, 옛 색 `#123456`·글꼴·글자 크기, 행 직접 선택 1·2·4, 큰 값 순, 2개만, 부제목·출처, 모르는 종류 1개).
+
+   | 항목 | 결과 |
+   | --- | --- |
+   | 마이페이지 목록 | 28종 이름이 팀 카탈로그와 같아서 그대로 보여요. 카탈로그에 없는 종류(손상·옛 이름)는 목록에 안 보여요. |
+   | 다시 열기 | 두 편집 화면이 함께 쓰는 설정은 ChartSpec 칸에서 되살려요: 부제목, 출처(`footer`), 범례, 축 글자 방향, 점 이름, 레이스 막대 수, 행 범위/직접 선택, 정렬, 상위 N개, ± 열. **옛 편집 화면에만 있던 모양(색 hex, 글꼴, 글자 크기·굵기, 여백, 막대 너비·명암, 항목별 색 `sliceColors`, 히스토그램 구간 등)은 새 편집 화면에 같은 칸이 없어 기본값으로 열려요.** |
+   | 다시 저장 | 새 형식(`editor` 포함)으로 바뀌고, 위 옛 모양 칸은 새 기본값으로 덮여요(예: `color` `#123456` → `#9441D8`). 사용자에게 따로 알리지 않아요. |
+   | 다른 차트 삭제 | 목록에 안 보이는 차트도 그대로 남아요(처음에는 함께 지워지는 문제가 있어 `setSaved`를 고쳤어요). 폴더를 지우면 함께 지워져요. |
+   | 서버에 있는 옛 차트 | 확인 못 함. 다른 기기에서 받아온 옛 `figure`도 같은 규칙으로 읽히는지, `figureSchemaVersion`(현재 1)을 올려야 하는지 BE와 확인해 주세요. |
+
+   확인해 주세요: 옛 모양을 잃는 것을 받아들일지(안내 문구를 넣을지), 옛 색 hex를 새 팔레트로 옮기는 변환이 필요한지.
+
+8. **옛 화면 코드는 지우지 않았어요**: `components/home/*`, `components/site-header.tsx`, `site-footer.tsx`, `components/charts/*`, `components/theme-toggle.tsx`, `components/app-toaster.tsx`,
    옛 라우트(`app/guide/page.tsx`, `app/studio/editor/*`, `app/studio/loading/*`, `app/mypage/layout.tsx`)는 그대로 있어요.
    옛 라우트는 `next.config.ts`의 이동 규칙 때문에 열리지 않아요. 빌드되도록 `lib/seo.ts` `SITE_PAGES`에 색인 제외(`index: false`)로 남겨 뒀고, `app/robots.ts`는 팀 원본 그대로예요.
    팀 리뷰 후 파일과 이 항목을 함께 지워 주세요.
    바뀐 것은 아이콘 하나예요: `app/favicon.ico`(예전 파란 막대 아이콘) → `app/icon.svg`(공식 MAC 심볼).
-8. **로고 파일 이름**: 퍼블리싱은 `Logo.tsx`, 팀은 `logo.tsx`예요. 대소문자만 다른 이름 바꾸기는 macOS git에 기록되지 않아 Linux 빌드(GitHub Actions)에서 깨질 수 있어서 **팀 이름 `logo.tsx`를 유지**하고 import만 맞췄어요. `WORDMARK`도 예전처럼 export해요.
-9. **퍼블리싱과 코드가 다른 파일(화면은 같음)**: 위 lint 정리 파일들, 로고 import 6곳, `AuthForm.tsx`(팀 로그인·인증 연결), `MyPage.tsx`(저장 목록 연결·예시 데이터 삭제), `EditorTool.tsx`(저장·편집 상태),
+9. **로고 파일 이름**: 퍼블리싱은 `Logo.tsx`, 팀은 `logo.tsx`예요. 대소문자만 다른 이름 바꾸기는 macOS git에 기록되지 않아 Linux 빌드(GitHub Actions)에서 깨질 수 있어서 **팀 이름 `logo.tsx`를 유지**하고 import만 맞췄어요. `WORDMARK`도 예전처럼 export해요.
+10. **퍼블리싱과 코드가 다른 파일(화면은 같음)**: 위 lint 정리 파일들, 로고 import 6곳, `AuthForm.tsx`(팀 로그인·인증 연결), `MyPage.tsx`(저장 목록 연결·예시 데이터 삭제·삭제 확인 버튼 색 `bg-danger`), `EditorTool.tsx`(저장·편집 상태),
    `content/pages.ts`(연결용 문구), `lib/chartColumns.ts`(날짜 읽기 = `lib/table-dates.ts`, 팀의 `lib/dates.ts`와 이름이 겹쳐서), `components/page/LegalPage.tsx`·`app/terms`·`app/privacy`(팀 본문), `app/layout.tsx`(팀의 세션 복원·저장소 정리·분석 유지).
-10. **원본 화면 파일 주석은 한국어 그대로**예요(퍼블리싱 원본과 줄 단위로 비교하려고). 영어로 바꿀지 정해 주세요.
+11. **원본 화면 파일 주석은 한국어 그대로**예요(퍼블리싱 원본과 줄 단위로 비교하려고). 영어로 바꿀지 정해 주세요.
 
 ## 7. 로컬 실행 및 테스트 배포 방법
 

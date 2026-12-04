@@ -145,7 +145,8 @@ storage-cleanup · social-callback · mock-provider · reset-password-form · wi
 ## 색상과 다크 모드
 
 - 토큰은 `app/globals.css` 한 곳에 있습니다(원시 색 `--color-violet-500` 등 → 역할 토큰 `--color-text-primary`, `--color-bg-primary`,
-  `--color-border-default`, `--color-status-error` …). 화면에서는 역할 클래스(`text-text-primary`, `bg-bg-primary`)만 씁니다.
+  `--color-border-default`, `--color-status-error`, `--color-bg-danger` …). 화면에서는 역할 클래스(`text-text-primary`, `bg-bg-primary`)만 씁니다.
+  위험 버튼(탈퇴·삭제 확인)은 `bg-bg-danger`(흰 글자 5.26:1), 오류 글자·테두리는 `status-error`입니다.
   글자 크기는 `text-title-lg` · `text-body-md` 같은 글자 스타일, 둥글기는 `rounded-md`(12) 같은 단계만 씁니다. hex·px 값을 직접 쓰지 마세요.
 - 다크 모드는 `<html data-theme="dark">`이고 선택은 localStorage `mac-theme`에 남습니다(`components/ui/ThemeToggle.tsx`, 기본은 밝은 모드).
   다크 값은 `globals.css`의 `[data-theme="dark"]` 블록에 역할 토큰별로 있습니다. 새 역할 토큰을 만들면 양쪽에 다 넣습니다.
