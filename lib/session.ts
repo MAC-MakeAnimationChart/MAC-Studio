@@ -19,6 +19,7 @@
  */
 import { useMemo, useSyncExternalStore } from "react";
 import { limits } from "@/content/common";
+import type { ChartOpts } from "@/components/page/DataChart";
 import type { SavedEditorState } from "@/components/page/EditorTool";
 import type { MyChart, MyDataset } from "@/content/pages";
 import { isMock } from "@/lib/api-client";
@@ -116,6 +117,36 @@ const toSpec = (id: string, chart: Omit<MyChart, "id">, head: string[], rows: st
   };
 };
 
+/**
+ * Charts saved before 12/05 (the earlier editor) have no `editor`. What the two editors share with ChartSpec
+ * (subtitle, source line, legend, axis label direction, point labels, race bars, rows, sort, top N, ± column)
+ * is read back from the ChartSpec fields so the chart reopens as it was; the earlier editor's own look
+ * (hex colors, font, text sizes, margins, bar width …) has no counterpart in this editor and opens with its defaults.
+ */
+const SORT_INDEX = new Map(SORTS.map((s, i) => [s, i]));
+const DIR_KEY: Record<LabelDir, ChartOpts["xDir"]> = { horizontal: "h", vertical: "v", diagonal: "diag" };
+const legacyState = (spec: SavedSpec): Partial<SavedEditorState> => {
+  const opts: Partial<ChartOpts> = {};
+  if (typeof spec.subtitle === "string") opts.subtitle = spec.subtitle;
+  if (typeof spec.footer === "string") opts.source = spec.footer;
+  if (typeof spec.legend === "boolean") opts.legend = spec.legend;
+  if (spec.xLabelDir && DIR_KEY[spec.xLabelDir]) opts.xDir = DIR_KEY[spec.xLabelDir];
+  if (typeof spec.pointLabels === "boolean") opts.pointLabels = spec.pointLabels;
+  if (typeof spec.raceBars === "number") opts.raceBars = spec.raceBars;
+  const manual = spec.rowMode === "manual";
+  return {
+    // EditorTool lays these over its own defaults ({ ...start, ...opts }), so the missing options keep their default
+    opts: opts as ChartOpts,
+    rowMode: manual ? "pick" : "range",
+    ...(manual ? { picked: (spec.picked ?? []).map((n) => n - 1) } : {}), // ChartSpec counts rows from 1
+    ...(!manual && spec.rowStart ? { rowFrom: spec.rowStart } : {}),
+    ...(!manual && spec.rowEnd ? { rowTo: spec.rowEnd } : {}),
+    sort: SORT_INDEX.get(spec.sort) ?? 0,
+    count: spec.topN ? String(spec.topN) : "",
+    ...(typeof spec.errorCol === "number" ? { errorCol: spec.errorCol } : {}),
+  };
+};
+
 const fromSpec = (spec: SavedSpec): MyChart | null => {
   const kind = KIND_OF.get(spec.type);
   if (!kind) return null;
@@ -129,8 +160,8 @@ const fromSpec = (spec: SavedSpec): MyChart | null => {
     label: spec.labelCol,
     // only the newer chart kinds read `cols` (the screens check isPlus), so it is always filled in
     cols: { x: uncol(spec.xCol), size: uncol(spec.sizeCol), target: uncol(spec.targetCol), start: uncol(spec.startCol), end: uncol(spec.endCol), group: uncol(spec.groupCol) },
-    // charts saved before 12/05 (the earlier editor) have no editor state: they open with the columns and title only
-    ...(spec.editor ? { state: spec.editor } : {}),
+    // charts saved before 12/05 (the earlier editor) have no editor state: read back the settings both editors share
+    state: spec.editor ?? legacyState(spec),
   };
 };
 
@@ -188,7 +219,11 @@ export function saveChart(set: { name: string; head: string[]; rows: string[][] 
   return { ok: true };
 }
 
-/** writes the whole list back (mypage deletes). The backend has no delete API yet, so this is local only. */
+/**
+ * writes the whole list back (mypage deletes). The backend has no delete API yet, so this is local only.
+ * A chart the screens cannot show (a type the catalog does not know) is never in `all`, so it is kept as it is:
+ * deleting another chart in the same folder must not take it with it. Deleting the folder removes it.
+ */
 export function setSaved(all: MyDataset[]) {
   const user = currentUser();
   if (!user) return;
@@ -197,7 +232,7 @@ export function setSaved(all: MyDataset[]) {
     const f = byId.get(d.id);
     if (!f) return [];
     const keep = new Set(d.charts.map((c) => c.id));
-    return [{ ...f, charts: f.charts.filter((c) => keep.has(c.id)) }];
+    return [{ ...f, charts: f.charts.filter((c) => keep.has(c.id) || !KIND_OF.has(c.type)) }];
   });
   writeSaved(user, next);
 }
