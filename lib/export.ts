@@ -28,7 +28,7 @@ export const outputSize = (svg: SVGSVGElement, dpi: number) => {
   return { width: Math.round((width * dpi) / 96), height: Math.round((height * dpi) / 96) }
 }
 
-async function renderCanvas(svg: SVGSVGElement, dpi: number) {
+export async function renderCanvas(svg: SVGSVGElement, dpi: number) {
   const scale = dpi / 96
   const { xml, width, height } = serialize(svg)
   const img = new Image()

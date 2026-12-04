@@ -47,7 +47,7 @@ export default function LoadingPage() {
   );
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-68px)] max-w-[560px] flex-col items-center justify-center gap-6 px-6 py-12 text-[color:var(--c-text-0c1b4c)]">
+    <main className="mx-auto flex min-h-[calc(100vh-var(--header-h))] max-w-[560px] flex-col items-center justify-center gap-6 px-6 py-12 text-[color:var(--c-text-0c1b4c)]">
       <LoadingCard
         visible={ready}
         title={

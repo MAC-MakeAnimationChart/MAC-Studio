@@ -104,7 +104,7 @@ function SeriesPicker({
                   checked={on}
                   disabled={(!on && full) || (on && chosen.size === 1)}
                   onChange={() => toggle(c)}
-                  className="size-3.5 accent-[#2F66F5]"
+                  className="size-3.5 accent-[#9441D8]"
                 />
                 <span className="min-w-0 flex-1 truncate">
                   {dataset.headers[c] || `열 ${c + 1}`}
@@ -178,12 +178,12 @@ function RaceControls({
             setPlaying(false);
             onChange({ frame: Number(e.target.value) - 1 });
           }}
-          className="min-w-0 flex-1 accent-[#2F66F5]"
+          className="min-w-0 flex-1 accent-[#9441D8]"
         />
       </div>
       <span className="text-[11px] text-[color:var(--c-text-99a1b1)]">
-        지금 {times[frame] ?? "-"} ({frame + 1}/{count}) · 내보내면 지금 보이는
-        장면이 저장돼요.
+        지금 {times[frame] ?? "-"} ({frame + 1}/{count}) · 이미지로 내보내면
+        지금 장면이, GIF·MP4로 내보내면 처음부터 끝까지 저장돼요.
       </span>
     </div>
   );
@@ -219,7 +219,7 @@ function Slider({
         max={max}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[#2F66F5]"
+        className="w-full accent-[#9441D8]"
       />
     </label>
   );
@@ -240,7 +240,7 @@ function Check({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="size-4 accent-[#2F66F5]"
+        className="size-4 accent-[#9441D8]"
       />
       {label}
     </label>
@@ -375,7 +375,7 @@ function RowPicker({
                     : [...new Set([...picked, ...pageNumbers])],
                 )
               }
-              className="size-3.5 accent-[#2F66F5]"
+              className="size-3.5 accent-[#9441D8]"
             />
             이 페이지 전체
           </label>
@@ -389,7 +389,7 @@ function RowPicker({
                   type="checkbox"
                   checked={pickedSet.has(n)}
                   onChange={() => toggle(n)}
-                  className="size-3.5 accent-[#2F66F5]"
+                  className="size-3.5 accent-[#9441D8]"
                 />
                 <span className="w-7 shrink-0 text-right text-[10px] text-[color:var(--c-text-9aa1b8)]">
                   {n}

@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Download, Lock } from "lucide-react";
 import { useAuthModal } from "@/components/auth-modal";
+import { ChartView } from "@/components/charts/chart-view";
+import type { ChartSpec } from "@/lib/chart-spec";
 import type { Dataset } from "@/lib/csv";
 import {
   exportCsv,
@@ -10,7 +14,11 @@ import {
   exportPng,
   exportTiff,
   outputSize,
+  renderCanvas,
 } from "@/lib/export";
+import { prepareData } from "@/lib/chart-data";
+import { getChart } from "@/components/charts/registry";
+import { canExportMp4, exportGif, exportMp4 } from "@/lib/export-video";
 
 type Format = { id: string; label: string; desc: string };
 
@@ -21,6 +29,20 @@ const IMAGE_FORMATS: Format[] = [
   { id: "png", label: "PNG", desc: "발표·문서용 이미지" },
   { id: "tiff", label: "TIFF", desc: "인쇄·논문 제출용 이미지" },
 ];
+// Only the bar chart race moves, so only it gets video formats.
+const RACE_TYPE = "바 차트 레이스";
+const VIDEO_FORMATS: Format[] = [
+  { id: "gif", label: "GIF", desc: "어디서나 재생되는 움직이는 그림" },
+  { id: "mp4", label: "MP4", desc: "선명하고 용량이 작은 영상" },
+];
+// How long the race takes to move from one time point to the next.
+const SPEEDS: [number, string][] = [
+  [2, "느리게"],
+  [1, "보통"],
+  [0.5, "빠르게"],
+];
+const GIF_SCALE = 1.5;
+const MP4_SCALE = 2;
 const DATA_FORMATS: Format[] = [
   { id: "csv", label: "CSV", desc: "표 데이터 (엑셀에서 열려요)" },
 ];
@@ -39,15 +61,24 @@ type Props = {
   dataset: Dataset;
   baseName: string;
   member: boolean;
+  spec?: ChartSpec;
 };
 
-export function ExportMenu({ getSvg, dataset, baseName, member }: Props) {
+export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
   const openAuth = useAuthModal();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<Kind>("chart");
   const [imageFormat, setFormat] = useState("png");
   const format = kind === "data" ? "csv" : imageFormat;
-  const formats = kind === "data" ? DATA_FORMATS : IMAGE_FORMATS;
+  const isRace = spec?.type === RACE_TYPE;
+  const formats =
+    kind === "data"
+      ? DATA_FORMATS
+      : isRace
+        ? [...IMAGE_FORMATS, ...VIDEO_FORMATS]
+        : IMAGE_FORMATS;
+  const [seconds, setSeconds] = useState(1);
+  const [progress, setProgress] = useState<number | null>(null);
   const [chosenDpi, setDpi] = useState(300);
   const dpi = member ? chosenDpi : Math.min(chosenDpi, GUEST_MAX_DPI);
   const [busy, setBusy] = useState(false);
@@ -71,7 +102,8 @@ export function ExportMenu({ getSvg, dataset, baseName, member }: Props) {
     };
   }, [open]);
 
-  const isImage = format !== "csv";
+  const isVideo = format === "gif" || format === "mp4";
+  const isImage = format !== "csv" && !isVideo;
   const svg = open ? getSvg() : null;
   const size = svg && isImage ? outputSize(svg, dpi) : null;
   const tiffMb =
@@ -79,11 +111,53 @@ export function ExportMenu({ getSvg, dataset, baseName, member }: Props) {
       ? Math.round((size.width * size.height * 3) / 1024 / 1024)
       : null;
 
+  // Draws the race at any point in time (a fractional row index is between two rows) on a canvas.
+  const makeDraw = (scale: number) => {
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const draw = async (frame: number) => {
+      flushSync(() =>
+        root.render(<ChartView dataset={dataset} spec={{ ...spec!, frame }} />),
+      );
+      const el = host.querySelector("svg");
+      if (!el) throw new Error("영상을 만들지 못했어요.");
+      return (await renderCanvas(el as SVGSVGElement, 96 * scale)).canvas;
+    };
+    return { draw, close: () => root.unmount() };
+  };
+
+  const makeVideo = async () => {
+    if (!spec) return;
+    const def = getChart(spec.type);
+    const times = prepareData(
+      dataset,
+      spec,
+      def.supports.sortable,
+      def.sort,
+      !!def.supports.observations,
+    ).labels.length;
+    const job = {
+      count: times,
+      secondsPerStep: seconds,
+      onProgress: setProgress,
+    };
+    const { draw, close } = makeDraw(format === "gif" ? GIF_SCALE : MP4_SCALE);
+    try {
+      setProgress(0);
+      if (format === "gif") await exportGif(draw, job, baseName);
+      else await exportMp4(draw, job, baseName);
+    } finally {
+      close();
+      setProgress(null);
+    }
+  };
+
   const download = async () => {
     setBusy(true);
     setError("");
     try {
       if (format === "csv") return exportCsv(dataset, baseName);
+      if (isVideo) return await makeVideo();
       const el = getSvg();
       if (!el) return;
       if (format === "jpg") await exportJpg(el, baseName, dpi);
@@ -162,6 +236,36 @@ export function ExportMenu({ getSvg, dataset, baseName, member }: Props) {
             ))}
           </div>
 
+          {isVideo && (
+            <>
+              <div className="mt-4 text-[12px] font-bold">시점 사이 속도</div>
+              <div
+                role="radiogroup"
+                aria-label="시점 사이 속도"
+                className="mt-2 grid grid-cols-3 gap-1.5"
+              >
+                {SPEEDS.map(([value, text]) => (
+                  <button
+                    key={value}
+                    role="radio"
+                    aria-checked={seconds === value}
+                    onClick={() => setSeconds(value)}
+                    className={`rounded-lg border px-2 py-2 text-[12px] font-bold transition ${seconds === value ? "border-[color:var(--c-border-4f7cf5)] bg-[color:var(--c-bg-f3f7ff)] text-[color:var(--c-text-1f44b3)]" : "border-[color:var(--c-border-e3e6f0)] hover:border-[color:var(--c-border-c7d6fa)]"}`}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] leading-[1.6] text-[color:var(--c-text-7b8497)]">
+                지금 보이는 장면이 아니라 처음부터 끝까지 움직이는 영상으로
+                만들어요. 시점이 많거나 느리게 할수록 오래 걸려요.
+                {format === "mp4" && !canExportMp4()
+                  ? " 이 브라우저는 MP4를 만들 수 없어요. 최신 크롬·엣지·사파리를 쓰거나 GIF를 골라 주세요."
+                  : ""}
+              </p>
+            </>
+          )}
+
           {isImage && (
             <>
               <div className="mt-4 flex items-center justify-between">
@@ -231,7 +335,12 @@ export function ExportMenu({ getSvg, dataset, baseName, member }: Props) {
             disabled={busy}
             className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-[color:var(--c-bg-2f66f5)] py-2.5 text-[13px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)] disabled:opacity-60"
           >
-            <Download size={14} /> {busy ? "만드는 중…" : "내려받기"}
+            <Download size={14} />{" "}
+            {busy
+              ? progress !== null
+                ? `만드는 중… ${Math.round(progress * 100)}%`
+                : "만드는 중…"
+              : "내려받기"}
           </button>
           {error && (
             <p

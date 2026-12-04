@@ -11,17 +11,12 @@ import { LAYOUT_METADATA } from "@/lib/seo";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
-// S-Core Dream (에스코어 드림), used unmodified as its license requires.
-// 3 = Light, 4 = Regular, 5 = Medium, 6 = Bold.
-const scDream = localFont({
-  variable: "--font-sc-dream",
+// Pretendard Variable (SIL Open Font License), the design system's typeface. Served from the npm package.
+const pretendard = localFont({
+  variable: "--font-pretendard",
   display: "swap",
-  src: [
-    { path: "./fonts/SCDream3.otf", weight: "300", style: "normal" },
-    { path: "./fonts/SCDream4.otf", weight: "400", style: "normal" },
-    { path: "./fonts/SCDream5.otf", weight: "500", style: "normal" },
-    { path: "./fonts/SCDream6.otf", weight: "700", style: "normal" },
-  ],
+  src: "../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2",
+  weight: "45 920",
 });
 
 // Title, description, Open Graph and the rest of the search settings live in lib/seo.ts.
@@ -31,7 +26,7 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FAFAFC" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B1020" },
+    { media: "(prefers-color-scheme: dark)", color: "#111116" },
   ],
 };
 
@@ -41,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // markup differ on <html> by design.
     <html
       lang="ko"
-      className={`${scDream.variable} h-full antialiased`}
+      className={`${pretendard.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

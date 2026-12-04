@@ -151,7 +151,7 @@ export function SocialCallback({ provider }: { provider: Provider }) {
     );
   };
 
-  const check = "size-4 shrink-0 accent-[#2F66F5]";
+  const check = "size-4 shrink-0 accent-[#9441D8]";
   const linkCls = "font-bold text-[color:var(--c-text-2f66f5)] hover:underline";
 
   return (

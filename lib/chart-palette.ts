@@ -1,12 +1,12 @@
 // The Studio palette: one list used by the charts (series, slices, color swatches) and by the
 // site itself (landing demo), so they always look like the same product. The first entry is
-// the brand blue and the default chart color; the order is the order slices are colored in.
+// the brand violet and the default chart color; the order is the order slices are colored in.
 export const PALETTE = [
+  { name: '보라', value: '#9441D8' },
   { name: '파랑', value: '#2F66F5' },
   { name: '하늘', value: '#4ED3FD' },
   { name: '청록', value: '#0EA5A4' },
   { name: '초록', value: '#55BB86' },
-  { name: '보라', value: '#7C5CE0' },
   { name: '자홍', value: '#C05AB0' },
   { name: '주황', value: '#F97316' },
   { name: '회색', value: '#8B93A6' },
@@ -19,7 +19,7 @@ export const DEFAULT_COLOR = BASE_COLORS[0]
 export const DEFAULT_BG = '#FFFFFF'
 
 // A second color that stands apart from the chart color (pareto's cumulative line, waterfall's decreases):
-// orange, or the brand blue when the chart itself is orange.
+// orange, or the brand violet when the chart itself is orange.
 const ACCENT = PALETTE[6].value
 export const accentFor = (color: string) => (color.toLowerCase() === ACCENT.toLowerCase() ? DEFAULT_COLOR : ACCENT)
 
@@ -41,7 +41,7 @@ const luminance = (hex: string) => {
 export function inkFor(bg: string) {
   return luminance(bg) < 0.4
     ? { text: '#F5F7FF', muted: '#B4BBD0', grid: 'rgba(255,255,255,0.16)', ring: bg }
-    : { text: '#0C1B4C', muted: '#7B8497', grid: '#EDF0F5', ring: bg }
+    : { text: '#060115', muted: '#6F6A84', grid: '#F2F1F6', ring: bg }
 }
 
 // Lightens (pct > 0) or darkens (pct < 0) a color by mixing it toward white or black.

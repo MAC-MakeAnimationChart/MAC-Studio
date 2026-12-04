@@ -49,7 +49,7 @@ function Demo({ tab }: { tab: Tab }) {
           textAnchor="middle"
           fontSize="15"
           fontWeight="700"
-          fill="#0C1B4C"
+          fill="#060115"
         >
           월별 방문자
         </text>
@@ -84,7 +84,7 @@ function Demo({ tab }: { tab: Tab }) {
           textAnchor="middle"
           fontSize="15"
           fontWeight="700"
-          fill="#0C1B4C"
+          fill="#060115"
         >
           월별 방문자 추이
         </text>
@@ -118,7 +118,7 @@ function Demo({ tab }: { tab: Tab }) {
         textAnchor="middle"
         fontSize="15"
         fontWeight="700"
-        fill="#0C1B4C"
+        fill="#060115"
       >
         유입 경로 비율
       </text>
@@ -163,30 +163,47 @@ function Demo({ tab }: { tab: Tab }) {
   );
 }
 
-export function HeroDemo() {
+// "panel": the window on a violet stage with chart tabs. "window": just the window (the home hero
+// frames it itself and moves it with the scroll).
+export function HeroDemo({
+  variant = "panel",
+}: {
+  variant?: "panel" | "window";
+}) {
   const [tab, setTab] = useState<Tab>("막대 차트");
+  const panel = variant === "panel";
 
   return (
-    <div className="flex flex-col items-center gap-6 overflow-hidden rounded-xl bg-[linear-gradient(135deg,#0C1B4C_0%,#2F66F5_55%,#4ED3FD_100%)] px-5 pt-7 sm:px-7">
-      <div
-        role="tablist"
-        aria-label="차트 유형 예시"
-        className="flex gap-1 rounded-full bg-[color:var(--c-bg-0c1b4c)]/45 p-1"
-      >
-        {TABS.map((t) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`rounded-full px-5 py-2 text-[13px] font-medium transition ${tab === t ? "bg-[color:var(--c-bg-ffffff)] text-[color:var(--c-text-0c1b4c)]" : "text-[color:var(--c-text-dce6ff)] hover:text-white"}`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+    <div
+      className={
+        panel
+          ? "flex flex-col items-center gap-6 overflow-hidden rounded-xl bg-[image:var(--gradient-brand)] px-5 pt-7 sm:px-7"
+          : "flex flex-col items-center"
+      }
+    >
+      {panel && (
+        <div
+          role="tablist"
+          aria-label="차트 유형 예시"
+          className="flex gap-1 rounded-full bg-[color:var(--c-bg-0c1b4c)]/45 p-1"
+        >
+          {TABS.map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`rounded-full px-5 py-2 text-[13px] font-medium transition ${tab === t ? "bg-[color:var(--c-bg-ffffff)] text-[color:var(--c-text-0c1b4c)]" : "text-[color:var(--c-text-dce6ff)] hover:text-white"}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="flex w-full max-w-[1040px] flex-col rounded-t-[10px] bg-[color:var(--c-bg-ffffff)] shadow-[0_20px_60px_rgba(8,16,60,0.35)]">
+      <div
+        className={`flex w-full max-w-[1040px] flex-col bg-[color:var(--c-bg-ffffff)] ${panel ? "rounded-t-[10px] shadow-[0_20px_60px_rgba(6,1,21,0.35)]" : "rounded-[14px]"}`}
+      >
         <div className="flex items-center justify-between border-b border-[color:var(--c-border-e3e6f0)] px-5 py-3.5">
           <div className="text-[13px] font-medium">
             marketing_data.csv{" "}

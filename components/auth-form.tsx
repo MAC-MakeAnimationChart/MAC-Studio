@@ -318,7 +318,7 @@ export function AuthForm({ mode, embedded = false, onDone, onSwitch }: Props) {
                 setAgreed(e.target.checked);
                 setError("");
               }}
-              className="mt-0.5 size-4 shrink-0 accent-[#2F66F5]"
+              className="mt-0.5 size-4 shrink-0 accent-[#9441D8]"
             />
             <span>
               (필수){" "}
