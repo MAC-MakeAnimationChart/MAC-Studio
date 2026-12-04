@@ -30,7 +30,7 @@ export default function OpenGraphImage() {
         justifyContent: "space-between",
         padding: "0 90px",
         background:
-          "linear-gradient(135deg, #0C1B4C 0%, #2F66F5 58%, #4ED3FD 100%)",
+          "linear-gradient(135deg, #060115 0%, #9441D8 58%, #B583F2 100%)",
         color: "#FFFFFF",
         fontFamily: "SCDream",
       }}

@@ -241,9 +241,9 @@ export default function EditorPage() {
   };
 
   return (
-    // On wide screens the editor is exactly one screen tall (below the 68px header): the chart
+    // On wide screens the editor is exactly one screen tall (below the header): the chart
     // fills the left, and only the options panel on the right scrolls.
-    <main className="flex flex-col px-3 pb-16 pt-6 text-[color:var(--c-text-0c1b4c)] sm:px-4 lg:h-[calc(100dvh-69px)] lg:overflow-hidden lg:pb-3 lg:pt-4">
+    <main className="flex flex-col px-3 pb-16 pt-6 text-[color:var(--c-text-0c1b4c)] sm:px-4 lg:h-[calc(100dvh-var(--header-h))] lg:overflow-hidden lg:pb-3 lg:pt-4">
       {leaveDialog}
       <div className="mb-3 grid shrink-0 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="flex min-w-0 items-center gap-3">
@@ -332,6 +332,7 @@ export default function EditorPage() {
             dataset={dataset}
             baseName={base}
             member={!!user}
+            spec={chart ?? undefined}
           />
           {user ? (
             <button
