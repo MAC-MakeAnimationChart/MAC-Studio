@@ -1,6 +1,6 @@
 # EH_TODO — 사람이 해야 하는 일 / 입력이 필요한 일
 
-> 마지막 정리: 2026-11-23
+> 마지막 정리: 2026-12-05
 > AI가 대신 할 수 없거나, **정책·수치·문구·계정·도메인처럼 사람이 정해야 하는 것**만 모았습니다.
 > 개발 작업 목록(AI에게 시킬 일)은 [TODO.md](TODO.md), 검색엔진 설정은 [SEO.md](SEO.md)에 있습니다.
 > 하나 끝내면 `[ ]`를 `[x]`로 바꾸세요. 새로 생기면 AI도 여기에 추가합니다(아래 "이 문서 쓰는 법").
@@ -8,6 +8,27 @@
 범례: 🔴 이게 있어야 다음 작업이 진행됨 · 🟡 결정이 필요함 · 🟢 직접 실행/확인하면 됨
 
 ---
+
+## 0. 12/05 화면 이식(디자이너 퍼블리싱 → MAC-Studio)에서 생긴 일
+
+> 브랜치 `design/frontend-takeover`(main·라이브 미반영). 화면은 디자이너 원본(mac-web)과 마크업·픽셀까지 같게 옮겼고(9개 페이지 × 밝은·어두운 × 1440·768·390px),
+> 로그인·저장은 팀 기능(`lib/auth*`, `lib/saved*`, `lib/email-verification`, `lib/social-auth`)을 그대로 씁니다. 연결부는 `lib/session.ts` 한 곳.
+> 전체 내용·테스트 결과·리뷰 항목은 [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md).
+
+- [x] **회원가입 인증코드 단계 추가**(12/05 결정). 서버 규칙(이메일 인증 후 가입)대로 원본 회원가입 뒤에 '이메일 인증' 단계를 원본 부품으로 붙였어요.
+- [x] **마이페이지 예시 데이터 삭제**(12/05 결정). 실제로 저장한 것만 보여요(팀 원칙 '화면에 거짓 없애기').
+- [x] **팀 화면을 DS 부품으로 다시 입힘**(12/05 결정): `/reset-password`, `/withdraw`, 소셜 팝업 `/auth/*`, 404, 확인 창. 로직은 그대로, 문구는 MAC 말투로 맞춤(HANDOFF 3-3).
+- [x] **DS에 없던 공통 부품**(12/05 결정): 알림 `components/ui/Toast.tsx`, 불러오는 중 `components/ui/Spinner.tsx`, 위험 버튼 `Button variant="danger"`. 모두 토큰만 써요.
+- [ ] 🟡 **라이브러리 추가 리뷰: `motion` 12.43.0(MIT)** — 홈 스크롤 연출 4곳. 대체가 어려운 이유는 HANDOFF 6-1.
+- [ ] 🟡 **실제 서버 연결 후 확인**(HANDOFF 5절): 가입 메일·로그인 유지·소셜 3종·재설정·탈퇴·저장 서버 반영(`figure.editor` 필드 보존)·다른 기기 목록·삭제 API.
+- [ ] 🟡 **위험 버튼 색 대비** 약 3.7:1(흰 글씨 + `#f04452`). 디자이너와 한 단계 진한 색을 쓸지 결정.
+- [ ] 🟡 **lib 메시지 띄어쓰기**: 화면은 '인증코드', `lib/auth-api` 등은 '인증 코드'. 한쪽으로 맞출지 결정(팀 코드라 손대지 않음).
+- [ ] 🟡 **원본 화면 파일의 주석은 한국어 그대로** 뒀어요(원본과 줄 단위로 비교하려고). 영어로 바꿀지 정해 주세요.
+- [ ] 🟡 **확인 창이 두 개**: 마이페이지(원본 부품)와 탈퇴(`components/confirm-dialog.tsx`)에 따로 있어요. 합칠지 결정.
+- [ ] 🟢 **쓰지 않게 된 옛 화면 코드 정리**(팀 리뷰 후): `components/charts/*`, `components/home/*`, `site-header.tsx`, `site-footer.tsx`, `theme-toggle.tsx`, `app-toaster.tsx`,
+  옛 라우트(`app/guide/page.tsx`, `app/studio/editor/*`, `app/studio/loading/*`, `app/mypage/layout.tsx`). 지금은 지우지 않고 남겨 뒀어요.
+- [ ] 🟢 **개발 모드 경고(팀 기존 코드)**: `/auth/callback/[provider]`, `/auth/mock/[provider]`의 `page.tsx`가 `<Suspense>` 밖에서 `await params`를 읽어요.
+  동작·빌드는 문제없어요. 고치려면 본문을 `<Suspense>`로 감싸거나 `export const instant = false`(HANDOFF 6-4).
 
 ## 1. 지금 바로 (🔴 코드 정리)
 
