@@ -88,7 +88,7 @@ MAC Studio의 검색 노출 설정이 **어디에 있고, 무엇이 끝났고, �
 | 항목 | 상태 | 내용 |
 | --- | --- | --- |
 | LCP·INP·CLS 목표 | 👤 | **측정하지 않았습니다.** 배포 후 PageSpeed Insights(모바일)로 측정 |
-| `next/font` | ✅ | 에스코어 드림을 `next/font/local`로 불러옴(`display: swap`) |
+| `next/font` | ✅ | Pretendard를 `next/font/local`로 불러옴(`display: swap`) |
 | `next/script` | ✅ | 서드파티 스크립트는 GA4뿐이고 기본 꺼짐. 켜면 `afterInteractive` |
 | 번들 크기 | 👤 | 점검 전. 새 라이브러리를 추가하지 않는 것이 원칙 |
 
