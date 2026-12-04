@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdSlot } from "@/components/ad-slot";
+import { AuthPanel } from "@/components/auth-panel";
 import { SocialButtons } from "@/components/social-buttons";
 import { isMock } from "@/lib/api-client";
 import { login } from "@/lib/auth";
@@ -16,9 +17,9 @@ import {
 } from "@/lib/email-verification";
 
 const input =
-  "w-full rounded-lg border border-[color:var(--c-border-e4e7ee)] px-4 py-3 text-[13px] outline-none focus:border-[color:var(--c-border-4f7cf5)]";
+  "w-full rounded-xl border border-transparent bg-[var(--control-subtle)] px-4 py-3.5 text-[15px] outline-none placeholder:text-[color:var(--c-text-99a1b1)] focus:border-[color:var(--violet-500)]";
 const primary =
-  "rounded-lg bg-[color:var(--c-bg-2f66f5)] py-3 text-[13px] font-bold text-white shadow-lg shadow-[#2F66F5]/20 hover:bg-[color:var(--c-bg-2757d6)] disabled:opacity-60";
+  "rounded-full bg-[image:var(--gradient-brand)] py-3.5 text-[16px] font-semibold text-white transition hover:opacity-90 disabled:opacity-60";
 
 type Props = {
   mode: "login" | "signup";
@@ -163,7 +164,7 @@ export function AuthForm({ mode, embedded = false, onDone, onSwitch }: Props) {
       {titleText}
     </h2>
   ) : (
-    <h1 className="text-[22px] font-bold tracking-[-0.02em]">{titleText}</h1>
+    <h1 className="text-[28px] font-bold tracking-[-0.02em]">{titleText}</h1>
   );
 
   const body = inCodeStep ? (
@@ -353,11 +354,7 @@ export function AuthForm({ mode, embedded = false, onDone, onSwitch }: Props) {
           {signup ? (busy ? "보내는 중…" : "인증코드 받기") : "로그인"}
         </button>
       </form>
-      <div className="my-5 flex items-center gap-3 text-[11px] text-[color:var(--c-text-99a1b1)]">
-        <span className="h-px flex-1 bg-[color:var(--c-bg-edf0f4)]" />
-        또는
-        <span className="h-px flex-1 bg-[color:var(--c-bg-edf0f4)]" />
-      </div>
+      <div className="mt-4" />
       <SocialButtons mode={mode} onSuccess={(isNew) => finish(isNew)} />
       {isMock && (
         <p className="mt-4 rounded-lg bg-[color:var(--c-bg-fafafc)] px-3 py-2.5 text-[11px] leading-5 text-[color:var(--c-text-8891a5)]">
@@ -400,15 +397,17 @@ export function AuthForm({ mode, embedded = false, onDone, onSwitch }: Props) {
 
   if (embedded) return <div>{content}</div>;
 
-  // The login / sign-up pages: the form in the middle, an ad on each side (wide screens only,
-  // so phones and narrow windows keep the form uncluttered).
+  // The login / sign-up pages: the form on the left (ad slot beside it on wide screens), a lavender panel on the right.
+
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] items-start justify-center gap-8 px-6 py-16">
-      <AdSlot variant="skyscraper" className="sticky top-24 hidden lg:flex" />
-      <div className="w-full max-w-[420px] rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)] p-7 shadow-[0_8px_30px_rgba(37,52,89,0.03)] sm:p-8">
-        {content}
+    <section className="grid min-h-[calc(100svh-var(--header-h))] lg:grid-cols-2">
+      <div className="flex items-start justify-center gap-8 px-5 py-14 md:px-12 lg:items-center">
+        <AdSlot variant="skyscraper" className="sticky top-24 hidden xl:flex" />
+        <div className="w-full max-w-[400px]">{content}</div>
       </div>
-      <AdSlot variant="skyscraper" className="sticky top-24 hidden lg:flex" />
-    </div>
+      <div aria-hidden className="hidden p-4 lg:block">
+        <AuthPanel />
+      </div>
+    </section>
   );
 }

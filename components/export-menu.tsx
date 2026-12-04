@@ -176,21 +176,21 @@ export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="flex items-center gap-1.5 rounded-lg border border-[color:var(--c-border-b9bfd3)] bg-[color:var(--c-bg-ffffff)] px-4 py-2 text-[12px] font-bold text-[color:var(--c-text-0c1b4c)] hover:bg-[color:var(--c-bg-fafafc)]"
+        className="flex items-center gap-1.5 rounded-full bg-[image:var(--gradient-brand)] px-5 py-2 text-[13px] font-semibold text-white hover:opacity-90"
       >
-        <Download size={14} /> 추출하기
+        <Download size={14} /> 다운로드
       </button>
 
       {open && (
         <div
           role="dialog"
-          aria-label="추출하기"
-          className="absolute right-0 top-full z-30 mt-2 w-[340px] max-w-[calc(100vw-24px)] rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)] p-4 shadow-[0_12px_40px_rgba(12,27,76,0.14)]"
+          aria-label="다운로드"
+          className="absolute right-0 top-full z-30 mt-2 w-[340px] max-w-[calc(100vw-24px)] rounded-3xl border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)] p-5 shadow-[0_12px_40px_rgba(12,27,76,0.14)]"
         >
           <div
             role="tablist"
             aria-label="추출 대상"
-            className="grid grid-cols-2 gap-1 rounded-lg bg-[color:var(--c-bg-f1f3f9)] p-1"
+            className="grid grid-cols-2 gap-1 rounded-full bg-[var(--control-subtle)] p-1"
           >
             {KINDS.map(([key, text]) => (
               <button
@@ -198,7 +198,7 @@ export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
                 role="tab"
                 aria-selected={kind === key}
                 onClick={() => setKind(key)}
-                className={`rounded-md py-1.5 text-[12px] font-bold transition ${kind === key ? "bg-[color:var(--c-bg-ffffff)] text-[color:var(--c-text-0c1b4c)] shadow-sm" : "text-[color:var(--c-text-7b8497)]"}`}
+                className={`rounded-full py-1.5 text-[13px] font-semibold transition ${kind === key ? "bg-[color:var(--c-bg-ffffff)] text-[color:var(--c-text-0c1b4c)] shadow-sm" : "text-[color:var(--c-text-7b8497)]"}`}
               >
                 {text}
               </button>
@@ -221,10 +221,10 @@ export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
                 role="radio"
                 aria-checked={format === f.id}
                 onClick={() => setFormat(f.id)}
-                className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition ${format === f.id ? "border-[color:var(--c-border-4f7cf5)] bg-[color:var(--c-bg-f3f7ff)]" : "border-[color:var(--c-border-e3e6f0)] hover:border-[color:var(--c-border-c7d6fa)]"}`}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition ${format === f.id ? "border-[color:var(--violet-500)] bg-[color:var(--sel-bg)]" : "border-[color:var(--c-border-e3e6f0)] hover:border-[color:var(--c-border-c7d6fa)]"}`}
               >
                 <span
-                  className={`size-3.5 shrink-0 rounded-full border ${format === f.id ? "border-[4px] border-[color:var(--c-border-2f66f5)]" : "border-[color:var(--c-border-c9cedb)]"}`}
+                  className={`size-3.5 shrink-0 rounded-full border ${format === f.id ? "border-[4px] border-[color:var(--violet-500)]" : "border-[color:var(--c-border-c9cedb)]"}`}
                 />
                 <span className="w-10 shrink-0 text-[12px] font-bold">
                   {f.label}
@@ -250,7 +250,7 @@ export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
                     role="radio"
                     aria-checked={seconds === value}
                     onClick={() => setSeconds(value)}
-                    className={`rounded-lg border px-2 py-2 text-[12px] font-bold transition ${seconds === value ? "border-[color:var(--c-border-4f7cf5)] bg-[color:var(--c-bg-f3f7ff)] text-[color:var(--c-text-1f44b3)]" : "border-[color:var(--c-border-e3e6f0)] hover:border-[color:var(--c-border-c7d6fa)]"}`}
+                    className={`rounded-lg border px-2 py-2 text-[12px] font-bold transition ${seconds === value ? "border-[color:var(--violet-500)] bg-[color:var(--sel-bg)] text-[color:var(--c-text-1f44b3)]" : "border-[color:var(--c-border-e3e6f0)] hover:border-[color:var(--c-border-c7d6fa)]"}`}
                   >
                     {text}
                   </button>
@@ -269,7 +269,7 @@ export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
           {isImage && (
             <>
               <div className="mt-4 flex items-center justify-between">
-                <div className="text-[12px] font-bold">해상도 (DPI)</div>
+                <div className="text-[12px] font-bold">해상도(DPI)</div>
               </div>
               <div
                 role="radiogroup"
@@ -291,7 +291,7 @@ export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
                           openAuth("signup");
                         } else setDpi(value);
                       }}
-                      className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[12px] font-bold transition ${dpi === value && isImage ? "border-[color:var(--c-border-4f7cf5)] bg-[color:var(--c-bg-f3f7ff)] text-[color:var(--c-text-1f44b3)]" : "border-[color:var(--c-border-e3e6f0)]"} ${!isImage ? "cursor-not-allowed bg-[color:var(--c-bg-fafafc)] opacity-60" : locked ? "bg-[color:var(--c-bg-fafafc)] text-[color:var(--c-text-9aa1b8)]" : "hover:border-[color:var(--c-border-c7d6fa)]"}`}
+                      className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[12px] font-bold transition ${dpi === value && isImage ? "border-[color:var(--violet-500)] bg-[color:var(--sel-bg)] text-[color:var(--c-text-1f44b3)]" : "border-[color:var(--c-border-e3e6f0)]"} ${!isImage ? "cursor-not-allowed bg-[color:var(--c-bg-fafafc)] opacity-60" : locked ? "bg-[color:var(--c-bg-fafafc)] text-[color:var(--c-text-9aa1b8)]" : "hover:border-[color:var(--c-border-c7d6fa)]"}`}
                     >
                       {locked && <Lock size={12} />}
                       {value}
@@ -308,7 +308,7 @@ export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
                       setOpen(false);
                       openAuth("signup");
                     }}
-                    className="font-bold text-[color:var(--c-text-2f66f5)] hover:underline"
+                    className="font-bold text-[color:var(--sel-fg)] hover:underline"
                   >
                     회원가입하면 600 DPI
                   </button>
@@ -333,7 +333,7 @@ export function ExportMenu({ getSvg, dataset, baseName, member, spec }: Props) {
           <button
             onClick={download}
             disabled={busy}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-[color:var(--c-bg-2f66f5)] py-2.5 text-[13px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)] disabled:opacity-60"
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-full bg-[image:var(--gradient-brand)] py-3 text-[14px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
           >
             <Download size={14} />{" "}
             {busy

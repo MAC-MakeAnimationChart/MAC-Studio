@@ -36,10 +36,10 @@ function Roll({ text }: { text: string }) {
 }
 
 const NAV = [
-  { href: "/", label: "홈" },
   { href: "/studio", label: "스튜디오" },
-  { href: "/#charts", label: "차트 목록" },
+  { href: "/charts", label: "차트 목록" },
   { href: "/guide", label: "데이터 형식" },
+  { href: "/usage", label: "이용 안내" },
 ];
 
 export function SiteHeader() {
@@ -55,14 +55,9 @@ export function SiteHeader() {
   // Inside the studio the user may have unfinished work, so sign-in opens over the page instead of leaving it.
   const inStudio = pathname.startsWith("/studio");
 
+  // /studio covers the whole flow (/studio/editor ...); every other item is one page
   const isActive = (href: string) =>
-    href === "/"
-      ? pathname === "/"
-      : href === "/studio"
-        ? pathname.startsWith("/studio")
-        : href === "/guide"
-          ? pathname === "/guide"
-          : false;
+    href === "/studio" ? pathname.startsWith("/studio") : pathname === href;
 
   useEffect(() => {
     if (!menuOpen) return;

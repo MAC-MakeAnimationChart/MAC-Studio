@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Logo } from "@/components/brand/logo";
+import { Logo, WORDMARK } from "@/components/brand/logo";
 import { COMPANY } from "@/lib/company";
 
 const link =
@@ -14,8 +14,17 @@ const COLUMNS = [
     links: [
       { label: "홈", href: "/" },
       { label: "스튜디오", href: "/studio" },
-      { label: "차트 목록", href: "/#charts" },
+      { label: "차트 목록", href: "/charts" },
       { label: "데이터 형식", href: "/guide" },
+      { label: "이용 안내", href: "/usage" },
+    ],
+  },
+  {
+    title: "계정",
+    links: [
+      { label: "로그인", href: "/login" },
+      { label: "회원가입", href: "/signup" },
+      { label: "마이페이지", href: "/mypage" },
     ],
   },
   {
@@ -113,10 +122,20 @@ export function SiteFooter() {
             </dl>
           )}
           <p className="mt-3 text-[11px] text-[color:var(--c-text-99a1b1)]">
-            © {COMPANY.name}. All rights reserved. · 이 서비스의 글꼴은
+            © 2026 MAC (Make a Chart). All rights reserved. · 이 서비스의 글꼴은
             Pretendard입니다.
           </p>
         </div>
+      </div>
+      {/* big translucent wordmark along the bottom edge (handoff footer) */}
+      <div aria-hidden className="pointer-events-none h-[19vw] overflow-hidden">
+        <svg
+          viewBox="152 36 250 72"
+          className="mx-auto block w-[calc(100%-4rem)] max-w-none fill-[color:var(--violet-500)] opacity-[0.08]"
+        >
+          <path d={WORDMARK} />
+          <rect x="384.213" y="88.5818" width="16.1455" height="16.1455" />
+        </svg>
       </div>
     </footer>
   );

@@ -90,17 +90,17 @@ export function DataCheck({ dataset, encoding, onChange }: Props) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-[17px] font-bold">2. 데이터 확인</h2>
+          <h2 className="text-[17px] font-bold">{dataset.name}</h2>
           <p className="mt-1 text-[12px] text-[color:var(--c-text-99a1b1)]">
-            {dataset.name} · {dataset.rows.length.toLocaleString()}행 ·{" "}
-            {dataset.headers.length}열. 차트로 바꾸기 전에 표 모양을 점검했어요.
+            {dataset.rows.length.toLocaleString()}행 · {dataset.headers.length}
+            열. 차트로 바꾸기 전에 표 모양을 점검했어요.
           </p>
         </div>
         <div className="flex items-center gap-2">
           {history.length > 0 && (
             <button
               onClick={undo}
-              className="flex items-center gap-1.5 rounded-lg border border-[color:var(--c-border-e4e7ee)] px-3 py-2 text-[12px] font-bold text-[color:var(--c-text-667087)] hover:bg-[color:var(--c-bg-fafbfc)]"
+              className="flex items-center gap-1.5 rounded-full bg-[var(--control-subtle)] px-4 py-2 text-[13px] font-semibold text-[color:var(--c-text-4a5272)] hover:opacity-80"
             >
               <Undo2 size={13} /> 되돌리기
             </button>
@@ -108,7 +108,7 @@ export function DataCheck({ dataset, encoding, onChange }: Props) {
           {hasAutoFix && (
             <button
               onClick={applyAll}
-              className="flex items-center gap-1.5 rounded-lg bg-[color:var(--c-bg-2f66f5)] px-3.5 py-2 text-[12px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)]"
+              className="flex items-center gap-1.5 rounded-full bg-[image:var(--gradient-brand)] px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90"
             >
               <Wand2 size={13} /> 추천 고치기 모두 적용
             </button>
@@ -117,7 +117,7 @@ export function DataCheck({ dataset, encoding, onChange }: Props) {
       </div>
 
       {problems.length === 0 ? (
-        <div className="flex items-center gap-2.5 rounded-lg border border-[color:var(--c-border-73c999)] bg-[color:var(--c-bg-f2fbf6)] px-4 py-3 text-[13px] font-medium text-[color:var(--c-text-43aa77)]">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-[color:var(--c-border-73c999)] bg-[color:var(--c-bg-f2fbf6)] px-5 py-4 text-[14px] font-semibold text-[color:var(--c-text-43aa77)]">
           <CheckCircle2 size={17} /> 문제없어요. 이 표로 바로 차트를 만들 수
           있어요.
         </div>
@@ -137,7 +137,7 @@ export function DataCheck({ dataset, encoding, onChange }: Props) {
             return (
               <li
                 key={issue.id}
-                className={`flex items-start gap-3 rounded-lg border px-4 py-3 ${box}`}
+                className={`flex items-start gap-3 rounded-2xl border px-5 py-4 ${box}`}
               >
                 <Icon
                   size={17}
@@ -153,7 +153,7 @@ export function DataCheck({ dataset, encoding, onChange }: Props) {
                 {issue.fix && (
                   <button
                     onClick={() => applyFix(issue)}
-                    className="shrink-0 rounded-lg border border-[color:var(--c-border-b9bfd3)] bg-[color:var(--c-bg-ffffff)] px-3 py-1.5 text-[12px] font-bold text-[color:var(--c-text-0c1b4c)] hover:bg-[color:var(--c-bg-fafafc)]"
+                    className="shrink-0 rounded-full bg-[color:var(--c-bg-ffffff)] px-4 py-2 text-[13px] font-semibold text-[color:var(--c-text-0c1b4c)] hover:opacity-80"
                   >
                     {issue.fix.label}
                   </button>
@@ -164,7 +164,7 @@ export function DataCheck({ dataset, encoding, onChange }: Props) {
         </ul>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-[color:var(--c-border-e3e6f0)]">
+      <div className="overflow-x-auto rounded-2xl border border-[color:var(--c-border-e3e6f0)]">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
             <tr className="bg-[color:var(--c-bg-fafafc)]">

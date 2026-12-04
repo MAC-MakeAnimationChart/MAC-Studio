@@ -63,9 +63,19 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "CSV·엑셀 파일을 올리고 차트를 하나 고르면, 편집 화면에서 제목·색상·범례·글꼴·여백까지 다듬어 JPG·PNG·TIFF로 내려받을 수 있어요. 회원가입 없이 바로 시작하는 무료 차트 만들기 스튜디오이고, 파일은 내 브라우저 안에서만 처리돼요.",
     index: true,
-    lastModified: "2026-12-03",
+    lastModified: "2026-12-04",
     changeFrequency: "weekly",
     priority: 0.9,
+  },
+  {
+    path: "/charts",
+    title: "차트 목록",
+    description:
+      "막대·선·원형부터 폭포·파레토까지 MAC Studio에서 만들 수 있는 차트 28종을 분류별로 살펴보세요. 마우스를 올리면 예시 그림을 볼 수 있고, 데이터 모양에 맞는 차트를 골라 회원가입 없이 바로 만들 수 있어요.",
+    index: true,
+    lastModified: "2026-12-04",
+    changeFrequency: "monthly",
+    priority: 0.8,
   },
   {
     path: "/guide",
@@ -73,9 +83,19 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "차트가 잘 그려지는 표 모양과 자주 생기는 문제의 해결법, 차트별로 필요한 데이터, 내려받아 쓸 수 있는 샘플 CSV, AI에 표 정리를 맡기는 프롬프트까지 한곳에 모았어요. 엑셀 차트를 만들기 전에 확인해 보세요.",
     index: true,
-    lastModified: "2026-12-03",
+    lastModified: "2026-12-04",
     changeFrequency: "monthly",
     priority: 0.7,
+  },
+  {
+    path: "/usage",
+    title: "이용 안내",
+    description:
+      "비회원도 회원도 MAC Studio에서 무료로 차트를 만들고 다운로드할 수 있어요. 가입하면 더 큰 파일을 올리고, 600 DPI로 내려받고, 차트를 저장할 수 있어요. 달라지는 점을 한눈에 비교해 보세요. 업로드 용량과 해상도, 저장 공간 차이를 표로 정리했어요.",
+    index: true,
+    lastModified: "2026-12-04",
+    changeFrequency: "monthly",
+    priority: 0.6,
   },
   {
     path: "/terms",
@@ -83,7 +103,7 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "MAC Studio 서비스의 이용약관이에요. 서비스 이용 조건, 회원과 서비스의 권리와 의무, 책임의 범위, 계정과 저장한 데이터의 관리 같은 내용을 안내해요. 지금은 임시 약관이고, 정식 출시 전에 검토를 거쳐 바뀔 수 있어요.",
     index: true,
-    lastModified: "2026-12-03",
+    lastModified: "2026-12-04",
     changeFrequency: "yearly",
     priority: 0.2,
   },
@@ -93,7 +113,7 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "MAC Studio가 어떤 개인정보를 어떻게 모으고 쓰고 보관하는지 안내하는 개인정보처리방침이에요. 업로드한 파일은 서버로 보내지 않고 내 브라우저 안에서만 처리돼요. 정식 공개 전에 내용이 확정되면 이 페이지에 게시해요.",
     index: true,
-    lastModified: "2026-11-23",
+    lastModified: "2026-12-04",
     changeFrequency: "yearly",
     priority: 0.2,
   },

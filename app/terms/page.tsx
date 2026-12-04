@@ -26,7 +26,7 @@ function Article({ title, children }: { title: string; children: ReactNode }) {
 // legal before launch (docs/EH_TODO.md). Keep the version in sync with NEXT_PUBLIC_TERMS_VERSION.
 export default function TermsPage() {
   return (
-    <LegalPage title="이용약관" path="/terms">
+    <LegalPage title="이용약관" path="/terms" eyebrow="Terms">
       <p className="rounded-lg bg-[color:var(--c-bg-f3f7ff)] px-4 py-3 text-[13px]">
         임시 약관이에요(버전 v1). 정식 출시 전에 검토를 거쳐 내용이 바뀔 수
         있어요. 바뀌면 이 페이지에 먼저 알려요.
