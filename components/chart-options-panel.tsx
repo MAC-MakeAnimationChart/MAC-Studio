@@ -104,7 +104,7 @@ function SeriesPicker({
                   checked={on}
                   disabled={(!on && full) || (on && chosen.size === 1)}
                   onChange={() => toggle(c)}
-                  className="size-3.5 accent-[#2F66F5]"
+                  className="size-3.5 accent-[#9441D8]"
                 />
                 <span className="min-w-0 flex-1 truncate">
                   {dataset.headers[c] || `열 ${c + 1}`}
@@ -178,12 +178,12 @@ function RaceControls({
             setPlaying(false);
             onChange({ frame: Number(e.target.value) - 1 });
           }}
-          className="min-w-0 flex-1 accent-[#2F66F5]"
+          className="min-w-0 flex-1 accent-[#9441D8]"
         />
       </div>
       <span className="text-[11px] text-[color:var(--c-text-99a1b1)]">
-        지금 {times[frame] ?? "-"} ({frame + 1}/{count}) · 내보내면 지금 보이는
-        장면이 저장돼요.
+        지금 {times[frame] ?? "-"} ({frame + 1}/{count}) · 이미지로 내보내면
+        지금 장면이, GIF·MP4로 내보내면 처음부터 끝까지 저장돼요.
       </span>
     </div>
   );
@@ -219,7 +219,7 @@ function Slider({
         max={max}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[#2F66F5]"
+        className="w-full accent-[#9441D8]"
       />
     </label>
   );
@@ -240,7 +240,7 @@ function Check({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="size-4 accent-[#2F66F5]"
+        className="size-4 accent-[#9441D8]"
       />
       {label}
     </label>
@@ -375,7 +375,7 @@ function RowPicker({
                     : [...new Set([...picked, ...pageNumbers])],
                 )
               }
-              className="size-3.5 accent-[#2F66F5]"
+              className="size-3.5 accent-[#9441D8]"
             />
             이 페이지 전체
           </label>
@@ -389,7 +389,7 @@ function RowPicker({
                   type="checkbox"
                   checked={pickedSet.has(n)}
                   onChange={() => toggle(n)}
-                  className="size-3.5 accent-[#2F66F5]"
+                  className="size-3.5 accent-[#9441D8]"
                 />
                 <span className="w-7 shrink-0 text-right text-[10px] text-[color:var(--c-text-9aa1b8)]">
                   {n}
@@ -937,11 +937,11 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
               onChange={(e) => set({ sort: e.target.value as RowSort })}
               className={field}
             >
-              <option value="none">데이터 순서 그대로</option>
-              <option value="valueDesc">값 큰 순 (내림차순)</option>
-              <option value="valueAsc">값 작은 순 (오름차순)</option>
-              <option value="nameAsc">이름 순 (가나다·ABC)</option>
-              <option value="nameDesc">이름 역순</option>
+              <option value="none">원본 데이터 순서</option>
+              <option value="valueDesc">값 내림차순</option>
+              <option value="valueAsc">값 오름차순</option>
+              <option value="nameAsc">이름 오름차순</option>
+              <option value="nameDesc">이름 내림차순</option>
             </select>
           </Field>
         )}
@@ -980,14 +980,14 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
         {!observations && (
           <div className="flex flex-col gap-1.5">
             <span className={caption}>
-              표시 개수 (정렬 순서대로 앞에서부터, 비우면 전부)
+              표시할 항목 수 (정렬 순서대로 앞에서부터, 비우면 전부)
             </span>
             <input
               type="number"
               min={1}
               placeholder="전체"
               value={spec.topN ?? ""}
-              aria-label="표시 개수"
+              aria-label="표시할 항목 수"
               onChange={(e) =>
                 set({
                   topN:
@@ -1010,11 +1010,11 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
       </Section>
 
       <Section title="제목" open>
-        <Field label="대제목">
+        <Field label="제목">
           <input
             value={spec.title}
             onChange={(e) => set({ title: e.target.value })}
-            placeholder="대제목"
+            placeholder="제목 입력"
             className={field}
           />
         </Field>
@@ -1024,11 +1024,11 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
           max={40}
           onChange={(titleStyle) => set({ titleStyle })}
         />
-        <Field label="중제목">
+        <Field label="부제목">
           <input
             value={spec.subtitle}
             onChange={(e) => set({ subtitle: e.target.value })}
-            placeholder="중제목 (선택)"
+            placeholder="부제목 입력(선택)"
             className={field}
           />
         </Field>
@@ -1049,10 +1049,10 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
           />
         ) : (
           <div className="flex flex-col gap-1.5">
-            <span className={caption}>차트 색</span>
+            <span className={caption}>기본 색상</span>
             <div
               role="radiogroup"
-              aria-label="차트 색"
+              aria-label="기본 색상"
               className="flex flex-wrap items-center gap-2"
             >
               {COLOR_PRESETS.map((c) => (
@@ -1094,13 +1094,13 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
             />
           )}
         <div className="flex flex-col gap-1.5">
-          <span className={caption}>배경 색</span>
+          <span className={caption}>배경 색상</span>
           <div className="flex items-center gap-2">
             <input
               type="color"
               value={spec.bg}
               onChange={(e) => set({ bg: e.target.value })}
-              aria-label="배경 색"
+              aria-label="배경 색상"
               className="size-7 cursor-pointer rounded-md border border-[color:var(--c-border-e4e7ee)] bg-[color:var(--c-bg-ffffff)] p-0"
             />
             <span className="text-[11px] text-[color:var(--c-text-7b8497)]">
@@ -1144,7 +1144,7 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
       )}
 
       {def.supports.axes && (
-        <Section title="축 글자">
+        <Section title="축 설정">
           <Slider
             label="글자 크기"
             value={spec.textSize}
@@ -1160,10 +1160,10 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
           />
           {!def.supports.noLabelDir && (
             <div className="flex flex-col gap-1.5">
-              <span className={caption}>X축 글자 방향</span>
+              <span className={caption}>X축 텍스트 방향</span>
               <div
                 role="radiogroup"
-                aria-label="X축 글자 방향"
+                aria-label="X축 텍스트 방향"
                 className="grid grid-cols-3 gap-1"
               >
                 {LABEL_DIRS.map((d) => (
@@ -1185,7 +1185,7 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
       )}
 
       {!def.supports.noLegend && (
-        <Section title="범례">
+        <Section title="범례 설정">
           <Check
             label="범례 표시"
             checked={spec.legend}
@@ -1212,7 +1212,7 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
       )}
 
       <Section title="글꼴">
-        <Field label="차트 안의 모든 글자">
+        <Field label="차트 전체 글꼴">
           <select
             value={spec.font}
             onChange={(e) => set({ font: e.target.value })}
@@ -1231,7 +1231,7 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
         </p>
       </Section>
 
-      <Section title="여백">
+      <Section title="차트 여백">
         {(
           [
             ["top", "위"],
@@ -1260,7 +1260,7 @@ export function ChartOptionsPanel({ spec, dataset, def, onChange }: Props) {
           <input
             value={spec.footer}
             onChange={(e) => set({ footer: e.target.value })}
-            placeholder="예: 출처: 통계청, 2025"
+            placeholder="예: 통계청, 2025"
             className={field}
           />
         </Field>

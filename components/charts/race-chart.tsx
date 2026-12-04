@@ -21,6 +21,10 @@ export function RaceChart({ spec, data }: ChartComponentProps) {
   const layout = frameLayout(spec, { legendRow: false, axisLabels: false })
   const plotH = layout.plotBottom - layout.plotTop
   const f = raceFrame(spec, labels.length)
+  // a fractional time point (only the video export uses one) is drawn part way between the two rows around it
+  const f0 = Math.floor(f)
+  const f1 = Math.min(f0 + 1, Math.max(labels.length - 1, 0))
+  const t = f - f0
   const bars = Math.max(1, Math.min(spec.raceBars, series.length))
   const rowH = plotH / bars
   const barH = Math.max(2, (rowH * spec.barWidth) / 100)
@@ -31,25 +35,29 @@ export function RaceChart({ spec, data }: ChartComponentProps) {
   const x0 = LEFT + nameRoom
   const full = Math.max(1, W - x0 - 24 - VALUE_ROOM)
 
-  // rank at this time: bigger first, the earlier column wins a tie
-  const rank = series
-    .map((s, k) => ({ k, v: Math.max(0, s.values[f] ?? 0) }))
-    .sort((a, b) => b.v - a.v || a.k - b.k)
-    .map((r, i) => ({ ...r, i }))
-    .sort((a, b) => a.k - b.k)
+  // rank at a time point: bigger first, the earlier column wins a tie
+  const rankAt = (at: number) =>
+    series
+      .map((s, k) => ({ k, v: Math.max(0, s.values[at] ?? 0) }))
+      .sort((a, b) => b.v - a.v || a.k - b.k)
+      .map((r, i) => ({ ...r, i }))
+      .sort((a, b) => a.k - b.k)
+  const from = rankAt(f0)
+  const to = t > 0 ? rankAt(f1) : from
+  const mix = (a: number, b: number) => a + (b - a) * t
+  const rank = from.map((r, k) => ({ v: mix(r.v, to[k].v), i: mix(Math.min(r.i, bars), Math.min(to[k].i, bars)), shown: mix(r.i < bars ? 1 : 0, to[k].i < bars ? 1 : 0) }))
 
   return (
     <ChartFrame spec={spec} layout={layout} ariaLabel={spec.title || '바 차트 레이스'}>
       <text x={W - 24} y={layout.plotBottom - 6} textAnchor="end" fontSize={Math.round(spec.textSize * 3)} fontWeight={700} fill={ink.muted} fillOpacity={0.45}>
-        {labels[f] ?? ''}
+        {labels[Math.round(f)] ?? ''}
       </text>
       {series.map((s, k) => {
-        const { v, i } = rank[k]
-        const shown = i < bars
+        const { v, i, shown } = rank[k]
         const w = hi > 0 ? (v / hi) * full : 0
-        const y = layout.plotTop + Math.min(i, bars) * rowH
+        const y = layout.plotTop + i * rowH
         return (
-          <g key={k} style={{ transform: `translateY(${y}px)`, opacity: shown ? 1 : 0, transition: MOVE }}>
+          <g key={k} style={{ transform: `translateY(${y}px)`, opacity: shown, transition: MOVE }}>
             <text
               x={x0 - 8}
               y={rowH / 2 + spec.textSize * 0.35}

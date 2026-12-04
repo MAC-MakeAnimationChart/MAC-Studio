@@ -1,6 +1,6 @@
 // Fonts a user can pick for the text inside a chart (title, axes, legend, source line).
 //
-// This list is separate from the site's own font (S-Core Dream, loaded in app/layout.tsx):
+// This list is separate from the site's own font (Pretendard, loaded in app/layout.tsx):
 // the chart is an SVG that is exported as an image, and the browser can only draw a font into
 // that image if it is installed on the user's computer. So these are system font stacks, and
 // what you see in the editor is what the exported file contains.

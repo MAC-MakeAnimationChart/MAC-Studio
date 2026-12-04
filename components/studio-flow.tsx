@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   Check,
   CloudUpload,
   FileSpreadsheet,
@@ -44,10 +43,26 @@ const UPLOAD_ACCEPT = [
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ].join(",");
 
-const card =
-  "rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)] shadow-[0_8px_30px_rgba(37,52,89,0.03)]";
-const primaryBtn =
-  "flex items-center gap-2 rounded-lg bg-[color:var(--c-bg-2f66f5)] px-5 py-3 text-[13px] font-bold text-white shadow-lg shadow-[#2F66F5]/20 transition hover:bg-[color:var(--c-bg-2757d6)] disabled:opacity-50 disabled:shadow-none";
+const TITLES = [
+  ["차트로 만들 데이터를", "올려 주세요"],
+  ["불러온 데이터를", "확인해 주세요"],
+  ["만들고 싶은 차트를", "선택해 주세요"],
+];
+const STEP_LABELS = [
+  "파일 올리기",
+  "데이터 확인",
+  "차트 선택",
+  "편집 및 다운로드",
+];
+const cardBase = "rounded-3xl bg-[color:var(--c-bg-ffffff)]/90 text-left";
+const pill =
+  "inline-flex h-14 items-center justify-center rounded-full px-7 text-[17px] font-semibold transition active:scale-[0.97] disabled:pointer-events-none";
+const pillBrand =
+  pill +
+  " bg-[image:var(--gradient-brand)] text-white hover:opacity-90 disabled:bg-none disabled:bg-[var(--control-subtle)] disabled:text-[color:var(--c-text-99a1b1)]";
+const pillSoft =
+  pill +
+  " bg-[color:var(--c-bg-ffffff)]/80 text-[color:var(--c-text-0c1b4c)] hover:bg-[color:var(--c-bg-ffffff)] disabled:opacity-50";
 
 export function StudioFlow({ previews }: { previews: PreviewNodes }) {
   const user = useUser();
@@ -125,172 +140,159 @@ export function StudioFlow({ previews }: { previews: PreviewNodes }) {
   };
 
   return (
-    <main className="mx-auto max-w-[960px] px-6 pb-20 pt-10 text-[color:var(--c-text-0c1b4c)] sm:px-10">
-      <div className="mb-8">
-        <h1 className="text-[28px] font-bold tracking-[-0.03em]">스튜디오</h1>
-        <p className="mt-2 text-[13px] text-[color:var(--c-text-7b8497)]">
-          데이터를 올리고 차트를 고르면, 변환과 수정은 편집 화면에서 이어져요.
-        </p>
-      </div>
-
-      <ol className="mb-8 grid grid-cols-4 gap-2" aria-label="진행 단계">
-        {["데이터셋 업로드", "데이터 확인", "차트 선택", "편집 · 추출"].map(
-          (label, i) => {
+    <main className="start-sky min-h-[calc(100svh-var(--header-h))] text-[color:var(--c-text-0c1b4c)]">
+      <div className="mx-auto flex max-w-[960px] flex-col items-center px-5 pt-12 pb-20 text-center sm:px-8 sm:pt-16">
+        <ol
+          className="mb-10 flex flex-wrap justify-center gap-1.5"
+          aria-label="진행 단계"
+        >
+          {STEP_LABELS.map((label, i) => {
             const n = i + 1;
             const active = step === n;
             const done = n < step;
-            const clickable = n === 1 || (n <= 3 && dataset !== null);
+            const clickable = n <= 3 && (n === 1 || dataset !== null);
             return (
               <li key={label}>
                 <button
                   onClick={() => clickable && setStep(n)}
                   disabled={!clickable}
                   aria-current={active ? "step" : undefined}
-                  className={`flex w-full flex-col items-center gap-2 rounded-lg border px-2 py-3 text-center transition sm:flex-row sm:justify-center sm:gap-2.5 ${active ? "border-[color:var(--c-border-4f7cf5)] bg-[color:var(--c-bg-f3f7ff)]" : "border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)]"} ${n === 4 ? "opacity-50" : clickable ? "hover:border-[color:var(--c-border-d0d6ee)]" : "opacity-50"}`}
+                  className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition ${active ? "bg-[color:var(--c-text-0c1b4c)] text-[color:var(--c-bg-ffffff)]" : done ? "bg-[color:var(--c-bg-ffffff)]/80 text-[color:var(--violet-500)]" : "bg-[color:var(--c-bg-ffffff)]/50 text-[color:var(--c-text-7b8497)]"} ${n === 4 || !clickable ? "opacity-60" : "hover:bg-[color:var(--c-bg-ffffff)]"}`}
                 >
-                  <span
-                    className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${active || done ? "bg-[color:var(--c-bg-2f66f5)] text-white" : "bg-[color:var(--c-bg-f1f2f6)] text-[color:var(--c-text-a2a9b8)]"}`}
-                  >
-                    {done ? <Check size={13} /> : n}
-                  </span>
-                  <span
-                    className={`text-[11px] font-bold sm:text-[12px] ${active ? "text-[color:var(--c-text-1f44b3)]" : "text-[color:var(--c-text-7b8497)]"}`}
-                  >
-                    {label}
-                  </span>
+                  {done ? (
+                    <Check size={14} aria-hidden />
+                  ) : (
+                    <span aria-hidden>{n}</span>
+                  )}
+                  {label}
                 </button>
               </li>
             );
-          },
-        )}
-      </ol>
+          })}
+        </ol>
 
-      {step === 1 && (
-        <div className={`${card} p-6 sm:p-8`}>
-          <h2 className="text-[17px] font-bold">1. 데이터셋 업로드</h2>
-          <p className="mt-1 mb-6 text-[12px] text-[color:var(--c-text-99a1b1)]">
-            첫 열은 항목 이름, 나머지 열은 숫자 데이터로 준비해 주세요.{" "}
-            <Link
-              href="/guide"
-              className="font-bold text-[color:var(--c-text-2f66f5)] hover:underline"
-            >
-              어떤 표가 좋은가요?
-            </Link>
-          </p>
-          <input
-            ref={fileRef}
-            type="file"
-            accept={UPLOAD_ACCEPT}
-            className="hidden"
-            onChange={(e) => {
-              handleFile(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <button
-            onClick={() => fileRef.current?.click()}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              handleFile(e.dataTransfer.files[0]);
-            }}
-            className={`flex w-full flex-col items-center justify-center rounded-lg border border-dashed py-12 transition ${dataset ? "border-[color:var(--c-border-73c999)] bg-[color:var(--c-bg-f2fbf6)]" : "border-[color:var(--c-border-cdd3e0)] bg-[color:var(--c-bg-fbfcfe)] hover:border-[color:var(--c-border-6c95f7)] hover:bg-[color:var(--c-bg-f8f9ff)]"}`}
-          >
-            <div
-              className={`mb-3 flex size-12 items-center justify-center rounded-full ${dataset ? "bg-[color:var(--c-bg-d8f3e4)] text-[color:var(--c-text-43aa77)]" : "bg-[color:var(--c-bg-eaf0ff)] text-[color:var(--c-text-2f66f5)]"}`}
-            >
-              {dataset ? (
-                <FileSpreadsheet size={22} />
-              ) : (
-                <CloudUpload size={22} />
-              )}
-            </div>
-            <div className="text-[13px] font-bold">
-              {dataset
-                ? `${dataset.name} 업로드 완료`
-                : "파일을 끌어다 놓거나 클릭해 업로드"}
-            </div>
-            <div className="mt-1 text-[11px] text-[color:var(--c-text-a0a8b8)]">
-              {dataset
-                ? `${dataset.rows.length}행 · ${dataset.headers.length}열 · 클릭해 다른 파일 선택`
-                : `CSV, XLSX 파일 · 최대 ${uploadLimitMb} MB`}
-            </div>
-          </button>
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[color:var(--c-bg-edf0f4)]" />
-            <span className="text-[10px] font-bold text-[color:var(--c-text-b1b7c4)]">
-              또는
+        <h1 className="text-[30px] leading-[1.3] font-bold tracking-[-0.02em] sm:text-[40px]">
+          {TITLES[step - 1].map((l) => (
+            <span key={l} className="block">
+              {l}
             </span>
-            <div className="h-px flex-1 bg-[color:var(--c-bg-edf0f4)]" />
+          ))}
+        </h1>
+
+        {step === 1 && (
+          <div className="mt-10 w-full max-w-[640px]">
+            <input
+              ref={fileRef}
+              type="file"
+              accept={UPLOAD_ACCEPT}
+              className="hidden"
+              onChange={(e) => {
+                handleFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <button
+              onClick={() => fileRef.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleFile(e.dataTransfer.files[0]);
+              }}
+              className={`${cardBase} flex w-full flex-col items-center justify-center gap-2 px-6 py-12 text-center transition hover:bg-[color:var(--c-bg-ffffff)]`}
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-[color:var(--violet-50)] text-[color:var(--violet-500)]">
+                {dataset ? (
+                  <FileSpreadsheet size={24} />
+                ) : (
+                  <CloudUpload size={24} />
+                )}
+              </span>
+              <span className="mt-2 text-[18px] font-bold">
+                {dataset
+                  ? `${dataset.name} 업로드 완료`
+                  : "파일을 여기에 끌어다 놓거나 선택해 주세요"}
+              </span>
+              <span className="text-[14px] text-[color:var(--c-text-7b8497)]">
+                {dataset
+                  ? `${dataset.rows.length}행 · ${dataset.headers.length}열 · 눌러서 다른 파일 선택`
+                  : `CSV·XLSX 파일 · 최대 ${uploadLimitMb}MB`}
+              </span>
+              {!dataset && (
+                <span className="mt-3 inline-flex h-10 items-center rounded-full bg-[color:var(--violet-50)] px-4 text-[14px] font-semibold text-[color:var(--violet-500)]">
+                  파일 선택
+                </span>
+              )}
+            </button>
+            <div className="mt-3 flex justify-center">
+              <button
+                onClick={() => {
+                  onDataset(sampleDataset);
+                  setStep(2);
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-[color:var(--c-bg-ffffff)]/70 px-5 py-2.5 text-[14px] font-semibold text-[color:var(--c-text-4a5272)] transition hover:bg-[color:var(--c-bg-ffffff)]"
+              >
+                <Plus size={15} aria-hidden /> 샘플 데이터로 시작하기
+              </button>
+            </div>
+            <p className="mt-5 flex items-center justify-center gap-2 text-[13px] text-[color:var(--c-text-7b8497)]">
+              <ShieldCheck size={14} className="shrink-0" aria-hidden />
+              파일은 서버로 전송되지 않고, 내 브라우저 안에서만 처리돼요.
+              <Link
+                href="/guide"
+                className="font-semibold text-[color:var(--violet-500)] hover:underline"
+              >
+                어떤 표가 좋은가요?
+              </Link>
+            </p>
           </div>
-          <button
-            onClick={() => {
-              onDataset(sampleDataset);
-              setStep(2);
-            }}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--c-border-e4e7ee)] py-3 text-[12px] font-bold text-[color:var(--c-text-667087)] transition hover:bg-[color:var(--c-bg-fafbfc)]"
+        )}
+
+        {step === 2 && dataset && (
+          <div className={`${cardBase} mt-10 w-full p-6 md:p-10`}>
+            <DataCheck
+              key={dataset.name}
+              dataset={dataset}
+              encoding={encoding}
+              onChange={(ds) => onDataset(ds, encoding)}
+            />
+          </div>
+        )}
+
+        {step === 3 && dataset && (
+          <div className="mt-10 w-full">
+            <ChartPicker
+              previews={previews}
+              selected={chart?.type}
+              onSelect={(name) => {
+                setError("");
+                selectChart(name);
+              }}
+            />
+          </div>
+        )}
+
+        {error && (
+          <p
+            role="alert"
+            className="mt-6 text-[14px] font-semibold text-[color:var(--c-text-e0553a)]"
           >
-            <Plus size={15} /> 샘플 데이터로 시작하기
+            {error}
+          </p>
+        )}
+
+        <div className="mt-12 flex justify-center gap-2">
+          {step > 1 && (
+            <button
+              onClick={() => setStep((n) => Math.max(1, n - 1))}
+              className={pillSoft}
+            >
+              이전
+            </button>
+          )}
+          <button onClick={next} className={pillBrand}>
+            {step < 3 ? "다음" : "차트 만들기"}
           </button>
-          <p className="mt-5 flex items-center gap-2 text-[11px] text-[color:var(--c-text-8891a5)]">
-            <ShieldCheck
-              size={14}
-              className="shrink-0 text-[color:var(--c-text-43aa77)]"
-            />{" "}
-            파일은 서버로 전송되지 않고, 내 브라우저 안에서만 처리돼요.
-          </p>
         </div>
-      )}
-
-      {step === 2 && dataset && (
-        <div className={`${card} p-6 sm:p-8`}>
-          <DataCheck
-            key={dataset.name}
-            dataset={dataset}
-            encoding={encoding}
-            onChange={(ds) => onDataset(ds, encoding)}
-          />
-        </div>
-      )}
-
-      {step === 3 && dataset && (
-        <div className={`${card} p-6 sm:p-8`}>
-          <h2 className="text-[17px] font-bold">3. 차트 선택</h2>
-          <p className="mt-1 mb-6 text-[12px] text-[color:var(--c-text-99a1b1)]">
-            {dataset.name}로 만들 차트를 하나 고르세요. 차트는 한 번에 하나씩
-            만들고, 저장하면 이 데이터셋 폴더 아래에 쌓여요.
-          </p>
-          <ChartPicker
-            previews={previews}
-            selected={chart?.type}
-            onSelect={(name) => {
-              setError("");
-              selectChart(name);
-            }}
-          />
-        </div>
-      )}
-
-      {error && (
-        <p
-          role="alert"
-          className="mt-5 px-1 text-[12px] font-semibold text-[color:var(--c-text-e0553a)]"
-        >
-          {error}
-        </p>
-      )}
-
-      <div className="mt-8 flex items-center justify-between">
-        <button
-          onClick={() => setStep((n) => Math.max(1, n - 1))}
-          disabled={step === 1}
-          className="flex items-center gap-2 rounded-lg border border-[color:var(--c-border-e4e7ee)] bg-[color:var(--c-bg-ffffff)] px-5 py-3 text-[13px] font-bold text-[color:var(--c-text-667087)] transition hover:bg-[color:var(--c-bg-fafbfc)] disabled:opacity-50"
-        >
-          이전
-        </button>
-        <button onClick={next} className={primaryBtn}>
-          {step < 3 ? "다음" : "변환하고 편집하기"} <ArrowRight size={15} />
-        </button>
       </div>
     </main>
   );

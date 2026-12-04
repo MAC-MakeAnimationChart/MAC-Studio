@@ -2,161 +2,190 @@
 
 /* theme-tokens:start (generated from the colors used in components; edit the dark values freely) */
 :root {
-  --c-bg-0c1b4c: #0c1b4c;
+  --c-bg-0c1b4c: #060115;
   --c-bg-0ea5a4: #0ea5a4;
-  --c-bg-2757d6: #2757d6;
-  --c-bg-2f66f5: #2f66f5;
-  --c-bg-64748b: #64748b;
-  --c-bg-7c5ce0: #7c5ce0;
-  --c-bg-d8f3e4: #d8f3e4;
-  --c-bg-e0553a: #e0553a;
-  --c-bg-e3e6f0: #e3e6f0;
-  --c-bg-e3ecff: #e3ecff;
-  --c-bg-eaf0ff: #eaf0ff;
-  --c-bg-edf0f4: #edf0f4;
-  --c-bg-f1f2f6: #f1f2f6;
-  --c-bg-f1f3f9: #f1f3f9;
+  --c-bg-2757d6: #7f36c8;
+  --c-bg-2f66f5: #9441d8;
+  --c-bg-64748b: #6f6a84;
+  --c-bg-7c5ce0: #a463e6;
+  --c-bg-d8f3e4: #e6f6ef;
+  --c-bg-e0553a: #f04452;
+  --c-bg-e3e6f0: #e7e5ef;
+  --c-bg-e3ecff: #e6d6fa;
+  --c-bg-eaf0ff: #f5effc;
+  --c-bg-edf0f4: #f2f1f6;
+  --c-bg-f1f2f6: #f2f1f6;
+  --c-bg-f1f3f9: #f2f1f6;
   --c-bg-f2fbf6: #f2fbf6;
-  --c-bg-f3f7ff: #f3f7ff;
-  --c-bg-f5f6fa: #f5f6fa;
-  --c-bg-f6f7fb: #f6f7fb;
-  --c-bg-f8f9ff: #f8f9ff;
+  --c-bg-f3f7ff: #f5effc;
+  --c-bg-f5f6fa: #f2f1f6;
+  --c-bg-f6f7fb: #f7f6fa;
+  --c-bg-f8f9ff: #faf7fe;
   --c-bg-f97316: #f97316;
   --c-bg-fafafc: #fafafc;
-  --c-bg-fafbfc: #fafbfc;
-  --c-bg-fbfcfe: #fbfcfe;
-  --c-bg-fff6f4: #fff6f4;
+  --c-bg-fafbfc: #fafafc;
+  --c-bg-fbfcfe: #fcfcfd;
+  --c-bg-fff6f4: #ffeeee;
   --c-bg-ffffff: #ffffff;
-  --c-border-0c1b4c: #0c1b4c;
-  --c-border-2f66f5: #2f66f5;
-  --c-border-4f7cf5: #4f7cf5;
-  --c-border-6c95f7: #6c95f7;
+  --c-border-0c1b4c: #060115;
+  --c-border-2f66f5: #9441d8;
+  --c-border-4f7cf5: #a463e6;
+  --c-border-6c95f7: #b583f2;
   --c-border-73c999: #73c999;
-  --c-border-b9bfd3: #b9bfd3;
-  --c-border-c7d6fa: #c7d6fa;
-  --c-border-c9cedb: #c9cedb;
-  --c-border-cdd3e0: #cdd3e0;
-  --c-border-d0d6ee: #d0d6ee;
-  --c-border-d3d8e2: #d3d8e2;
-  --c-border-d6dae6: #d6dae6;
-  --c-border-d6e2fa: #d6e2fa;
-  --c-border-d8ddec: #d8ddec;
-  --c-border-e0553a: #e0553a;
-  --c-border-e3e6f0: #e3e6f0;
-  --c-border-e3e7f0: #e3e7f0;
-  --c-border-e4e7ee: #e4e7ee;
-  --c-border-e5e8f0: #e5e8f0;
-  --c-border-edf0f4: #edf0f4;
-  --c-border-edf0f5: #edf0f5;
+  --c-border-b9bfd3: #b8b3cc;
+  --c-border-c7d6fa: #d9c4f7;
+  --c-border-c9cedb: #dcd9e6;
+  --c-border-cdd3e0: #dcd9e6;
+  --c-border-d0d6ee: #dcd9e6;
+  --c-border-d3d8e2: #dcd9e6;
+  --c-border-d6dae6: #dcd9e6;
+  --c-border-d6e2fa: #e6d6fa;
+  --c-border-d8ddec: #dcd9e6;
+  --c-border-e0553a: #f04452;
+  --c-border-e3e6f0: #e7e5ef;
+  --c-border-e3e7f0: #e7e5ef;
+  --c-border-e4e7ee: #e7e5ef;
+  --c-border-e5e8f0: #e7e5ef;
+  --c-border-edf0f4: #f2f1f6;
+  --c-border-edf0f5: #f2f1f6;
   --c-border-f97316: #f97316;
   --c-border-ffffff: #ffffff;
-  --c-text-0c1b4c: #0c1b4c;
-  --c-text-1f44b3: #1f44b3;
-  --c-text-2b3352: #2b3352;
-  --c-text-2f66f5: #2f66f5;
+  --c-text-0c1b4c: #060115;
+  --c-text-1f44b3: #6c2bb8;
+  --c-text-2b3352: #372f51;
+  --c-text-2f66f5: #7f36c8;
   --c-text-43aa77: #43aa77;
-  --c-text-4a5272: #4a5272;
-  --c-text-4e5b79: #4e5b79;
-  --c-text-667087: #667087;
-  --c-text-6b7390: #6b7390;
-  --c-text-7b8497: #7b8497;
-  --c-text-8891a5: #8891a5;
-  --c-text-99a1b1: #99a1b1;
-  --c-text-9aa1b8: #9aa1b8;
-  --c-text-9ca4b4: #9ca4b4;
-  --c-text-9da5b5: #9da5b5;
-  --c-text-a0a8b8: #a0a8b8;
-  --c-text-a2a9b8: #a2a9b8;
-  --c-text-b1b7c4: #b1b7c4;
+  --c-text-4a5272: #554e6f;
+  --c-text-4e5b79: #554e6f;
+  --c-text-667087: #6f6a84;
+  --c-text-6b7390: #6f6a84;
+  --c-text-7b8497: #6f6a84;
+  --c-text-8891a5: #8a849f;
+  --c-text-99a1b1: #8a849f;
+  --c-text-9aa1b8: #8a849f;
+  --c-text-9ca4b4: #8a849f;
+  --c-text-9da5b5: #8a849f;
+  --c-text-a0a8b8: #a59fbd;
+  --c-text-a2a9b8: #a59fbd;
+  --c-text-b1b7c4: #a59fbd;
   --c-text-c2410c: #c2410c;
-  --c-text-dce6ff: #dce6ff;
-  --c-text-e0553a: #e0553a;
+  --c-text-dce6ff: #ede4fb;
+  --c-text-e0553a: #f04452;
   --background: #fafafc;
-  --foreground: #0c1b4c;
-  --loader-shadow: rgba(15, 33, 103, 0.15);
+  --foreground: #060115;
+  --loader-shadow: rgba(148, 65, 216, 0.15);
+  /* design system (docs/design-handoff, mac-web DESIGN.md): brand violet, header size, radii */
+  --violet-50: #f5effc;
+  --sel-bg: #f5effc;
+  --sel-fg: #7f36c8;
+  --violet-100: #e6d6fa;
+  --violet-200: #d0b5f5;
+  --violet-300: #b583f2;
+  --violet-400: #a463e6;
+  --violet-500: #9441d8;
+  --violet-600: #7f36c8;
+  --violet-700: #6c2bb8;
+  --violet-800: #4f1f8a;
+  --violet-900: #2e1157;
+  --night-950: #060115;
+  --gradient-brand: linear-gradient(105deg, #b583f2 0%, #9441d8 40%, #7f36c8 100%);
+  --header-h: 64px;
+  --header-bg: rgb(255 255 255 / 0.75);
+  --control-subtle: #f2f1f6;
+  --canvas: #f2f4f6;
+}
+@media (max-width: 767px) {
+  :root {
+    --header-h: 56px;
+  }
 }
 
 .dark {
-  --c-bg-0c1b4c: #0c1b4c;
+  --sel-bg: #2a1745;
+  --sel-fg: #d2b0f5;
+  --c-bg-0c1b4c: #060115;
   --c-bg-0ea5a4: #0ea5a4;
-  --c-bg-2757d6: #2757d6;
-  --c-bg-2f66f5: #2f66f5;
-  --c-bg-64748b: #64748b;
-  --c-bg-7c5ce0: #7c5ce0;
-  --c-bg-d8f3e4: #1c3d2e;
-  --c-bg-e0553a: #e5604a;
-  --c-bg-e3e6f0: #262f4d;
-  --c-bg-e3ecff: #203462;
-  --c-bg-eaf0ff: #1a2a55;
-  --c-bg-edf0f4: #212a47;
-  --c-bg-f1f2f6: #212a47;
-  --c-bg-f1f3f9: #212a47;
-  --c-bg-f2fbf6: #12281f;
-  --c-bg-f3f7ff: #17254a;
-  --c-bg-f5f6fa: #1d2644;
-  --c-bg-f6f7fb: #1d2644;
-  --c-bg-f8f9ff: #1a2442;
+  --c-bg-2757d6: #7f36c8;
+  --c-bg-2f66f5: #9441d8;
+  --c-bg-64748b: #6f6a84;
+  --c-bg-7c5ce0: #a463e6;
+  --c-bg-d8f3e4: #12302a;
+  --c-bg-e0553a: #f04452;
+  --c-bg-e3e6f0: #33333d;
+  --c-bg-e3ecff: #35264c;
+  --c-bg-eaf0ff: #271c37;
+  --c-bg-edf0f4: #26262e;
+  --c-bg-f1f2f6: #26262e;
+  --c-bg-f1f3f9: #26262e;
+  --c-bg-f2fbf6: #12302a;
+  --c-bg-f3f7ff: #271c37;
+  --c-bg-f5f6fa: #26262e;
+  --c-bg-f6f7fb: #202027;
+  --c-bg-f8f9ff: #232029;
   --c-bg-f97316: #f97316;
-  --c-bg-fafafc: #0d1326;
-  --c-bg-fafbfc: #0d1326;
-  --c-bg-fbfcfe: #0d1326;
-  --c-bg-fff6f4: #3a1d1b;
-  --c-bg-ffffff: #151c33;
-  --c-border-0c1b4c: #e8ecff;
-  --c-border-2f66f5: #2f66f5;
-  --c-border-4f7cf5: #4f7cf5;
-  --c-border-6c95f7: #6c95f7;
+  --c-bg-fafafc: #111116;
+  --c-bg-fafbfc: #111116;
+  --c-bg-fbfcfe: #111116;
+  --c-bg-fff6f4: #3a1a16;
+  --c-bg-ffffff: #1b1b21;
+  --c-border-0c1b4c: #f2f1f6;
+  --c-border-2f66f5: #9441d8;
+  --c-border-4f7cf5: #a463e6;
+  --c-border-6c95f7: #b583f2;
   --c-border-73c999: #73c999;
-  --c-border-b9bfd3: #4a5478;
-  --c-border-c7d6fa: #2c3f73;
-  --c-border-c9cedb: #3a4466;
-  --c-border-cdd3e0: #3a4466;
-  --c-border-d0d6ee: #3a4466;
-  --c-border-d3d8e2: #3a4466;
-  --c-border-d6dae6: #3a4466;
-  --c-border-d6e2fa: #2c3f73;
-  --c-border-d8ddec: #3a4466;
-  --c-border-e0553a: #e0553a;
-  --c-border-e3e6f0: #2a3354;
-  --c-border-e3e7f0: #2a3354;
-  --c-border-e4e7ee: #2a3354;
-  --c-border-e5e8f0: #2a3354;
-  --c-border-edf0f4: #232b49;
-  --c-border-edf0f5: #232b49;
+  --c-border-b9bfd3: #4a4658;
+  --c-border-c7d6fa: #46306a;
+  --c-border-c9cedb: #3d3b4c;
+  --c-border-cdd3e0: #3d3b4c;
+  --c-border-d0d6ee: #3d3b4c;
+  --c-border-d3d8e2: #3d3b4c;
+  --c-border-d6dae6: #3d3b4c;
+  --c-border-d6e2fa: #46306a;
+  --c-border-d8ddec: #3d3b4c;
+  --c-border-e0553a: #f04452;
+  --c-border-e3e6f0: #2e2e38;
+  --c-border-e3e7f0: #2e2e38;
+  --c-border-e4e7ee: #2e2e38;
+  --c-border-e5e8f0: #2e2e38;
+  --c-border-edf0f4: #26262e;
+  --c-border-edf0f5: #26262e;
   --c-border-f97316: #f97316;
-  --c-border-ffffff: #151c33;
-  --c-text-0c1b4c: #e8ecff;
-  --c-text-1f44b3: #8fb0ff;
-  --c-text-2b3352: #cfd5ee;
-  --c-text-2f66f5: #6c95f7;
+  --c-border-ffffff: #1b1b21;
+  --c-text-0c1b4c: #f2f1f6;
+  --c-text-1f44b3: #b583f2;
+  --c-text-2b3352: #e0dde9;
+  --c-text-2f66f5: #b583f2;
   --c-text-43aa77: #62c690;
-  --c-text-4a5272: #b4bbd6;
-  --c-text-4e5b79: #aab2cf;
-  --c-text-667087: #9aa3c0;
-  --c-text-6b7390: #9aa3c0;
-  --c-text-7b8497: #9aa3c0;
-  --c-text-8891a5: #8089a8;
-  --c-text-99a1b1: #8089a8;
-  --c-text-9aa1b8: #8089a8;
-  --c-text-9ca4b4: #8089a8;
-  --c-text-9da5b5: #8089a8;
-  --c-text-a0a8b8: #6b7494;
-  --c-text-a2a9b8: #6b7494;
-  --c-text-b1b7c4: #6b7494;
+  --c-text-4a5272: #c4c0d3;
+  --c-text-4e5b79: #b9b5c9;
+  --c-text-667087: #aaa6b9;
+  --c-text-6b7390: #aaa6b9;
+  --c-text-7b8497: #aaa6b9;
+  --c-text-8891a5: #8f8aa3;
+  --c-text-99a1b1: #8f8aa3;
+  --c-text-9aa1b8: #8f8aa3;
+  --c-text-9ca4b4: #8f8aa3;
+  --c-text-9da5b5: #8f8aa3;
+  --c-text-a0a8b8: #7d7891;
+  --c-text-a2a9b8: #7d7891;
+  --c-text-b1b7c4: #7d7891;
   --c-text-c2410c: #fb923c;
-  --c-text-dce6ff: #dce6ff;
-  --c-text-e0553a: #ff7a62;
-  --background: #0b1020;
-  --foreground: #e8ecff;
-  --loader-shadow: rgba(50, 197, 255, 0.32);
+  --c-text-dce6ff: #ede4fb;
+  --c-text-e0553a: #ff7a85;
+  --background: #111116;
+  --foreground: #f2f1f6;
+  --loader-shadow: rgba(181, 131, 242, 0.32);
+  --header-bg: rgb(27 27 33 / 0.75);
+  --control-subtle: #26262e;
+  --canvas: #111116;
 }
 /* theme-tokens:end */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sc-dream), 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
-  --font-mono: var(--font-sc-dream), 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  --font-sans: var(--font-pretendard), 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-mono: var(--font-pretendard), 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 body {
@@ -173,12 +202,12 @@ button {
 
 /* Toasts (sonner): brand action button, calmer close button */
 .app-toast-action {
-  background: #2f66f5 !important;
+  background: var(--violet-500) !important;
   color: #ffffff !important;
   font-weight: 700;
 }
 .app-toast-action:hover {
-  background: #2757d6 !important;
+  background: var(--violet-600) !important;
 }
 .app-toast-close {
   background: var(--c-bg-ffffff) !important;
@@ -186,16 +215,92 @@ button {
   color: var(--c-text-7b8497) !important;
 }
 
+/* Header interactions (design handoff): hovering a menu item bolds it and dims the rest; the bold width is
+   reserved in advance (data-text) so the menu never shifts; the right button rolls its letters on hover. */
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+.nav-menu:has(.nav-item:hover) .nav-item:not(:hover) {
+  opacity: 0.5;
+}
+.nav-item {
+  transition: opacity 0.2s ease;
+}
+.nav-item:hover,
+.nav-item[aria-current="page"] {
+  font-weight: 600;
+}
+.nav-label {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.nav-label::after {
+  content: attr(data-text);
+  font-weight: 600;
+  height: 0;
+  visibility: hidden;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.roll {
+  position: relative;
+  display: inline-flex;
+}
+.roll-layer {
+  display: flex;
+}
+.roll-layer + .roll-layer {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  align-items: center;
+}
+.roll-ch {
+  display: inline-block;
+  white-space: pre;
+  transition:
+    transform 0.45s var(--ease-out-soft),
+    opacity 0.45s var(--ease-out-soft),
+    filter 0.45s var(--ease-out-soft);
+  transition-delay: calc(var(--i) * 30ms);
+}
+.roll-layer + .roll-layer .roll-ch {
+  opacity: 0;
+  transform: translateY(1em);
+  filter: blur(4px);
+}
+.roll-btn:is(:hover, :focus-visible) .roll-layer:first-child .roll-ch {
+  opacity: 0;
+  transform: translateY(-1em);
+  filter: blur(4px);
+}
+.roll-btn:is(:hover, :focus-visible) .roll-layer + .roll-layer .roll-ch {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll-ch,
+  .nav-item {
+    transition: none;
+  }
+}
+
 /* Home page motion (components/reveal.tsx, first-screen entrance). Everything below is switched
    off for people who ask for reduced motion. */
 .reveal {
   transition:
     opacity 0.8s cubic-bezier(0.22, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
+    filter 0.8s cubic-bezier(0.22, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
     transform 0.8s cubic-bezier(0.22, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
 }
 .reveal[data-reveal="hidden"] {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(24px);
+  filter: blur(12px);
 }
 @keyframes hero-in {
   from {
@@ -222,6 +327,78 @@ button {
   .hero-in {
     animation: none;
   }
+}
+
+/* Home hero + scenes (design handoff): title rise, rotating word letters, violet sky */
+:root {
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-rise {
+  opacity: 0;
+  animation: hero-rise 0.7s var(--ease-out-soft) both;
+}
+@keyframes letter-out {
+  to { opacity: 0; filter: blur(8px); transform: translateY(-0.45em); }
+}
+@keyframes letter-in {
+  from { opacity: 0; filter: blur(8px); transform: translateY(0.5em); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+.hero-letter-out { animation: letter-out 0.45s var(--ease-in-out-soft) both; }
+.hero-letter-in { animation: letter-in 0.6s var(--ease-out-soft) both; }
+.hero-sky {
+  background-image:
+    radial-gradient(60% 70% at 12% 102%, color-mix(in oklab, var(--violet-200) 85%, transparent), transparent),
+    radial-gradient(60% 75% at 85% 106%, color-mix(in oklab, #cfe3ff 90%, transparent), transparent),
+    linear-gradient(180deg, var(--violet-500), var(--violet-400) 55%, var(--violet-300));
+}
+/* night band (privacy, FAQ, closing): black on top, violet rising toward the bottom */
+.night-band {
+  background-image: linear-gradient(180deg, var(--night-950) 0%, var(--night-950) 40%, var(--violet-900) 78%, var(--violet-700) 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise { animation: none; opacity: 1; }
+  .hero-letter-in, .hero-letter-out { animation: none; }
+}
+
+/* Login / sign-up side panel (design handoff): lavender sky with drifting chart cards */
+.auth-sky {
+  background-image:
+    radial-gradient(45% 35% at 18% 30%, color-mix(in oklab, var(--violet-100) 75%, transparent), transparent),
+    radial-gradient(50% 45% at 85% 20%, color-mix(in oklab, var(--violet-200) 55%, transparent), transparent),
+    radial-gradient(55% 40% at 75% 80%, color-mix(in oklab, var(--violet-100) 60%, transparent), transparent),
+    linear-gradient(160deg, var(--violet-50), var(--violet-100) 60%, var(--violet-50));
+}
+.dark .auth-sky {
+  background-image:
+    radial-gradient(45% 35% at 18% 30%, color-mix(in oklab, var(--violet-700) 45%, transparent), transparent),
+    radial-gradient(55% 40% at 75% 80%, color-mix(in oklab, var(--violet-600) 35%, transparent), transparent),
+    linear-gradient(160deg, var(--night-950), #111116 60%, var(--night-950));
+}
+.marquee-mask {
+  mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.5) 0%, black 32%, black 68%, rgb(0 0 0 / 0.5) 100%);
+}
+@keyframes marquee-up {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-50% - 12px)); }
+}
+.marquee-up {
+  animation: marquee-up 36s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-up { animation: none; }
+}
+
+/* Studio flow (upload, check, pick): lavender glow at the bottom, like the handoff start page */
+.start-sky {
+  background-image: radial-gradient(111.8% 144% at 51.1% 113%, var(--violet-100) 0px, color-mix(in oklab, var(--violet-50) 70%, #f2f1f6) 32%, #f2f1f6 74%);
+}
+.dark .start-sky {
+  background-image: radial-gradient(111.8% 144% at 51.1% 113%, color-mix(in oklab, var(--violet-700) 60%, #111116) 0px, color-mix(in oklab, var(--violet-800) 28%, #111116) 32%, #111116 74%);
 }
 
 /* The home page hides the page scrollbar (scrolling still works). Other pages keep theirs. */

@@ -4,15 +4,25 @@ import { ImageResponse } from "next/og";
 import { SITE_NAME } from "@/lib/seo";
 
 // The picture shown when a link to the site is shared (KakaoTalk, Slack, X, search previews): 1200x630.
-// It is drawn once at build time. Text uses the site's own font, S-Core Dream, read from app/fonts.
+// It is drawn once at build time. Text uses the site's own font, Pretendard (SIL OFL), read from the npm package.
 export const alt = "MAC Studio – 데이터를 올리면, 차트가 완성돼요";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 // Read once, at module scope (not inside the function): reading a file inside it counts as uncached
 // data, which makes Next.js draw the picture for every request instead of once at build time.
-const light = await readFile(join(process.cwd(), "app/fonts/SCDream3.otf"));
-const bold = await readFile(join(process.cwd(), "app/fonts/SCDream6.otf"));
+const light = await readFile(
+  join(
+    process.cwd(),
+    "node_modules/pretendard/dist/public/static/Pretendard-Light.otf",
+  ),
+);
+const bold = await readFile(
+  join(
+    process.cwd(),
+    "node_modules/pretendard/dist/public/static/Pretendard-Bold.otf",
+  ),
+);
 const logo = await readFile(
   join(process.cwd(), "public/logo-mark.png"),
   "base64",
@@ -30,9 +40,9 @@ export default function OpenGraphImage() {
         justifyContent: "space-between",
         padding: "0 90px",
         background:
-          "linear-gradient(135deg, #0C1B4C 0%, #2F66F5 58%, #4ED3FD 100%)",
+          "linear-gradient(135deg, #060115 0%, #9441D8 58%, #B583F2 100%)",
         color: "#FFFFFF",
-        fontFamily: "SCDream",
+        fontFamily: "Pretendard",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column" }}>
@@ -79,8 +89,8 @@ export default function OpenGraphImage() {
     {
       ...size,
       fonts: [
-        { name: "SCDream", data: light, weight: 300, style: "normal" },
-        { name: "SCDream", data: bold, weight: 700, style: "normal" },
+        { name: "Pretendard", data: light, weight: 300, style: "normal" },
+        { name: "Pretendard", data: bold, weight: 700, style: "normal" },
       ],
     },
   );

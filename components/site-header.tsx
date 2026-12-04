@@ -1,23 +1,45 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useAuthModal } from "@/components/auth-modal";
+import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { logout, useUser } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
 
-const navLink = (active: boolean) =>
-  `text-[14px] transition ${active ? "font-medium text-[color:var(--c-text-0c1b4c)]" : "text-[color:var(--c-text-4a5272)] hover:text-[color:var(--c-text-0c1b4c)]"}`;
+// Letters roll up one by one on hover (CSS in globals.css); the second layer is hidden from screen readers.
+function Roll({ text }: { text: string }) {
+  const chars = Array.from(text);
+  const layer = (hidden: boolean) => (
+    <span className="roll-layer" aria-hidden={hidden || undefined}>
+      {chars.map((ch, i) => (
+        <span
+          key={i}
+          className="roll-ch"
+          style={{ "--i": i } as React.CSSProperties}
+        >
+          {ch}
+        </span>
+      ))}
+    </span>
+  );
+  return (
+    <span className="roll">
+      {layer(true)}
+      {layer(true)}
+      <span className="sr-only">{text}</span>
+    </span>
+  );
+}
 
 const NAV = [
-  { href: "/", label: "홈" },
   { href: "/studio", label: "스튜디오" },
-  { href: "/#charts", label: "차트 목록" },
+  { href: "/charts", label: "차트 목록" },
   { href: "/guide", label: "데이터 형식" },
+  { href: "/usage", label: "이용 안내" },
 ];
 
 export function SiteHeader() {
@@ -33,14 +55,9 @@ export function SiteHeader() {
   // Inside the studio the user may have unfinished work, so sign-in opens over the page instead of leaving it.
   const inStudio = pathname.startsWith("/studio");
 
+  // /studio covers the whole flow (/studio/editor ...); every other item is one page
   const isActive = (href: string) =>
-    href === "/"
-      ? pathname === "/"
-      : href === "/studio"
-        ? pathname.startsWith("/studio")
-        : href === "/guide"
-          ? pathname === "/guide"
-          : false;
+    href === "/studio" ? pathname.startsWith("/studio") : pathname === href;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -77,11 +94,11 @@ export function SiteHeader() {
   };
 
   const ghost =
-    "px-3 py-2 text-[14px] text-[color:var(--c-text-4a5272)] hover:text-[color:var(--c-text-0c1b4c)]";
+    "rounded-full px-3 py-2 text-[14px] font-medium text-[color:var(--c-text-4a5272)] transition hover:text-[color:var(--c-text-0c1b4c)]";
   const solid =
-    "rounded-lg bg-[color:var(--c-bg-2f66f5)] px-4 py-2.5 text-[14px] font-medium text-white hover:bg-[color:var(--c-bg-2757d6)]";
+    "roll-btn inline-flex items-center justify-center rounded-full bg-[color:var(--c-text-0c1b4c)] px-4 py-2 text-[14px] font-semibold text-[color:var(--c-bg-ffffff)] transition hover:opacity-90";
   const outline =
-    "rounded-lg border border-[color:var(--c-border-b9bfd3)] px-4 py-2 text-[14px] font-medium text-[color:var(--c-text-0c1b4c)] hover:bg-[color:var(--c-bg-fafafc)]";
+    "roll-btn inline-flex items-center justify-center rounded-full bg-[var(--control-subtle)] px-4 py-2 text-[14px] font-semibold text-[color:var(--c-text-0c1b4c)] transition hover:opacity-80";
 
   // the social sign-in popup is a small window of its own: no site chrome
   if (pathname.startsWith("/auth/")) return null;
@@ -89,12 +106,12 @@ export function SiteHeader() {
   return (
     <>
       {pathname === "/" && (
-        <div className="bg-[color:var(--c-bg-2f66f5)] px-4 py-2.5 text-center text-[13px] text-white">
+        <div className="bg-[image:var(--gradient-brand)] px-4 py-2.5 text-center text-[13px] font-medium text-white">
           MAC Studio는 무료예요 · 회원가입 없이 바로 시작할 수 있어요
         </div>
       )}
-      <header className="sticky top-0 z-20 border-b border-[color:var(--c-border-e3e6f0)] bg-[color:var(--c-bg-ffffff)]">
-        <div className="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-8">
+      <header className="sticky top-0 z-20 border-b border-[color:var(--c-border-e3e6f0)]/60 bg-[var(--header-bg)] backdrop-blur-xl">
+        <div className="relative mx-auto flex h-[var(--header-h)] max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-8">
           <div className="flex items-center gap-2 sm:gap-8">
             <button
               type="button"
@@ -106,33 +123,34 @@ export function SiteHeader() {
             >
               {menuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
-            <Link href="/" className="flex items-center gap-2.5">
-              <Image
-                src="/logo-mark.png"
-                alt=""
-                width={30}
-                height={28}
-                priority
-              />
-              <span className="text-[18px] font-bold tracking-[-0.02em]">
-                MAC <span className="font-light">Studio</span>
+            <Link
+              href="/"
+              aria-label="MAC Studio 홈"
+              className="flex items-center gap-2"
+            >
+              <Logo className="h-[22px] w-auto" />
+              <span className="text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--c-text-7b8497)]">
+                Studio
               </span>
             </Link>
-            <nav
-              className="hidden items-center gap-6 sm:flex"
-              aria-label="주요 메뉴"
-            >
-              {NAV.map((n) => (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  className={navLink(isActive(n.href))}
-                >
-                  {n.label}
-                </Link>
-              ))}
-            </nav>
           </div>
+          <nav
+            className="nav-menu absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 sm:flex"
+            aria-label="주요 메뉴"
+          >
+            {NAV.map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={isActive(n.href) ? "page" : undefined}
+                className="nav-item text-[15px] text-[color:var(--c-text-0c1b4c)]"
+              >
+                <span className="nav-label" data-text={n.label}>
+                  {n.label}
+                </span>
+              </Link>
+            ))}
+          </nav>
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -147,7 +165,7 @@ export function SiteHeader() {
                     마이페이지
                   </Link>
                   <button onClick={signOut} className={outline}>
-                    로그아웃
+                    <Roll text="로그아웃" />
                   </button>
                 </>
               ) : inStudio ? (
@@ -156,7 +174,7 @@ export function SiteHeader() {
                     로그인
                   </button>
                   <button onClick={() => signIn("signup")} className={solid}>
-                    회원가입
+                    <Roll text="회원가입" />
                   </button>
                 </>
               ) : (
@@ -165,7 +183,7 @@ export function SiteHeader() {
                     로그인
                   </Link>
                   <Link href="/signup" className={solid}>
-                    회원가입
+                    <Roll text="회원가입" />
                   </Link>
                 </>
               )}
@@ -176,7 +194,7 @@ export function SiteHeader() {
           <nav
             id="mobile-menu"
             aria-label="모바일 메뉴"
-            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-69px)] flex-col gap-1 overflow-y-auto border-b border-[color:var(--c-border-e3e6f0)] bg-[color:var(--c-bg-ffffff)] px-4 pb-5 pt-3 shadow-[0_16px_40px_rgba(12,27,76,0.18)] sm:hidden"
+            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-var(--header-h)-1px)] flex-col gap-1 overflow-y-auto border-b border-[color:var(--c-border-e3e6f0)] bg-[color:var(--c-bg-ffffff)] px-4 pb-5 pt-3 shadow-[0_16px_40px_rgba(6,1,21,0.18)] sm:hidden"
           >
             {NAV.map((n) => (
               <Link
@@ -184,7 +202,7 @@ export function SiteHeader() {
                 href={n.href}
                 onClick={closeMenu}
                 aria-current={isActive(n.href) ? "page" : undefined}
-                className={`rounded-lg px-3 py-3 text-[16px] ${isActive(n.href) ? "bg-[color:var(--c-bg-eaf0ff)] font-bold text-[color:var(--c-text-0c1b4c)]" : "text-[color:var(--c-text-4a5272)] hover:bg-[color:var(--c-bg-f5f6fa)]"}`}
+                className={`rounded-lg px-3 py-3 text-[16px] ${isActive(n.href) ? "bg-[var(--control-subtle)] font-semibold text-[color:var(--c-text-0c1b4c)]" : "text-[color:var(--c-text-4a5272)] hover:bg-[color:var(--c-bg-f5f6fa)]"}`}
               >
                 {n.label}
               </Link>
@@ -196,7 +214,7 @@ export function SiteHeader() {
                   href="/mypage"
                   onClick={closeMenu}
                   aria-current={pathname === "/mypage" ? "page" : undefined}
-                  className={`rounded-lg px-3 py-3 text-[16px] ${pathname === "/mypage" ? "bg-[color:var(--c-bg-eaf0ff)] font-bold text-[color:var(--c-text-0c1b4c)]" : "text-[color:var(--c-text-4a5272)] hover:bg-[color:var(--c-bg-f5f6fa)]"}`}
+                  className={`rounded-lg px-3 py-3 text-[16px] ${pathname === "/mypage" ? "bg-[var(--control-subtle)] font-semibold text-[color:var(--c-text-0c1b4c)]" : "text-[color:var(--c-text-4a5272)] hover:bg-[color:var(--c-bg-f5f6fa)]"}`}
                 >
                   마이페이지
                 </Link>
@@ -254,7 +272,7 @@ export function SiteHeader() {
           aria-label="메뉴 닫기"
           tabIndex={-1}
           onClick={closeMenu}
-          className="fixed inset-0 z-10 bg-[#0C1B4C]/40 sm:hidden"
+          className="fixed inset-0 z-10 bg-[#060115]/40 sm:hidden"
         />
       )}
     </>

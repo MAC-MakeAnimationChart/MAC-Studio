@@ -135,7 +135,7 @@ export function WithdrawForm() {
                 type="checkbox"
                 checked={ack}
                 onChange={(e) => setAck(e.target.checked)}
-                className="mt-0.5 size-4 shrink-0 accent-[#2F66F5]"
+                className="mt-0.5 size-4 shrink-0 accent-[#9441D8]"
               />
               <span>
                 탈퇴 후 3개월 동안 같은 이메일로 다시 가입할 수 없다는 점을

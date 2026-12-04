@@ -33,12 +33,12 @@ export function FamilyTabs({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(tab)}
-            className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition ${on ? "border-[color:var(--c-border-2f66f5)] bg-[color:var(--c-bg-2f66f5)] text-white" : "border-[color:var(--c-border-e3e6f0)] bg-[color:var(--c-bg-ffffff)] text-[color:var(--c-text-4a5272)] hover:border-[color:var(--c-border-c7d6fa)]"}`}
+            className={`rounded-full px-4 py-2 text-[14px] font-semibold transition ${on ? "bg-[color:var(--c-text-0c1b4c)] text-[color:var(--c-bg-ffffff)]" : "bg-[var(--control-subtle)] text-[color:var(--c-text-0c1b4c)] hover:opacity-80"}`}
           >
             {tab}{" "}
             <span
               className={
-                on ? "text-white/80" : "text-[color:var(--c-text-9aa1b8)]"
+                on ? "opacity-70" : "text-[color:var(--c-text-7b8497)]"
               }
             >
               {count(tab)}

@@ -21,7 +21,7 @@ import {
 } from "@/lib/saved";
 
 const card =
-  "rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)] shadow-[0_8px_30px_rgba(37,52,89,0.03)]";
+  "rounded-xl border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)]";
 
 export default function MyPage() {
   const user = useUser();
@@ -47,19 +47,24 @@ export default function MyPage() {
         <div
           className={`${card} flex flex-col items-center gap-3 px-6 py-14 text-center`}
         >
-          <p className="text-[14px] font-bold">
-            로그인하면 저장한 데이터셋과 차트를 볼 수 있어요
+          <p className="text-[18px] font-bold">
+            로그인하고 저장한 차트를 확인하세요
+          </p>
+          <p className="text-[14px] text-[color:var(--c-text-7b8497)]">
+            로그인하면 데이터셋별로 저장한 차트를
+            <br />
+            언제든 다시 열어 편집할 수 있어요.
           </p>
           <div className="mt-2 flex gap-2">
             <Link
               href="/login"
-              className="rounded-lg border border-[color:var(--c-border-e4e7ee)] px-5 py-2.5 text-[12px] font-bold text-[color:var(--c-text-667087)] hover:bg-[color:var(--c-bg-fafbfc)]"
+              className="rounded-full bg-[var(--control-subtle)] px-6 py-3 text-[14px] font-semibold text-[color:var(--c-text-4a5272)] hover:opacity-80"
             >
               로그인
             </Link>
             <Link
               href="/signup"
-              className="rounded-lg bg-[color:var(--c-bg-2f66f5)] px-5 py-2.5 text-[12px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)]"
+              className="rounded-full bg-[image:var(--gradient-brand)] px-6 py-3 text-[14px] font-semibold text-white hover:opacity-90"
             >
               회원가입
             </Link>
@@ -137,10 +142,7 @@ export default function MyPage() {
   return (
     <section className="mx-auto max-w-[1240px] px-6 pb-16 pt-10 sm:px-10 lg:px-12">
       <div className="mb-6">
-        <h1 className="text-[28px] font-bold tracking-[-0.03em]">마이페이지</h1>
-        <p className="mt-2 text-[13px] text-[color:var(--c-text-7b8497)]">
-          {user} · 데이터셋 폴더 아래에 저장한 차트들을 모아 볼 수 있어요.
-        </p>
+        <h1 className="text-[32px] font-bold tracking-[-0.03em]">마이페이지</h1>
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
@@ -162,7 +164,7 @@ export default function MyPage() {
             className="mt-3 h-2 overflow-hidden rounded-full bg-[color:var(--c-bg-f1f3f9)]"
           >
             <div
-              className="h-full rounded-full bg-[color:var(--c-bg-2f66f5)]"
+              className="h-full rounded-full bg-[image:var(--gradient-brand)]"
               style={{ width: `${Math.max(usedPct, used > 0 ? 2 : 0)}%` }}
             />
           </div>
@@ -178,15 +180,15 @@ export default function MyPage() {
         <div
           className={`${card} flex flex-col items-center gap-3 px-6 py-14 text-center`}
         >
-          <p className="text-[13px] font-bold">아직 저장한 내용이 없어요</p>
+          <p className="text-[18px] font-bold">아직 저장한 데이터셋이 없어요</p>
           <p className="text-[12px] text-[color:var(--c-text-99a1b1)]">
-            스튜디오에서 차트를 만들고 마지막 단계에서 저장해 보세요.
+            만든 차트를 저장하면 데이터셋별로 모아 볼 수 있어요.
           </p>
           <Link
             href="/studio"
-            className="mt-2 rounded-lg bg-[color:var(--c-bg-2f66f5)] px-5 py-2.5 text-[12px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)]"
+            className="mt-2 rounded-full bg-[image:var(--gradient-brand)] px-6 py-3 text-[14px] font-semibold text-white hover:opacity-90"
           >
-            스튜디오로 이동
+            차트 만들기
           </Link>
         </div>
       ) : (
@@ -203,9 +205,9 @@ export default function MyPage() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="데이터셋 검색"
-                aria-label="데이터셋 검색"
-                className="w-full rounded-lg border border-[color:var(--c-border-e4e7ee)] py-2 pl-8 pr-3 text-[12px] outline-none focus:border-[color:var(--c-border-4f7cf5)]"
+                placeholder="데이터셋 이름으로 검색"
+                aria-label="데이터셋 이름으로 검색"
+                className="w-full rounded-full bg-[var(--control-subtle)] py-2.5 pl-9 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[color:var(--violet-500)]"
               />
             </div>
             <ul className="flex max-h-[420px] flex-col gap-1 overflow-y-auto">
@@ -216,18 +218,17 @@ export default function MyPage() {
                     <button
                       onClick={() => setPickedId(s.id)}
                       aria-current={active}
-                      className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition ${active ? "bg-[color:var(--c-bg-eaf0ff)]" : "hover:bg-[color:var(--c-bg-f6f7fb)]"}`}
+                      className={`flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left transition ${active ? "bg-[color:var(--sel-bg)]" : "hover:bg-[var(--control-subtle)]"}`}
                     >
                       <FolderOpen
                         size={16}
                         className={`shrink-0 ${active ? "text-[color:var(--c-text-2f66f5)]" : "text-[color:var(--c-text-9aa1b8)]"}`}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-bold">
+                        <span
+                          className={`block truncate text-[14px] ${active ? "font-bold text-[color:var(--sel-fg)]" : "font-semibold"}`}
+                        >
                           {s.name}
-                        </span>
-                        <span className="block text-[11px] text-[color:var(--c-text-99a1b1)]">
-                          {s.date} · 차트 {s.charts.length}개
                         </span>
                       </span>
                     </button>
@@ -235,8 +236,11 @@ export default function MyPage() {
                 );
               })}
               {visible.length === 0 && (
-                <li className="px-3 py-6 text-center text-[12px] text-[color:var(--c-text-99a1b1)]">
-                  검색 결과가 없어요
+                <li className="px-3 py-6 text-center text-[13px] text-[color:var(--c-text-7b8497)]">
+                  <p className="font-semibold text-[color:var(--c-text-0c1b4c)]">
+                    검색 결과가 없어요
+                  </p>
+                  <p className="mt-1">다른 검색어로 다시 검색해 보세요.</p>
                 </li>
               )}
             </ul>
@@ -258,7 +262,7 @@ export default function MyPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setCreatingId(current.id)}
-                    className="flex items-center gap-1.5 rounded-lg bg-[color:var(--c-bg-2f66f5)] px-3.5 py-2 text-[12px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)]"
+                    className="flex items-center gap-1.5 rounded-full bg-[image:var(--gradient-brand)] px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90"
                   >
                     <Plus size={14} /> 새 차트 만들기
                   </button>
@@ -266,8 +270,8 @@ export default function MyPage() {
                     onClick={() =>
                       setPending({ kind: "folder", folderId: current.id })
                     }
-                    className="rounded-lg p-2 text-[color:var(--c-text-9da5b5)] hover:bg-[color:var(--c-bg-f5f6fa)]"
-                    aria-label="폴더 삭제"
+                    className="rounded-full p-2.5 bg-[var(--control-subtle)] text-[color:var(--c-text-7b8497)] hover:opacity-80"
+                    aria-label="데이터셋 삭제"
                   >
                     <Trash2 size={15} />
                   </button>
@@ -276,19 +280,20 @@ export default function MyPage() {
 
               {current.charts.length === 0 ? (
                 <p className="rounded-lg bg-[color:var(--c-bg-fafafc)] px-4 py-10 text-center text-[12px] text-[color:var(--c-text-99a1b1)]">
-                  이 폴더에 남은 차트가 없어요. 새 차트를 만들어 보세요.
+                  저장한 차트가 없어요. 이 데이터셋으로 새로운 차트를 만들어
+                  보세요.
                 </p>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
                   {current.charts.map((c) => (
                     <div
                       key={c.id}
-                      className="rounded-lg border border-[color:var(--c-border-edf0f5)] p-3"
+                      className="rounded-2xl border border-[color:var(--c-border-edf0f5)] p-3"
                     >
                       <button
                         onClick={() => editChart(current, c)}
                         aria-label={`${c.title || c.type} 편집`}
-                        className="block w-full overflow-hidden rounded-lg border border-[color:var(--c-border-edf0f5)] transition hover:border-[color:var(--c-border-4f7cf5)]"
+                        className="block w-full overflow-hidden rounded-xl border border-[color:var(--c-border-edf0f5)] transition hover:border-[color:var(--c-border-4f7cf5)]"
                       >
                         <ChartView dataset={current.dataset} spec={c} />
                       </button>
@@ -304,9 +309,9 @@ export default function MyPage() {
                         <div className="flex shrink-0 items-center gap-1">
                           <button
                             onClick={() => editChart(current, c)}
-                            className="rounded-md px-2 py-1 text-[11px] font-bold text-[color:var(--c-text-2f66f5)] hover:bg-[color:var(--c-bg-eaf0ff)]"
+                            className="rounded-full bg-[var(--control-subtle)] px-3.5 py-1.5 text-[13px] font-semibold text-[color:var(--c-text-0c1b4c)] hover:opacity-80"
                           >
-                            편집
+                            편집하기
                           </button>
                           <button
                             onClick={() =>
@@ -316,7 +321,7 @@ export default function MyPage() {
                                 chartId: c.id,
                               })
                             }
-                            className="rounded-md p-1.5 text-[color:var(--c-text-9da5b5)] hover:bg-[color:var(--c-bg-f5f6fa)]"
+                            className="rounded-full p-2 bg-[var(--control-subtle)] text-[color:var(--c-text-7b8497)] hover:opacity-80"
                             aria-label="차트 삭제"
                           >
                             <Trash2 size={14} />

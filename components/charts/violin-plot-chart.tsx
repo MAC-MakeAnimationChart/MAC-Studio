@@ -6,6 +6,8 @@ import { ChartFrame, SeriesLegend, frameLayout } from './frame'
 import type { ChartComponentProps, ChartDefinition } from './types'
 
 const MAX_VIOLIN = 100
+// how far past the data the shape runs, in bandwidths (a flat cut at the smallest and largest value looked blunt)
+const TAIL = 2
 
 export function ViolinPlotChart({ spec, data }: ChartComponentProps) {
   const ink = inkFor(spec.bg)
@@ -15,7 +17,11 @@ export function ViolinPlotChart({ spec, data }: ChartComponentProps) {
     axisLabels: true,
     labels: groups.names,
   })
-  const axisData = { ...data, labels: groups.names, values: extent(data.values) }
+  // the curve runs a little past the data so it ends in a point, like the density graph; the axis grows to hold it
+  const curves = groups.values.map((values) => density(values, spec.smoothing, TAIL))
+  const reach: number[] = []
+  for (const curve of curves) if (curve.length) reach.push(curve[0].value, curve[curve.length - 1].value)
+  const axisData = { ...data, labels: groups.names, values: reach.length ? extent(reach) : extent(data.values) }
   const g = cartesian(spec, axisData, layout, 24, false, { zeroBased: false })
   // every violin gets the same widest point, so a small group is as readable as a large one
   const half = Math.min(g.step * (spec.barWidth / 100), MAX_VIOLIN) / 2
@@ -28,8 +34,7 @@ export function ViolinPlotChart({ spec, data }: ChartComponentProps) {
       <Axes spec={spec} data={axisData} layout={layout} g={g} />
       {groups.values.map((values, i) => {
         const x = g.x(i)
-        // no tail: the shape ends at the smallest and largest value, never at one that cannot happen
-        const curve = density(values, spec.smoothing, 0)
+        const curve = curves[i]
         const peak = curve.reduce((max, p) => Math.max(max, p.density), 0) || 1
         const side = (sign: 1 | -1) => curve.map((p) => `${x + sign * (p.density / peak) * half},${g.y(p.value)}`)
         const q1 = quantile(values, 0.25)
