@@ -1,58 +1,87 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { CHARTS } from "@/components/charts/registry";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { BlockTitle, PageHero } from "@/components/page-parts";
+import { Reveal } from "@/components/reveal";
 import { GuideTable } from "@/components/guide-table";
 import { PromptCopier, SampleDownloads } from "@/components/guide-tools";
-import { CHART_NEEDS, DEFAULT_NEED, EXAMPLES, RULES } from "@/lib/data-guide";
+import { CHART_NEEDS, DEFAULT_NEED, EXAMPLES } from "@/lib/data-guide";
+import { FREE_UPLOAD_MB, MEMBER_UPLOAD_MB } from "@/lib/limits";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata("/guide");
 
 const card =
-  "rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)]";
+  "rounded-2xl border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)]";
+
+// Same wording as the design handoff (content/pages.ts guidePage).
+const FACTS = [
+  { k: "지원 파일", v: "CSV·XLSX" },
+  { k: "최대 용량", v: `${FREE_UPLOAD_MB}MB(회원 ${MEMBER_UPLOAD_MB}MB)` },
+  { k: "처리 방식", v: "브라우저 내 처리" },
+];
+const STEPS = [
+  {
+    step: "STEP 01",
+    title: "첫 번째 행에 열 이름을 입력해 주세요",
+    desc: "첫 번째 행은 데이터의 열 이름으로 인식해요.\n단위가 있다면 ‘방문자(명)’처럼 열 이름에 함께 입력해 주세요.",
+  },
+  {
+    step: "STEP 02",
+    title: "숫자 값에는 숫자만 입력해 주세요",
+    desc: "숫자에 문자나 단위가 포함되면 숫자로 인식되지 않을 수 있어요.\n단위는 열 이름에 표시하고, 셀에는 숫자만 입력해 주세요.",
+  },
+  {
+    step: "STEP 03",
+    title: "병합된 셀과 빈 행을 정리해 주세요",
+    desc: "병합된 셀이나 비어 있는 행이 있으면\n데이터를 정확하게 불러오기 어려워요.\n불필요한 제목은 삭제하고, 셀 병합을 해제한 뒤 빈 행을 정리해 주세요.",
+  },
+];
+const section = "mx-auto max-w-[1200px] px-5 pb-24 sm:px-8 sm:pb-32";
 
 export default function GuidePage() {
   return (
-    <main className="mx-auto max-w-[1000px] px-6 pb-24 pt-14 text-[color:var(--c-text-0c1b4c)] sm:px-10">
-      <Breadcrumb trail={[{ name: "데이터 형식 안내", path: "/guide" }]} />
-      <header className="flex flex-col gap-3">
-        <h1 className="text-[36px] font-light leading-[1.2] tracking-[-0.03em] sm:text-[44px]">
-          차트가 되는 표, 이렇게 만들어요
-        </h1>
-        <p className="max-w-[640px] text-[15px] leading-[1.8] text-[color:var(--c-text-4a5272)]">
-          아무 표나 차트가 되지는 않아요. 아래 모양에 맞추면 업로드하자마자
-          차트를 그릴 수 있어요. 맞지 않아도 업로드 뒤 <b>데이터 확인</b>{" "}
-          단계에서 문제를 찾아 고쳐 드려요.
-        </p>
-        <div>
-          <Link
-            href="/studio"
-            className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--c-bg-2f66f5)] px-5 py-3 text-[14px] font-medium text-white hover:bg-[color:var(--c-bg-2757d6)]"
-          >
-            스튜디오에서 시작하기 <ArrowRight size={15} />
-          </Link>
-        </div>
-      </header>
+    <main className="text-[color:var(--c-text-0c1b4c)]">
+      <Breadcrumb
+        trail={[{ name: "데이터 형식 안내", path: "/guide" }]}
+        visible={false}
+      />
+      <PageHero
+        eyebrow="Data format"
+        title={["차트를 만들기 전,", "데이터를 준비해 주세요"]}
+      >
+        <dl className="grid gap-px overflow-hidden rounded-2xl border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-border-e5e8f0)] sm:grid-cols-3">
+          {FACTS.map((f) => (
+            <div
+              key={f.k}
+              className="bg-[color:var(--c-bg-ffffff)] px-6 py-6 md:px-8"
+            >
+              <dt className="text-[14px] text-[color:var(--c-text-7b8497)]">
+                {f.k}
+              </dt>
+              <dd className="mt-1 text-[20px] font-bold">{f.v}</dd>
+            </div>
+          ))}
+        </dl>
+      </PageHero>
 
-      <section className="mt-16 flex flex-col gap-6">
-        <div>
-          <h2 className="mt-2 text-[26px] font-light tracking-[-0.02em]">
-            다섯 가지만 지켜 주세요
-          </h2>
-        </div>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {RULES.map((r, i) => (
-            <li key={r.title} className={`${card} flex flex-col gap-2 p-4`}>
-              <span className="font-mono text-[12px] text-[color:var(--c-text-2f66f5)]">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <b className="text-[14px]">{r.title}</b>
-              <span className="text-[12px] leading-[1.7] text-[color:var(--c-text-7b8497)]">
-                {r.desc}
-              </span>
-            </li>
+      <section className={`${section} flex flex-col gap-8`}>
+        <ol className="grid gap-4 md:grid-cols-3">
+          {STEPS.map((s) => (
+            <Reveal as="li" key={s.step}>
+              <div className={`${card} flex h-full flex-col gap-3 p-7`}>
+                <span className="text-[14px] font-semibold text-[color:var(--violet-500)]">
+                  {s.step}
+                </span>
+                <h3 className="text-[20px] leading-[1.4] font-bold">
+                  {s.title}
+                </h3>
+                <p className="text-[15px] leading-[1.7] whitespace-pre-line text-[color:var(--c-text-4a5272)]">
+                  {s.desc}
+                </p>
+              </div>
+            </Reveal>
           ))}
         </ol>
         <div className={`${card} p-5`}>
@@ -75,12 +104,8 @@ export default function GuidePage() {
         </div>
       </section>
 
-      <section className="mt-16 flex flex-col gap-6">
-        <div>
-          <h2 className="mt-2 text-[26px] font-light tracking-[-0.02em]">
-            자주 생기는 문제와 고치는 법
-          </h2>
-        </div>
+      <section className={`${section} flex flex-col gap-8`}>
+        <BlockTitle lines={["이런 데이터는 수정이 필요해요"]} />
         <div className="flex flex-col gap-4">
           {EXAMPLES.map((ex) => (
             <article key={ex.title} className={`${card} p-5`}>
@@ -88,13 +113,13 @@ export default function GuidePage() {
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
                   <p className="mb-2 text-[11px] font-bold text-[color:var(--c-text-e0553a)]">
-                    이런 표는 곤란해요
+                    수정 전
                   </p>
                   <GuideTable table={ex.bad} tone="bad" />
                 </div>
                 <div>
                   <p className="mb-2 text-[11px] font-bold text-[color:var(--c-text-43aa77)]">
-                    이렇게 고쳐요
+                    수정 후
                   </p>
                   <GuideTable table={ex.good} tone="good" />
                 </div>
@@ -111,21 +136,15 @@ export default function GuidePage() {
         </div>
       </section>
 
-      <section className="mt-16 flex flex-col gap-6">
-        <div>
-          <h2 className="mt-2 text-[26px] font-light tracking-[-0.02em]">
-            차트마다 필요한 모양
-          </h2>
-        </div>
+      <section className={`${section} flex flex-col gap-8`}>
+        <BlockTitle lines={["차트별로 필요한", "데이터를 확인하세요"]} />
         <div className={`${card} overflow-x-auto`}>
           <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="bg-[color:var(--c-bg-fafafc)] text-[color:var(--c-text-7b8497)]">
                 <th className="px-4 py-3 font-medium">차트</th>
-                <th className="px-4 py-3 font-medium">필요한 표 모양</th>
-                <th className="px-4 py-3 font-medium">
-                  이런 데이터에 어울려요
-                </th>
+                <th className="px-4 py-3 font-medium">필요한 데이터</th>
+                <th className="px-4 py-3 font-medium">활용 예시</th>
               </tr>
             </thead>
             <tbody>
@@ -153,40 +172,24 @@ export default function GuidePage() {
         </div>
       </section>
 
-      <section className="mt-16 flex flex-col gap-6">
-        <div>
-          <h2 className="mt-2 text-[26px] font-light tracking-[-0.02em]">
-            샘플 파일 내려받기
-          </h2>
-          <p className="mt-2 text-[14px] text-[color:var(--c-text-4a5272)]">
-            그대로 올려 보거나, 내 데이터를 채워 넣는 양식으로 쓰세요.
-          </p>
-        </div>
+      <section className={`${section} flex flex-col gap-8`}>
+        <BlockTitle lines={["샘플 데이터로 연습해 보세요"]} />
         <SampleDownloads />
       </section>
 
-      <section className="mt-16 flex flex-col gap-6">
-        <div>
-          <h2 className="mt-2 text-[26px] font-light tracking-[-0.02em]">
-            표 정리를 AI에게 맡기기
-          </h2>
-          <p className="mt-2 max-w-[680px] text-[14px] leading-[1.8] text-[color:var(--c-text-4a5272)]">
-            표가 복잡하면 AI 챗봇(ChatGPT, Claude 등)이 대신 정리해 줄 수
-            있어요. 아래 프롬프트를 복사해서 AI에 붙여넣고, 맨 아래에 내
-            데이터를 붙여넣거나 파일을 첨부하세요.
-          </p>
-        </div>
+      <section className={`${section} flex flex-col gap-8`}>
+        <BlockTitle lines={["AI로 차트에 필요한 데이터 정리하기"]} />
         <ol className="grid gap-3 sm:grid-cols-3">
           {[
-            "아래에서 만들 차트를 고르고 “프롬프트 복사”를 눌러요.",
-            "AI 챗봇에 붙여넣고, 맨 아래 칸에 내 원본 데이터를 넣어요.",
-            "AI가 준 CSV를 .csv 파일로 저장(또는 엑셀에 붙여넣기)해서 스튜디오에 올려요.",
+            "만들고 싶은 차트를 선택하고 ‘프롬프트 복사’를 눌러 주세요.",
+            "복사한 프롬프트를 AI 챗봇에 붙여 넣고,\n하단에 원본 데이터를 입력해 주세요.",
+            "AI가 정리한 데이터를 CSV 파일로 저장하거나\n엑셀에 붙여 넣은 뒤 올려 주세요.",
           ].map((t, i) => (
             <li
               key={t}
-              className={`${card} flex gap-3 p-4 text-[13px] leading-[1.7] text-[color:var(--c-text-4a5272)]`}
+              className={`${card} flex gap-3 p-5 text-[14px] leading-[1.7] whitespace-pre-line text-[color:var(--c-text-4a5272)]`}
             >
-              <span className="font-mono text-[12px] text-[color:var(--c-text-2f66f5)]">
+              <span className="text-[13px] font-semibold text-[color:var(--violet-500)]">
                 {String(i + 1).padStart(2, "0")}
               </span>
               {t}

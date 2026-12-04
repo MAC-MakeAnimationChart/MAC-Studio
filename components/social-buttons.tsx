@@ -92,20 +92,29 @@ export function SocialButtons({ mode, onSuccess }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      {PROVIDERS.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          onClick={() => start(p.id)}
-          disabled={busy !== null}
-          className={`flex items-center justify-center gap-2.5 rounded-lg py-3 text-[13px] font-bold transition disabled:opacity-60 ${LOOK[p.id].cls}`}
+      <div className="grid grid-cols-3 gap-2">
+        {PROVIDERS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => start(p.id)}
+            disabled={busy !== null}
+            aria-label={`${p.name}로 ${mode === "signup" ? "시작하기" : "로그인"}`}
+            title={`${p.name}로 ${mode === "signup" ? "시작하기" : "로그인"}`}
+            className={`flex items-center justify-center rounded-xl py-3.5 transition disabled:opacity-60 ${LOOK[p.id].cls}`}
+          >
+            {LOOK[p.id].icon}
+          </button>
+        ))}
+      </div>
+      {busy && (
+        <p
+          role="status"
+          className="text-center text-[12px] text-[color:var(--c-text-7b8497)]"
         >
-          {LOOK[p.id].icon}
-          {busy === p.id
-            ? "로그인 창을 확인해 주세요…"
-            : `${p.name}로 ${mode === "signup" ? "시작하기" : "로그인"}`}
-        </button>
-      ))}
+          로그인 창을 확인해 주세요…
+        </p>
+      )}
       {error && (
         <p
           role="alert"

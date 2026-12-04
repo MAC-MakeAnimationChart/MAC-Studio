@@ -67,7 +67,7 @@ export function ChartPicker({
                           role="radio"
                           aria-checked={false}
                           disabled
-                          className="flex w-full cursor-not-allowed items-center gap-4 rounded-lg border border-dashed border-[color:var(--c-border-e3e6f0)] p-4 text-left opacity-60"
+                          className="flex w-full cursor-not-allowed items-center gap-4 rounded-2xl bg-[color:var(--c-bg-ffffff)]/50 p-4 text-left opacity-60"
                         >
                           <div className="flex size-11 items-center justify-center rounded-lg bg-[color:var(--c-bg-f1f3f9)]">
                             <Lock
@@ -76,7 +76,7 @@ export function ChartPicker({
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="text-[13px] font-bold">
+                            <div className="text-[15px] font-bold">
                               {item.ko}
                             </div>
                             <div className="mt-0.5 text-[11px] text-[color:var(--c-text-9ca4b4)]">
@@ -100,7 +100,7 @@ export function ChartPicker({
                           setHovered(name)
                         }
                         onBlur={() => setHovered(null)}
-                        className={`flex w-full items-center gap-4 rounded-lg border p-4 text-left transition ${on ? "border-[color:var(--c-border-4f7cf5)] bg-[color:var(--c-bg-f3f7ff)] ring-1 ring-[color:var(--c-border-4f7cf5)]" : "border-[color:var(--c-border-edf0f4)] hover:border-[color:var(--c-border-d8ddec)]"}`}
+                        className={`flex w-full items-center gap-4 rounded-2xl p-4 text-left transition ${on ? "bg-[color:var(--c-bg-ffffff)] ring-2 ring-[color:var(--violet-500)]" : "bg-[color:var(--c-bg-ffffff)]/90 hover:bg-[color:var(--c-bg-ffffff)]"}`}
                       >
                         <div
                           className={`flex size-11 items-center justify-center rounded-lg ${tint}`}
@@ -112,13 +112,13 @@ export function ChartPicker({
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[13px] font-bold">{name}</div>
+                          <div className="text-[15px] font-bold">{name}</div>
                           <div className="mt-0.5 text-[11px] text-[color:var(--c-text-9ca4b4)]">
                             {desc}
                           </div>
                         </div>
                         <div
-                          className={`size-4 shrink-0 rounded-full border ${on ? "border-[5px] border-[color:var(--c-border-2f66f5)]" : "border-[color:var(--c-border-d3d8e2)]"}`}
+                          className={`size-4 shrink-0 rounded-full border ${on ? "border-[5px] border-[color:var(--violet-500)]" : "border-[color:var(--c-border-d3d8e2)]"}`}
                         />
                       </button>
                     </div>
@@ -133,17 +133,17 @@ export function ChartPicker({
       {/* on small screens it appears above the list, and only once something is chosen */}
       <aside
         aria-label="차트 미리보기"
-        className={`order-first rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-fafafc)] p-4 lg:sticky lg:top-24 lg:order-none ${shown ? "" : "hidden lg:block"}`}
+        className={`order-first rounded-3xl bg-[color:var(--c-bg-ffffff)]/90 p-5 text-left lg:sticky lg:top-24 lg:order-none ${shown ? "" : "hidden lg:block"}`}
       >
         {shown ? (
           <>
-            <div className="text-[13px] font-bold">{shown}</div>
+            <div className="text-[15px] font-bold">{shown}</div>
             {shownDef && (
               <div className="mt-0.5 text-[11px] text-[color:var(--c-text-9ca4b4)]">
                 {shownDef.desc}
               </div>
             )}
-            <div className="mt-3 overflow-hidden rounded-md border border-[color:var(--c-border-edf0f5)]">
+            <div className="mt-3 overflow-hidden rounded-xl border border-[color:var(--c-border-edf0f5)]">
               {previews[shown] ?? (
                 <div className="flex aspect-[2/1] items-center justify-center bg-[color:var(--c-bg-ffffff)] text-[12px] text-[color:var(--c-text-9ca4b4)]">
                   {shownDef

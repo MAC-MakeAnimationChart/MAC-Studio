@@ -76,6 +76,8 @@
   --loader-shadow: rgba(148, 65, 216, 0.15);
   /* design system (docs/design-handoff, mac-web DESIGN.md): brand violet, header size, radii */
   --violet-50: #f5effc;
+  --sel-bg: #f5effc;
+  --sel-fg: #7f36c8;
   --violet-100: #e6d6fa;
   --violet-200: #d0b5f5;
   --violet-300: #b583f2;
@@ -99,6 +101,8 @@
 }
 
 .dark {
+  --sel-bg: #2a1745;
+  --sel-fg: #d2b0f5;
   --c-bg-0c1b4c: #060115;
   --c-bg-0ea5a4: #0ea5a4;
   --c-bg-2757d6: #7f36c8;
@@ -359,6 +363,42 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .hero-rise { animation: none; opacity: 1; }
   .hero-letter-in, .hero-letter-out { animation: none; }
+}
+
+/* Login / sign-up side panel (design handoff): lavender sky with drifting chart cards */
+.auth-sky {
+  background-image:
+    radial-gradient(45% 35% at 18% 30%, color-mix(in oklab, var(--violet-100) 75%, transparent), transparent),
+    radial-gradient(50% 45% at 85% 20%, color-mix(in oklab, var(--violet-200) 55%, transparent), transparent),
+    radial-gradient(55% 40% at 75% 80%, color-mix(in oklab, var(--violet-100) 60%, transparent), transparent),
+    linear-gradient(160deg, var(--violet-50), var(--violet-100) 60%, var(--violet-50));
+}
+.dark .auth-sky {
+  background-image:
+    radial-gradient(45% 35% at 18% 30%, color-mix(in oklab, var(--violet-700) 45%, transparent), transparent),
+    radial-gradient(55% 40% at 75% 80%, color-mix(in oklab, var(--violet-600) 35%, transparent), transparent),
+    linear-gradient(160deg, var(--night-950), #111116 60%, var(--night-950));
+}
+.marquee-mask {
+  mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.5) 0%, black 32%, black 68%, rgb(0 0 0 / 0.5) 100%);
+}
+@keyframes marquee-up {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-50% - 12px)); }
+}
+.marquee-up {
+  animation: marquee-up 36s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-up { animation: none; }
+}
+
+/* Studio flow (upload, check, pick): lavender glow at the bottom, like the handoff start page */
+.start-sky {
+  background-image: radial-gradient(111.8% 144% at 51.1% 113%, var(--violet-100) 0px, color-mix(in oklab, var(--violet-50) 70%, #f2f1f6) 32%, #f2f1f6 74%);
+}
+.dark .start-sky {
+  background-image: radial-gradient(111.8% 144% at 51.1% 113%, color-mix(in oklab, var(--violet-700) 60%, #111116) 0px, color-mix(in oklab, var(--violet-800) 28%, #111116) 32%, #111116 74%);
 }
 
 /* The home page hides the page scrollbar (scrolling still works). Other pages keep theirs. */

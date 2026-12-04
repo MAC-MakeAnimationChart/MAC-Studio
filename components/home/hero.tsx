@@ -158,7 +158,7 @@ function StaticHero({ rot }: { rot: { i: number; prev: number | null } }) {
         <Link href="/studio" className={btnPrimary}>
           무료로 시작하기
         </Link>
-        <Link href="/#charts" className={btnSubtle}>
+        <Link href="/charts" className={btnSubtle}>
           전체 차트 보기
         </Link>
       </div>
@@ -300,7 +300,7 @@ export function Hero() {
                   무료로 시작하기
                 </Link>
                 <Link
-                  href="/#charts"
+                  href="/charts"
                   className={btnGlass}
                   tabIndex={o2 > 0.5 ? undefined : -1}
                 >

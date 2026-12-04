@@ -129,7 +129,7 @@ export const STEPS = {
     {
       title: "차트 선택",
       desc: "데이터에 맞는 차트를 선택해 주세요.\n차트에 마우스를 올리면 어떤 형태로 만들어지는지 미리 볼 수 있어요.",
-      link: { label: "전체 차트 보기", href: "/#charts" },
+      link: { label: "전체 차트 보기", href: "/charts" },
     },
     {
       title: "편집 및 다운로드",
