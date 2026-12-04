@@ -1,105 +1,227 @@
 "use client";
 
 /**
- * session — 예시 로그인 상태(로그인 서버가 없어 이 브라우저의 localStorage에만 기억해요).
- *  - 로그인 · 회원가입: 이메일 형식과 비밀번호 8자 이상이면 바로 로그인돼요.
- *  - 로그인하면: 헤더 '로그인' → '마이페이지', 파일 10MB · 600 DPI, 편집 툴 '저장'이 실제로 마이페이지에 저장돼요.
- *  - 저장한 차트는 이 브라우저(mac-saved)에 남아요. 로그아웃해도 지우지 않아요(다시 로그인하면 그대로).
+ * session — the screens' single door to sign-in and saving (12/05 MAC-Studio port).
+ *
+ * The screens (components/page/*, components/sections/SiteHeader) were designed against this small API,
+ * so it stays the same; underneath it now uses the team's real functions:
+ *  - who is signed in: lib/auth.ts (`useUser`, `login`, `logout`) — the backend session in real mode,
+ *    a browser label in mock mode (NEXT_PUBLIC_IS_MOCK).
+ *  - saved datasets: lib/saved.ts (`mac-studio:saved:v3:<user>`, 90-day retention) and, outside mock
+ *    mode, lib/saved-sync.ts mirrors each save to the backend (POST /datasets, PATCH /charts/{id}).
+ *
+ * A saved chart is stored as a real ChartSpec (the backend's `figure`): the chart type is the catalog's
+ * Korean name and the columns the screens picked go into labelCol / valueCol / extraCols / xCol …
+ * The editor's whole state (options, background, rows, sort, count) also rides along in `editor`, so a
+ * reopened chart looks exactly as it was saved; the fields ChartSpec already has (subtitle, footer, legend,
+ * row range, sort, topN, errorCol, xLabelDir, pointLabels, raceBars) are filled in from it as well.
+ * The screens read it back as MyChart.
  */
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { limits } from "@/content/common";
+import type { SavedEditorState } from "@/components/page/EditorTool";
 import type { MyChart, MyDataset } from "@/content/pages";
-
-const KEY = "mac-session";
-const SAVED = "mac-saved";
-const EVENT = "mac-session-change";
+import { isMock } from "@/lib/api-client";
+import { login, logout, useUser } from "@/lib/auth";
+import { CATALOG, type ChartType } from "@/lib/chartCatalog";
+import { createChartSpec, type ChartSpec, type LabelDir, type RowSort } from "@/lib/chart-spec";
+import { mirrorToServer } from "@/lib/saved-sync";
+import { newId, overStorageLimit, readSaved, today, upsertSaved, useSaved, writeSaved, type SavedDataset } from "@/lib/saved";
+import { PENDING_SAVE_KEY, USER_KEY } from "@/lib/storage-keys";
 
 export type Session = { email: string };
 
-function read<T>(key: string, fallback: T): T {
-  try {
-    const v = localStorage.getItem(key);
-    return v ? (JSON.parse(v) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-function write(key: string, v: unknown) {
-  try {
-    if (v === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(v));
-  } catch {
-    /* 저장 공간을 못 쓰는 브라우저면 이번 화면에서만 유지 */
-  }
-  window.dispatchEvent(new Event(EVENT));
-}
+const noop = () => () => {};
+/** true after the first client render: before that the screen matches the server markup (signed out) */
+const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
-export const getSession = () => (typeof window === "undefined" ? null : read<Session | null>(KEY, null));
-export const signIn = (email: string) => write(KEY, { email: email.trim() });
-export const signOut = () => write(KEY, null);
-
-/** 로그인 상태 — ready 전(첫 그리기)에는 null이라 서버 화면과 어긋나지 않아요 */
+/** sign-in state — `ready` is false on the first render so it never differs from the server markup */
 export function useSession() {
-  const [s, setS] = useState<{ session: Session | null; ready: boolean }>({ session: null, ready: false });
-  useEffect(() => {
-    const sync = () => setS({ session: getSession(), ready: true });
-    sync();
-    window.addEventListener(EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-  return s;
+  const user = useUser();
+  const ready = useHydrated();
+  return { session: ready && user ? { email: user } : null, ready };
 }
 
-/** 회원이면 10MB, 아니면 5MB */
+/** the label of the signed-in user (email, or the member id when there is none), or null */
+const currentUser = () => {
+  try {
+    return localStorage.getItem(USER_KEY) || null;
+  } catch {
+    return null;
+  }
+};
+
+/** marks the browser as signed in once the backend (or the mock) accepted the user */
+export const signIn = (label: string) => login(label);
+export const signOut = () => logout();
+
+/** members may upload 10 MB, guests 5 MB */
 export const uploadLimitMb = (member: boolean) => (member ? limits.memberMb : limits.guestMb);
 
-/** 이 브라우저에 저장한 데이터셋(편집 툴 '저장') */
-export const getSaved = () => (typeof window === "undefined" ? [] : read<MyDataset[]>(SAVED, []));
-export function saveChart(set: { name: string; head: string[]; rows: string[][] }, chart: Omit<MyChart, "id">) {
-  const all = getSaved();
-  const now = new Date();
-  const saved = `${now.getMonth() + 1}월 ${now.getDate()}일`;
-  const id = `saved-${set.name}`;
-  const ch: MyChart = { ...chart, id: `c${now.getTime()}` };
-  const i = all.findIndex((d) => d.id === id);
-  // 같은 데이터셋에 같은 제목 · 같은 유형 차트가 있으면 새로 덧붙이지 않고 덮어써요(저장을 여러 번 눌러도 하나)
-  if (i >= 0) {
-    const rest = all[i].charts.filter((c) => !(c.title === ch.title && c.kind === ch.kind));
-    all[i] = { ...all[i], head: set.head, rows: set.rows, saved, charts: [...rest, ch] };
-  }
-  else all.unshift({ id, name: set.name, saved, head: set.head, rows: set.rows, charts: [ch] });
-  write(SAVED, all);
+// ---- chart <-> ChartSpec ----
+
+const NAME_OF = new Map(CATALOG.filter((c) => c.type).map((c) => [c.type as ChartType, c.name]));
+const KIND_OF = new Map(CATALOG.filter((c) => c.type).map((c) => [c.name, c.type as ChartType]));
+
+// the screens mark "no column" with -1 (lib/chartColumns NO_COLS), ChartSpec with null
+const col = (i: number) => (i >= 0 ? i : null);
+const uncol = (i: number | null | undefined) => (i === null || i === undefined ? -1 : i);
+
+// the editor's sort buttons (0 none, 1 value high→low, 2 low→high, 3 name A→Z, 4 Z→A) and axis label direction
+const SORTS: RowSort[] = ["none", "valueDesc", "valueAsc", "nameAsc", "nameDesc"];
+const DIRS: Record<string, LabelDir> = { h: "horizontal", v: "vertical", diag: "diagonal" };
+
+/** a saved chart: ChartSpec plus the editor state it was saved with */
+type SavedSpec = ChartSpec & { editor?: Partial<SavedEditorState> };
+
+/** the ChartSpec fields that mean the same thing as an editor setting */
+const specFields = (s: Partial<SavedEditorState> | undefined): Partial<ChartSpec> => {
+  if (!s) return {};
+  const o = s.opts;
+  const n = s.count ? Number(s.count) : 0;
+  return {
+    ...(o
+      ? {
+          subtitle: o.subtitle,
+          footer: o.source,
+          legend: o.legend,
+          xLabelDir: DIRS[o.xDir] ?? "horizontal",
+          pointLabels: o.pointLabels,
+          raceBars: o.raceBars,
+        }
+      : {}),
+    ...(s.rowMode ? { rowMode: s.rowMode === "pick" ? "manual" : "range", rowStart: s.rowFrom ?? 1, rowEnd: s.rowTo ?? null } : {}),
+    ...(s.picked ? { picked: s.picked.map((i) => i + 1) } : {}), // ChartSpec counts rows from 1
+    ...(s.sort !== undefined ? { sort: SORTS[s.sort] ?? "none" } : {}),
+    topN: n > 0 ? n : null,
+    ...(s.errorCol !== undefined ? { errorCol: s.errorCol >= 0 ? s.errorCol : null } : {}),
+  };
+};
+
+const toSpec = (id: string, chart: Omit<MyChart, "id">, head: string[], rows: string[][], name: string): SavedSpec => {
+  const base = createChartSpec(id, NAME_OF.get(chart.kind) ?? "", { name, headers: head, rows });
+  const values = chart.values?.length ? chart.values : [chart.value];
+  const cols = chart.cols;
+  return {
+    ...base,
+    ...specFields(chart.state),
+    ...(chart.state ? { editor: chart.state } : {}),
+    title: chart.title,
+    labelCol: chart.label ?? 0,
+    valueCol: values[0] ?? chart.value,
+    extraCols: values.slice(1),
+    ...(cols
+      ? { xCol: col(cols.x), sizeCol: col(cols.size), targetCol: col(cols.target), startCol: col(cols.start), endCol: col(cols.end), groupCol: col(cols.group) }
+      : {}),
+  };
+};
+
+const fromSpec = (spec: SavedSpec): MyChart | null => {
+  const kind = KIND_OF.get(spec.type);
+  if (!kind) return null;
+  const values = [spec.valueCol, ...(spec.extraCols ?? [])];
+  return {
+    id: spec.id,
+    kind,
+    title: spec.title ?? "",
+    value: spec.valueCol,
+    values,
+    label: spec.labelCol,
+    // only the newer chart kinds read `cols` (the screens check isPlus), so it is always filled in
+    cols: { x: uncol(spec.xCol), size: uncol(spec.sizeCol), target: uncol(spec.targetCol), start: uncol(spec.startCol), end: uncol(spec.endCol), group: uncol(spec.groupCol) },
+    // charts saved before 12/05 (the earlier editor) have no editor state: they open with the columns and title only
+    ...(spec.editor ? { state: spec.editor } : {}),
+  };
+};
+
+const toMy = (f: SavedDataset): MyDataset => ({
+  id: f.id,
+  name: f.name,
+  saved: f.date.replace(/(^|\s)0(\d)/g, "$1$2"), // the team stores "12월 05일"; screens show "12월 5일"
+  head: f.dataset.headers,
+  rows: f.dataset.rows,
+  charts: (f.charts ?? []).map(fromSpec).filter((c): c is MyChart => c !== null),
+});
+
+// ---- saved datasets ----
+
+/** the signed-in user's saved datasets, newest first */
+export const getSaved = (): MyDataset[] => {
+  const user = typeof window === "undefined" ? null : currentUser();
+  return user ? readSaved(user).map(toMy) : [];
+};
+
+/** the same list as a live value: it follows saves and deletes (and other tabs) without reloading */
+export function useSavedSets(): MyDataset[] {
+  const { session } = useSession();
+  const list = useSaved(session?.email ?? null);
+  return useMemo(() => list.map(toMy), [list]);
 }
+
+export type SaveResult = { ok: true } | { ok: false; reason: "signed-out" | "storage-full" | "write-failed" };
+
+/** saves (or replaces) a chart in the dataset folder of the same name, then mirrors it to the backend */
+export function saveChart(set: { name: string; head: string[]; rows: string[][] }, chart: Omit<MyChart, "id">): SaveResult {
+  const user = currentUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  const list = readSaved(user);
+  const prev = list.find((f) => f.name === set.name);
+  const dataset = { name: set.name, headers: set.head, rows: set.rows };
+  const kindName = NAME_OF.get(chart.kind) ?? "";
+  // the same title and type in the same folder is the same chart: saving again replaces it
+  const same = prev?.charts.find((c) => c.type === kindName && (c.title ?? "") === chart.title);
+  const chartId = same?.id ?? newId();
+  const spec = toSpec(chartId, chart, set.head, set.rows, set.name);
+  const datasetChanged = !prev || JSON.stringify(prev.dataset) !== JSON.stringify(dataset);
+  const folder: SavedDataset = {
+    id: prev?.id ?? newId(),
+    name: set.name,
+    date: today(),
+    dataset,
+    charts: [...(prev?.charts ?? []).filter((c) => c.id !== chartId), spec],
+    sync: prev?.sync,
+  };
+  const next = upsertSaved(list, folder);
+  if (overStorageLimit(next)) return { ok: false, reason: "storage-full" };
+  if (!writeSaved(user, next)) return { ok: false, reason: "write-failed" };
+  if (!isMock) mirrorToServer(user, folder.id, dataset, spec, datasetChanged, true, false);
+  return { ok: true };
+}
+
+/** writes the whole list back (mypage deletes). The backend has no delete API yet, so this is local only. */
 export function setSaved(all: MyDataset[]) {
-  write(SAVED, all);
+  const user = currentUser();
+  if (!user) return;
+  const byId = new Map(readSaved(user).map((f) => [f.id, f]));
+  const next = all.flatMap((d) => {
+    const f = byId.get(d.id);
+    if (!f) return [];
+    const keep = new Set(d.charts.map((c) => c.id));
+    return [{ ...f, charts: f.charts.filter((c) => keep.has(c.id)) }];
+  });
+  writeSaved(user, next);
 }
 
 /**
- * 비회원이 편집 툴에서 '저장' → 로그인 · 회원가입으로 가면, 만들던 차트를 잠깐 맡겨 두었다가(sessionStorage)
- * 로그인하는 순간 마이페이지에 저장해요. 로그인하고 돌아와도 작업이 사라지지 않게.
+ * A guest presses 'save' in the editor → goes to log in or sign up. The chart is held for that trip
+ * (sessionStorage) and saved the moment they are signed in, so the work is not lost.
  */
-const PENDING = "mac-pending-save";
 type Pending = { set: { name: string; head: string[]; rows: string[][] }; chart: Omit<MyChart, "id"> };
 export function holdPending(p: Pending) {
   try {
-    sessionStorage.setItem(PENDING, JSON.stringify(p));
+    sessionStorage.setItem(PENDING_SAVE_KEY, JSON.stringify(p));
   } catch {
-    /* 맡겨 둘 수 없으면 로그인 뒤 다시 만들어야 해요 */
+    /* without storage the chart has to be made again after signing in */
   }
 }
-/** 맡겨 둔 차트가 있으면 저장하고 true */
+/** saves the held chart, if any; true when it was saved */
 export function flushPending() {
   try {
-    const v = sessionStorage.getItem(PENDING);
+    const v = sessionStorage.getItem(PENDING_SAVE_KEY);
     if (!v) return false;
-    sessionStorage.removeItem(PENDING);
+    sessionStorage.removeItem(PENDING_SAVE_KEY);
     const p = JSON.parse(v) as Pending;
-    saveChart(p.set, p.chart);
-    return true;
+    return saveChart(p.set, p.chart).ok;
   } catch {
     return false;
   }

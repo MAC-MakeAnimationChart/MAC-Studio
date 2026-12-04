@@ -31,7 +31,25 @@ import { holdPending, saveChart, useSession } from "@/lib/session";
 export type Rect = { x: number; y: number; w: number; h: number };
 const c = startPage.editor;
 const pc = startPage.editor.plus;
-type Bg = (typeof c.bg.options)[number]["key"];
+export type Bg = (typeof c.bg.options)[number]["key"];
+
+/**
+ * 저장한 차트를 다시 열 때 이어서 보여 줄 편집 상태(12/05 MAC-Studio: 팀 저장 기능에 연결).
+ * 저장할 때 그대로 담고(lib/session.ts → ChartSpec.editor), 열 때 그대로 되살려요. 없는 값은 처음 값으로 열어요.
+ */
+export type SavedEditorState = {
+  opts: ChartOpts;
+  bg: Bg;
+  labelCol: number;
+  valueCols: number[];
+  errorCol: number;
+  rowMode: "range" | "pick";
+  rowFrom: number;
+  rowTo: number;
+  picked: number[];
+  sort: number;
+  count: string;
+};
 const BG: Record<Bg, string> = { white: "var(--color-bg-primary)", grey: "var(--color-grey-50)", violet: "var(--color-violet-50)" };
 const BG_SWATCH: Record<Bg, string> = { white: "bg-bg-primary", grey: "bg-grey-50", violet: "bg-violet-50" };
 const ALIGNS: Align[] = ["left", "center", "right"];
@@ -176,6 +194,7 @@ export function EditorTool({
   initialTitle = "",
   backLabel,
   initialCols,
+  initialState,
 }: {
   table: Table;
   initialKind: DataKind;
@@ -189,6 +208,8 @@ export function EditorTool({
   backLabel?: string;
   /** 12/04 새 16종 저장 차트: 저장할 때 고른 열(항목 · 값 · 가로축 · 크기 · 날짜 · 도착 · 묶음) */
   initialCols?: { labelCol: number; valueCols: number[]; cols: PlusCols };
+  /** 12/05 저장한 차트: 저장할 때의 편집 상태(옵션 · 배경 · 열 · 행 범위 · 정렬 · 개수) */
+  initialState?: Partial<SavedEditorState>;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   // 메모 280: 들어올 때 판이 하나씩 올라와 쌓이며 툴이 돼요(위 막대 → 왼쪽 → 차트 → 요약 3칸 → 표 → 설정). 다 쌓인 뒤부터 탭 전환 움직임
@@ -214,8 +235,9 @@ export function EditorTool({
   const need = NEEDS[kind];
   // 12/04 새 16종으로 열면 그 차트에 맞는 열을 처음부터 골라 둬요(저장한 차트는 저장한 열 그대로)
   const [initPlus] = useState(() => (isPlus(initialKind) ? (initialCols ?? plusDefaults(initialKind, source, colKinds(source), (cols) => pickLabel(source, cols))) : null));
-  const [labelCol, setLabelCol] = useState(() => initPlus?.labelCol ?? pickLabel(source, textCols.length ? textCols : [0]));
+  const [labelCol, setLabelCol] = useState(() => initialState?.labelCol ?? initPlus?.labelCol ?? pickLabel(source, textCols.length ? textCols : [0]));
   const [valueCols, setValueCols] = useState<number[]>(() => {
+    if (initialState?.valueCols?.length) return initialState.valueCols;
     if (initPlus) return initPlus.valueCols;
     const first = initialValueCol ?? (NEEDS[initialKind].positive ? posCols : numCols)[0];
     const rest = numCols.filter((i) => i !== first);
@@ -232,26 +254,28 @@ export function EditorTool({
     const order = [...choices.filter((i) => i > v), ...choices.filter((i) => i < v)];
     return byName ?? order.find((i) => peak(i) > 0 && v >= 0 && peak(i) <= peak(v) * 0.5) ?? -1;
   };
-  const [errorCol, setErrorCol] = useState(() => (NEEDS[initialKind].error ? guessErr(labelCol, valueCols[0] ?? -1) : -1));
+  const [errorCol, setErrorCol] = useState(() => initialState?.errorCol ?? (NEEDS[initialKind].error ? guessErr(labelCol, valueCols[0] ?? -1) : -1));
   const [cols, setCols] = useState<PlusCols>(() => initPlus?.cols ?? NO_COLS);
   const setCol = (k: keyof PlusCols, v: number) => setCols((p) => ({ ...p, [k]: v }));
   // 바 차트 레이스: 보여 줄 시점(null = 마지막) · 재생 중
   const [frame, setFrame] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [rowMode, setRowMode] = useState<"range" | "pick">("range");
-  const [rowFrom, setRowFrom] = useState(1);
-  const [rowTo, setRowTo] = useState(source.rows.length);
-  const [picked, setPicked] = useState<Set<number>>(() => new Set(source.rows.map((_, i) => i)));
-  const [sort, setSort] = useState(0);
-  const [count, setCount] = useState("");
+  const [rowMode, setRowMode] = useState<"range" | "pick">(initialState?.rowMode ?? "range");
+  const [rowFrom, setRowFrom] = useState(initialState?.rowFrom ?? 1);
+  const [rowTo, setRowTo] = useState(initialState?.rowTo ?? source.rows.length);
+  const [picked, setPicked] = useState<Set<number>>(() => new Set(initialState?.picked ?? source.rows.map((_, i) => i)));
+  const [sort, setSort] = useState(initialState?.sort ?? 0);
+  const [count, setCount] = useState(initialState?.count ?? "");
   const [title, setTitle] = useState(initialTitle);
   const { session } = useSession();
-  const [opts, setOpts] = useState<ChartOpts>(
-    isPlus(initialKind)
+  const [opts, setOpts] = useState<ChartOpts>(() => {
+    const start: ChartOpts = isPlus(initialKind)
       ? { ...DEFAULT_OPTS, ...kindDefaults(initialKind), legend: !!NEEDS[initialKind].legend && !noLegend(initialKind), legendPos: initialKind === "sunburst" ? "right" : "top" }
-      : { ...DEFAULT_OPTS, legend: !!NEEDS[initialKind].legend && (isRound(initialKind) || !!NEEDS[initialKind].multi), legendPos: isRound(initialKind) ? "right" : "top" },
-  );
-  const [bg, setBg] = useState<Bg>("white");
+      : { ...DEFAULT_OPTS, legend: !!NEEDS[initialKind].legend && (isRound(initialKind) || !!NEEDS[initialKind].multi), legendPos: isRound(initialKind) ? "right" : "top" };
+    // 저장한 차트: 저장한 옵션을 덮어써요(나중에 생긴 옵션은 처음 값 그대로)
+    return initialState?.opts ? { ...start, ...initialState.opts } : start;
+  });
+  const [bg, setBg] = useState<Bg>(initialState?.bg ?? "white");
   const [open, setOpen] = useState<Record<string, boolean>>({ data: true, title: true });
   const [pop, setPop] = useState<"" | "save" | "export">("");
   const [exportTab, setExportTab] = useState<0 | 1>(0);
@@ -455,11 +479,23 @@ export function EditorTool({
   /** 저장할 내용(표 + 차트 설정 요약) — 회원은 바로 저장, 비회원은 로그인하러 가는 동안 맡겨 둬요 */
   const chartPayload = () => ({
     set: { name: data.name, head: data.cols.map((col) => col.name), rows: data.rows },
-    chart: { kind, title: chartTitle, value: vcs[0] ?? 1, values: vcs, label: labelCol, ...(isPlus(kind) ? { cols } : {}) },
+    chart: {
+      kind,
+      title: chartTitle,
+      value: vcs[0] ?? 1,
+      values: vcs,
+      label: labelCol,
+      ...(isPlus(kind) ? { cols } : {}),
+      // 12/05: 다시 열 때 그대로 이어지게 편집 상태도 함께 저장해요(고른 행 목록은 '직접 선택'일 때만 — 큰 표에서 서버 figure 1MB 한도를 넘지 않게)
+      state: { opts, bg, labelCol, valueCols: vcs, errorCol, rowMode, rowFrom, rowTo, ...(rowMode === "pick" ? { picked: [...picked] } : {}), sort, count } satisfies Partial<SavedEditorState>,
+    },
   });
+  // 12/05: 저장 공간이 넘치거나 브라우저에 못 쓰면 '저장했어요' 대신 이유를 보여 줘요
+  const [saveFail, setSaveFail] = useState<"" | "full" | "failed">("");
   const keepChart = () => {
     const p = chartPayload();
-    saveChart(p.set, p.chart);
+    const r = saveChart(p.set, p.chart);
+    setSaveFail(r.ok ? "" : r.reason === "storage-full" ? "full" : "failed");
   };
   const holdChart = () => holdPending(chartPayload());
   const stats = useMemo(() => {
@@ -554,6 +590,12 @@ export function EditorTool({
           <div role="dialog" aria-label={c.save} className={sheet}>
             {session ? (
               /* 로그인한 상태: 누르는 순간 마이페이지 데이터셋 폴더에 저장돼요(lib/session) */
+              saveFail ? (
+                <p role="alert" className="text-body-md font-semibold text-status-error">
+                  {saveFail === "full" ? c.saveFull.title : c.saveFailed}
+                  {saveFail === "full" && <span className="mt-1.5 block text-body-sm font-normal text-text-secondary">{c.saveFull.detail}</span>}
+                </p>
+              ) : (
               <>
                 <p role="status" className="flex items-center gap-2 text-body-md font-semibold text-text-primary">
                   <Icon name="checkCircle" size={20} className="shrink-0 text-icon-brand" />
@@ -563,6 +605,7 @@ export function EditorTool({
                   {c.savedLink}
                 </Link>
               </>
+              )
             ) : (
               <>
                 <p className="text-body-md font-semibold text-text-primary">{c.saveTitle}</p>

@@ -2,23 +2,33 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { PasswordField, TextField } from "@/components/ui/Field";
 import { SocialButton } from "@/components/ui/SocialButton";
 import { authPage as c } from "@/content/pages";
+import { isMock } from "@/lib/api-client";
+import { emailLogin, emailSignup, restoreSession, userKey } from "@/lib/auth-api";
+import { CODE_LENGTH, sendVerificationCode, takeVerificationToken, verifyCode } from "@/lib/email-verification";
 import { flushPending, signIn } from "@/lib/session";
+import { startSocialLogin } from "@/lib/social-auth";
 
 /**
  * AuthForm — 로그인 · 회원가입 한 부품(mode로 바꿔요).
  * 순서(메모 145~151·164·165): 제목(title-lg) → 이메일·비밀번호 → 주 버튼 → 소셜 아이콘 버튼 3칸(카카오·구글·네이버, 각 서비스 가이드 색) →
  * 로그인: '회원가입 | 비밀번호 찾기'(가운데) / 회원가입: '이미 계정이 있나요? 로그인'.
- * 로그인 서버가 없어서, 칸 검사를 통과하면 이 브라우저에 예시 로그인 상태를 남기고 마이페이지(또는 ?next=)로 가요(lib/session).
- * 소셜 로그인 · 비밀번호 찾기는 아직 지원하지 않아 안내만 보여 줘요(role=status).
+ * 12/05 MAC-Studio 이식: 칸 검사는 그대로, 통과하면 팀 서비스 기능으로 로그인 · 가입해요(lib/auth-api — mock이면 서버 없이).
+ *  - 회원가입은 팀 서버 규칙대로 2단계: 정보 입력 → 이메일 인증코드 확인 → 가입(같은 카드 안에서 바뀌어요).
+ *  - 소셜 = 팀 lib/social-auth 팝업, 비밀번호 찾기 = /reset-password. 서버 오류는 아래 안내 칸(role=status)에 보여 줘요.
+ *  - 끝나면 편집 툴에서 맡겨 둔 차트를 저장하고 마이페이지(또는 ?next=)로 가요.
  * 12/01(팀 서비스): 회원가입은 '[필수] 이용약관 및 개인정보처리방침 동의' 체크가 있어야 가입할 수 있어요.
  */
 type Mode = "login" | "signup";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const clock = (ms: number) => {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+};
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const t = c[mode];
@@ -28,7 +38,97 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [agree, setAgree] = useState(false);
   const [err, setErr] = useState<{ email?: string; pw?: string; pw2?: string; agree?: string }>({});
   const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  // 가입 2단계(이메일 인증)
+  const [step, setStep] = useState<"form" | "code">("form");
+  const [code, setCode] = useState("");
+  const [codeErr, setCodeErr] = useState("");
+  const [sent, setSent] = useState({ devCode: "", expiresAt: 0, sentAt: 0, resendAfterMs: 0 });
+  const [now, setNow] = useState(0);
   const router = useRouter();
+  const normalized = email.trim().toLowerCase();
+
+  useEffect(() => {
+    if (step !== "code") return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = setInterval(tick, 500);
+    return () => clearInterval(timer);
+  }, [step, sent.sentAt]);
+
+  const finish = () => {
+    flushPending(); // 편집 툴에서 저장하려다 로그인하러 왔다면 그 차트를 바로 저장
+    const to = new URLSearchParams(window.location.search).get("next");
+    router.push(to && to.startsWith("/") ? to : "/mypage");
+  };
+  const fail = (e: unknown, fallback: string) => setNotice(e instanceof Error && e.message ? e.message : fallback);
+
+  const sendCode = async () => {
+    setBusy(true);
+    setNotice("");
+    const res = await sendVerificationCode(normalized);
+    setBusy(false);
+    if (!res.ok) return setNotice(res.error);
+    setSent({ devCode: res.devCode ?? "", expiresAt: res.expiresAt, sentAt: res.sentAt, resendAfterMs: res.resendAfterMs });
+    setNow(res.sentAt); // the timer effect keeps it current from here
+    setCode("");
+    setCodeErr("");
+    setStep("code");
+  };
+
+  const doLogin = async () => {
+    setBusy(true);
+    setNotice("");
+    try {
+      signIn(userKey(await emailLogin(normalized, pw)));
+      finish();
+    } catch (e) {
+      fail(e, c.failed.login);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // 코드는 다 채워도 바로 확인하지 않아요 — 오타 한 번에 제한된 기회를 쓰지 않게, 버튼(또는 Enter)으로만
+  const checkCode = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (code.length !== CODE_LENGTH) return setCodeErr(c.code.length(CODE_LENGTH));
+    setBusy(true);
+    const res = await verifyCode(normalized, code);
+    if (!res.ok) {
+      setBusy(false);
+      setCodeErr(res.error);
+      if (res.reason !== "wrong") setCode("");
+      return;
+    }
+    try {
+      signIn(userKey(await emailSignup(normalized, pw, takeVerificationToken(normalized))));
+      finish();
+    } catch (err) {
+      setCodeErr(err instanceof Error && err.message ? err.message : c.failed.signup);
+      setCode("");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const social = async (provider: (typeof c.social)[number]["key"]) => {
+    setNotice("");
+    // 팝업이 막혀 페이지째 다녀와야 할 때 돌아올 곳
+    const to = new URLSearchParams(window.location.search).get("next");
+    const outcome = await startSocialLogin(provider, to && to.startsWith("/") ? to : "/mypage");
+    if (!outcome) return; // 팝업을 닫았어요
+    if (!outcome.ok) {
+      if (outcome.code !== "ACCESS_DENIED") setNotice(outcome.message);
+      return;
+    }
+    if ("reauth" in outcome) return; // 회원 탈퇴 화면에서만 써요
+    // 팝업은 다른 창이라 받은 토큰이 이 창에 없어요 — 같이 쓰는 refresh 쿠키로 이 창의 토큰을 받아요
+    await restoreSession();
+    signIn(userKey(outcome.user));
+    finish();
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -41,11 +141,72 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (mode === "signup" && !agree) next.agree = c.agree.error;
     setErr(next);
     if (Object.keys(next).length > 0) return;
-    signIn(email);
-    flushPending(); // 편집 툴에서 저장하려다 로그인하러 왔다면 그 차트를 바로 저장
-    const to = new URLSearchParams(window.location.search).get("next");
-    router.push(to && to.startsWith("/") ? to : "/mypage");
+    if (mode === "login") void doLogin();
+    else void sendCode();
   };
+
+  if (mode === "signup" && step === "code") {
+    const remaining = Math.max(0, sent.expiresAt - now);
+    const resendIn = Math.max(0, sent.sentAt + sent.resendAfterMs - now);
+    return (
+      <div className="w-full max-w-card-md">
+        <h1 className="text-title-lg text-text-primary">{c.code.title}</h1>
+        <p className="mt-3 text-body-md text-text-secondary">{c.code.lead(normalized, CODE_LENGTH)}</p>
+        {isMock && sent.devCode && (
+          <p role="note" className="mt-4 rounded-md bg-bg-secondary px-4 py-3 text-body-sm text-text-secondary">
+            {c.code.demo}
+            <span className="mt-1 block text-title-sm font-bold tracking-[0.3em] text-text-primary">{sent.devCode}</span>
+          </p>
+        )}
+        <form noValidate onSubmit={checkCode} className="mt-10 flex flex-col gap-5">
+          <TextField
+            id="signup-code"
+            label={c.code.label}
+            autoFocus
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={CODE_LENGTH}
+            placeholder={"0".repeat(CODE_LENGTH)}
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH));
+              setCodeErr("");
+            }}
+            error={codeErr}
+          />
+          <div className="flex items-center justify-between text-body-sm">
+            <span aria-live="off" className="text-text-secondary">
+              {remaining > 0 ? (
+                <>
+                  {c.code.left} <b className="font-semibold text-text-primary tabular-nums">{clock(remaining)}</b>
+                </>
+              ) : (
+                <span className="text-status-error">{c.code.expired}</span>
+              )}
+            </span>
+            <button type="button" onClick={sendCode} disabled={busy || resendIn > 0} className="font-semibold text-text-secondary hover:text-text-primary disabled:text-text-disabled">
+              {resendIn > 0 ? c.code.resendIn(Math.ceil(resendIn / 1000)) : c.code.resend}
+            </button>
+          </div>
+          <Button type="submit" size="lg" className="mt-1 w-full" disabled={busy || code.length !== CODE_LENGTH}>
+            {busy ? c.code.checking : c.code.submit}
+          </Button>
+        </form>
+        <p className="mt-8 text-center text-body-sm">
+          <button
+            type="button"
+            onClick={() => {
+              setStep("form");
+              setCodeErr("");
+            }}
+            className="font-semibold text-text-secondary hover:text-text-primary"
+          >
+            {c.code.changeEmail}
+          </button>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-card-md">
@@ -117,7 +278,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             )}
           </div>
         )}
-        <Button type="submit" size="lg" className="mt-1 w-full">
+        <Button type="submit" size="lg" className="mt-1 w-full" disabled={busy}>
           {t.submit}
         </Button>
       </form>
@@ -125,7 +286,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {/* 메모 150: 소셜 로그인은 로그인 버튼 아래 같은 너비의 아이콘 버튼 3칸 */}
       <div className="mt-4 grid grid-cols-3 gap-2">
         {c.social.map((s) => (
-          <SocialButton key={s.key} kind={s.key} label={s.label} iconOnly onClick={() => setNotice(c.pendingSocial)} />
+          <SocialButton key={s.key} kind={s.key} label={s.label} iconOnly onClick={() => void social(s.key)} />
         ))}
       </div>
 
@@ -140,9 +301,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
             {t.switchLink.label}
           </Link>
           <span aria-hidden className="h-3 w-px bg-border-strong" />
-          <button type="button" onClick={() => setNotice(c.pendingFind)} className="font-semibold text-text-secondary hover:text-text-primary">
+          <Link href={c.findHref} className="font-semibold text-text-secondary hover:text-text-primary">
             {c.findPassword}
-          </button>
+          </Link>
         </p>
       ) : (
         <p className="mt-8 text-center text-body-sm text-text-secondary">

@@ -10,7 +10,7 @@ import { NO_COLS, plusData } from "@/lib/chartColumns";
 import { EditorTool } from "./EditorTool";
 import { inferCols, type Table } from "@/lib/readTable";
 import { typeName } from "@/lib/chartCatalog";
-import { getSaved, setSaved as storeSaved, signOut, useSession } from "@/lib/session";
+import { setSaved as storeSaved, signOut, useSavedSets, useSession } from "@/lib/session";
 import { storageText } from "@/content/common";
 import { myPage as c, startPage, type MyChart, type MyDataset } from "@/content/pages";
 
@@ -34,7 +34,6 @@ const toTable = (d: MyDataset): Table => ({
   rows: d.rows,
   total: d.rows.length,
 });
-const isSaved = (d: MyDataset) => d.id.startsWith("saved-");
 /** 저장 공간 = 표를 CSV로 적었을 때의 바이트(예시 데이터라 실제 계산값) */
 function bytes(d: MyDataset) {
   return new TextEncoder().encode([d.head, ...d.rows].map((r) => r.join(",")).join("\n")).length;
@@ -99,16 +98,9 @@ function ConfirmDialog({ title, lead, onOk, onCancel }: { title: string; lead: s
 
 export function MyPage() {
   const { session, ready } = useSession();
-  const [sets, setSets] = useState<MyDataset[]>(c.datasets);
-  const [sel, setSel] = useState(c.datasets[0]?.id ?? "");
-  // 로그인하면 이 브라우저에 저장한 차트를 예시 데이터셋 앞에 붙여요(새로 저장한 폴더가 먼저 열려요)
-  useEffect(() => {
-    if (!session) return;
-    const saved = getSaved();
-    if (saved.length === 0) return;
-    setSets([...saved, ...c.datasets]);
-    setSel(saved[0].id);
-  }, [session?.email]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 12/05 MAC-Studio 이식: 예시 데이터셋 없이 실제로 저장한 것만 보여 줘요(팀 원칙 '화면에 거짓 없애기') — 가장 최근 폴더가 먼저 열려요
+  const sets = useSavedSets();
+  const [sel, setSel] = useState("");
   const [q, setQ] = useState("");
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [editing, setEditing] = useState<{ set: MyDataset; chart: MyChart } | null>(null);
@@ -126,10 +118,10 @@ export function MyPage() {
       confirm.type === "set"
         ? sets.filter((d) => d.id !== confirm.setId)
         : sets.map((d) => (d.id === confirm.setId ? { ...d, charts: d.charts.filter((ch) => ch.id !== confirm.chartId) } : d));
-    setSets(next);
+    // 저장 목록을 다시 쓰면 위 sets가 따라 바뀌어요
     if (confirm.type === "set") setSel(next[0]?.id ?? "");
     // 저장한 차트는 브라우저에서도 지워요
-    storeSaved(next.filter(isSaved));
+    storeSaved(next);
     setConfirm(null);
   };
 
@@ -167,6 +159,7 @@ export function MyPage() {
         initialValueCol={editing.chart.value}
         initialCols={isPlus(editing.chart.kind) ? { labelCol: editing.chart.label ?? 0, valueCols: editing.chart.values?.length ? editing.chart.values : [editing.chart.value], cols: editing.chart.cols ?? NO_COLS } : undefined}
         initialTitle={editing.chart.title}
+        initialState={{ ...editing.chart.state, labelCol: editing.chart.label ?? 0, valueCols: editing.chart.values?.length ? editing.chart.values : [editing.chart.value] }}
         backLabel={c.back}
         onRepick={() => setEditing(null)}
         onNewFile={() => {

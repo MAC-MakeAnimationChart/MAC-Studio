@@ -4,6 +4,7 @@
  * 12/02 라이팅 기준(DESIGN.md 27절): 버튼은 짧은 행동 · 설명과 상태는 해요체 · 오류는 '문제 안내 + 해결 방법' ·
  * 두 문장 이상은 의미 단위로 줄 바꿈(\n, 화면에서는 whitespace-pre-line).
  */
+import type { SavedEditorState } from "@/components/page/EditorTool";
 import type { ChartType } from "@/lib/chartCatalog";
 import { actions, brand, fileTypes, hasBatchim, limits, policy, sharedFaq } from "./common";
 
@@ -307,9 +308,9 @@ export const authPage = {
   ],
   findPassword: "비밀번호 찾기",
   agree: { required: "[필수]", terms: "이용약관", and: " 및 ", privacy: "개인정보처리방침", tail: " 동의", error: "필수 약관에 동의해 주세요." },
-  pendingSocial: "아직 지원하지 않는 로그인 방식이에요.",
-  pendingFind: "비밀번호 찾기 기능은 준비 중이에요.",
-  /** 인증코드 입력칸(이메일 인증 · 비밀번호 재설정) */
+  /** 12/05 MAC-Studio 이식: 비밀번호 찾기 = 팀 서비스 /reset-password · 가입 2단계 이메일 인증(팀 서비스 문구 그대로) */
+  findHref: "/reset-password",
+  failed: { login: "로그인하지 못했어요.", signup: "가입하지 못했어요." },
   code: {
     title: "이메일 인증",
     lead: (email: string, n: number) => `${email}로 인증코드 ${n}자리를 보냈어요. 받은 코드를 입력하면 가입이 끝나요.`,
@@ -432,6 +433,9 @@ export const startPage = {
     saveNotice: "회원가입하면 만든 차트를 저장하고,\n언제든 다시 편집할 수 있어요.",
     saved: "차트를 저장했어요.",
     savedLink: "마이페이지에서 보기",
+    /** 12/05 MAC-Studio 이식: 저장이 안 됐을 때(팀 서비스 문구 그대로) */
+    saveFull: { title: `저장 공간(${limits.storageMb} MB)을 넘어요`, detail: "마이페이지에서 안 쓰는 폴더를 지워 주세요." },
+    saveFailed: "브라우저에 저장하지 못했어요",
     login: "로그인",
     signup: "회원가입",
     download: "다운로드",
@@ -576,7 +580,7 @@ export const startPage = {
  */
 /** label: 항목 열(없으면 첫 열) · value: 첫 값 열 · values: 여러 값 열(그룹·누적 차트) */
 /** cols: 12/04 새 16종 차트가 고른 가로축 · 크기 · 도착 · 날짜 · 묶음 열(-1 = 고르지 않음) */
-export type MyChart = { id: string; kind: ChartType; title: string; value: number; values?: number[]; label?: number; cols?: { x: number; size: number; target: number; start: number; end: number; group: number } };
+export type MyChart = { id: string; kind: ChartType; title: string; value: number; values?: number[]; label?: number; cols?: { x: number; size: number; target: number; start: number; end: number; group: number }; state?: Partial<SavedEditorState> };
 export type MyDataset = { id: string; name: string; saved: string; head: string[]; rows: string[][]; charts: MyChart[] };
 
 export const myPage = {

@@ -14,3 +14,6 @@ export const SAVED_PREFIX = "mac-studio:saved:v3:";
 export const SAVED_ANY_VERSION = /^mac-studio:saved:v(\d+):/;
 // half-finished social logins (lib/social-auth.ts)
 export const SOCIAL_PENDING_PREFIX = "mac-studio:social:";
+// sessionStorage: a chart a guest tried to save, held while they log in or sign up (lib/session.ts).
+// Tab-scoped, so it needs no cleanup rule.
+export const PENDING_SAVE_KEY = "mac-studio:pending-save";
