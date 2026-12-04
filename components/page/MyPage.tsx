@@ -87,7 +87,7 @@ function ConfirmDialog({ title, lead, onOk, onCancel }: { title: string; lead: s
           <button type="button" onClick={onCancel} className="h-12 rounded-md bg-(--color-canvas) text-body-md font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
             {c.confirm.cancel}
           </button>
-          <button ref={ok} type="button" onClick={onOk} className="h-12 rounded-md bg-status-error text-body-md font-semibold text-text-on-brand transition-[filter] hover:brightness-95">
+          <button ref={ok} type="button" onClick={onOk} className="h-12 rounded-md bg-bg-danger text-body-md font-semibold text-text-on-brand transition-[filter] hover:brightness-95">
             {c.confirm.ok}
           </button>
         </div>
