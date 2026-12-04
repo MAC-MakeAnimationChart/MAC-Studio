@@ -1,9 +1,13 @@
-import type { Metadata } from "next";
+import { AuthLayout } from "@/components/page/AuthLayout";
 import { WithdrawForm } from "@/components/withdraw-form";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata("/withdraw");
+export const metadata = pageMetadata("/withdraw");
 
 export default function WithdrawPage() {
-  return <WithdrawForm />;
+  return (
+    <AuthLayout>
+      <WithdrawForm />
+    </AuthLayout>
+  );
 }

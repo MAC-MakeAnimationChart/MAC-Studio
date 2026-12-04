@@ -1,24 +1,25 @@
-import type { Metadata } from "next";
+import { SiteHeader } from "@/components/sections/SiteHeader";
+import { Hero } from "@/components/sections/Hero";
+import { StoryScroll } from "@/components/sections/StoryScroll";
+import { ChartShowcase } from "@/components/sections/ChartShowcase";
+import { AllFeatures } from "@/components/sections/AllFeatures";
+import { Onboarding } from "@/components/sections/Onboarding";
+import { Privacy } from "@/components/sections/Privacy";
+import { Faq } from "@/components/sections/Faq";
+import { FinalCta } from "@/components/sections/FinalCta";
+import { SiteFooter } from "@/components/sections/SiteFooter";
+import { FluteGlow, SkyBackground } from "@/components/fx/SkyBackground";
 import { JsonLd } from "@/components/json-ld";
-import { HomeCharts } from "@/components/home-charts";
-import { Features } from "@/components/home/features";
-import { Hero } from "@/components/home/hero";
-import { NightBand } from "@/components/home/night-band";
-import { Steps } from "@/components/home/steps";
-import { Story } from "@/components/home/story";
-import { renderPreviews } from "@/components/preview-nodes";
-import { Reveal } from "@/components/reveal";
-import { STUDIO_CATALOG } from "@/lib/chart-catalog";
 import {
+  INSTAGRAM_URL,
   ORG_NAME,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_URL,
-  INSTAGRAM_URL,
   pageMetadata,
 } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata("/");
+export const metadata = pageMetadata("/");
 
 // Structured data for the home page: who runs the site, the site itself, and the tool.
 const structuredData = {
@@ -44,7 +45,7 @@ const structuredData = {
       "@type": "WebApplication",
       "@id": `${SITE_URL}/#app`,
       name: SITE_NAME,
-      url: `${SITE_URL}/studio`,
+      url: `${SITE_URL}/start`,
       description: SITE_DESCRIPTION,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
@@ -56,42 +57,32 @@ const structuredData = {
   ],
 };
 
-const available = STUDIO_CATALOG.filter((c) => c.available).length;
-
 export default function Home() {
-  // example pictures for the chart list: drawn once at build time (see components/preview-nodes.tsx)
-  const previews = renderPreviews();
   return (
-    <main className="home-page text-[color:var(--c-text-0c1b4c)]">
+    <>
       <JsonLd data={structuredData} />
-      <Hero />
-      <Story />
-
-      <section
-        id="charts"
-        className="mx-auto flex max-w-[1200px] scroll-mt-16 flex-col gap-10 px-5 py-24 sm:px-8 sm:py-32"
-      >
-        <Reveal className="flex flex-col gap-4">
-          <span className="text-[14px] font-semibold text-[color:var(--violet-500)]">
-            Charts
-          </span>
-          <h2 className="text-[32px] leading-[1.3] font-bold tracking-[-0.02em] sm:text-[40px]">
-            데이터에 어울리는
-            <br />
-            차트를 찾아보세요
-          </h2>
-          <p className="text-[16px] leading-7 text-[color:var(--c-text-4a5272)]">
-            MAC Studio(무료)는{" "}
-            <b className="text-[color:var(--violet-500)]">{available}가지</b>{" "}
-            차트를 바로 만들 수 있어요.
-          </p>
-        </Reveal>
-        <HomeCharts previews={previews} />
-      </section>
-
-      <Features />
-      <Steps />
-      <NightBand chartCount={available} />
-    </main>
+      <SiteHeader />
+      <main>
+        <Hero />
+        <StoryScroll />
+        <ChartShowcase />
+        <AllFeatures />
+        <Onboarding />
+      </main>
+      {/* 개인정보부터 푸터 맨 아래까지 한 장의 하늘(개인정보는 그 위를 흰 종이가 덮고 있다가 구멍이 커지며 하늘이 드러나요) */}
+      <div className="relative isolate overflow-clip text-text-on-inverse">
+        <SkyBackground />
+        <Privacy />
+        {/* FAQ~푸터: 개인정보 뒤로 끌어올려 구멍이 열리면 바로 보여요 */}
+        <div className="relative md:-mt-(--privacy-pull)">
+          <Faq />
+          <div className="relative">
+            <FluteGlow />
+            <FinalCta />
+            <SiteFooter />
+          </div>
+        </div>
+      </div>
+    </>
   );
 }

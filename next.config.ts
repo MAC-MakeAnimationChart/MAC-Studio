@@ -6,6 +6,16 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
+  // Old addresses keep working after the redesign (12/05): the price page became the usage guide,
+  // the data guide moved under /guide/data, and the upload-to-editor flow lives on /start.
+  async redirects() {
+    return [
+      { source: "/pricing", destination: "/usage", permanent: true },
+      { source: "/guide", destination: "/guide/data", permanent: true },
+      { source: "/studio/editor", destination: "/start", permanent: false },
+      { source: "/studio/loading", destination: "/start", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

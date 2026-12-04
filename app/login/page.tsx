@@ -1,9 +1,13 @@
-import type { Metadata } from "next";
-import { AuthForm } from "@/components/auth-form";
 import { pageMetadata } from "@/lib/seo";
+import { AuthForm } from "@/components/page/AuthForm";
+import { AuthLayout } from "@/components/page/AuthLayout";
 
-export const metadata: Metadata = pageMetadata("/login");
+export const metadata = pageMetadata("/login");
 
 export default function LoginPage() {
-  return <AuthForm mode="login" />;
+  return (
+    <AuthLayout>
+      <AuthForm mode="login" />
+    </AuthLayout>
+  );
 }

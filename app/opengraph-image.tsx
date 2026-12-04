@@ -83,7 +83,6 @@ export default function OpenGraphImage() {
           CSV·엑셀 → 막대·선·원형 차트 → JPG·PNG·TIFF
         </div>
       </div>
-      {/* eslint-disable-next-line @next/next/no-img-element -- next/og renders plain <img> */}
       <img src={logoSrc} width={260} height={245} alt="" />
     </div>,
     {

@@ -53,7 +53,7 @@ export const SITE_PAGES: SitePage[] = [
     title: "MAC Studio – 무료 차트 만들기, CSV·엑셀을 차트로",
     description: SITE_DESCRIPTION,
     index: true,
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-05",
     changeFrequency: "weekly",
     priority: 1,
   },
@@ -63,7 +63,7 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "CSV·엑셀 파일을 올리고 차트를 하나 고르면, 편집 화면에서 제목·색상·범례·글꼴·여백까지 다듬어 JPG·PNG·TIFF로 내려받을 수 있어요. 회원가입 없이 바로 시작하는 무료 차트 만들기 스튜디오이고, 파일은 내 브라우저 안에서만 처리돼요.",
     index: true,
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-05",
     changeFrequency: "weekly",
     priority: 0.9,
   },
@@ -73,17 +73,17 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "막대·선·원형부터 폭포·파레토까지 MAC Studio에서 만들 수 있는 차트 28종을 분류별로 살펴보세요. 마우스를 올리면 예시 그림을 볼 수 있고, 데이터 모양에 맞는 차트를 골라 회원가입 없이 바로 만들 수 있어요.",
     index: true,
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-05",
     changeFrequency: "monthly",
     priority: 0.8,
   },
   {
-    path: "/guide",
+    path: "/guide/data",
     title: "차트용 데이터 표 만드는 법",
     description:
       "차트가 잘 그려지는 표 모양과 자주 생기는 문제의 해결법, 차트별로 필요한 데이터, 내려받아 쓸 수 있는 샘플 CSV, AI에 표 정리를 맡기는 프롬프트까지 한곳에 모았어요. 엑셀 차트를 만들기 전에 확인해 보세요.",
     index: true,
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-05",
     changeFrequency: "monthly",
     priority: 0.7,
   },
@@ -93,7 +93,7 @@ export const SITE_PAGES: SitePage[] = [
     description:
       "비회원도 회원도 MAC Studio에서 무료로 차트를 만들고 다운로드할 수 있어요. 가입하면 더 큰 파일을 올리고, 600 DPI로 내려받고, 차트를 저장할 수 있어요. 달라지는 점을 한눈에 비교해 보세요. 업로드 용량과 해상도, 저장 공간 차이를 표로 정리했어요.",
     index: true,
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-05",
     changeFrequency: "monthly",
     priority: 0.6,
   },
@@ -150,6 +150,22 @@ export const SITE_PAGES: SitePage[] = [
     description: "저장한 데이터셋과 차트를 모아 보고 다시 편집해요.",
     index: false,
   },
+  // 12/05 redesign: upload → check → pick → edit all happen on /start (the old /studio/editor and
+  // /studio/loading redirect here, see next.config.ts). /studio is now the product introduction.
+  {
+    path: "/start",
+    title: "시작하기",
+    description: "첫 번째 행에 열 이름이 있는 CSV·엑셀 파일을 준비해 주세요.",
+    index: false,
+  },
+  // The earlier screens' routes stay until the team reviews them (docs/EH_TODO.md 0). next.config.ts
+  // redirects these addresses, so the pages never open; they are listed only so their metadata builds.
+  {
+    path: "/guide",
+    title: "차트용 데이터 표 만드는 법",
+    description: "차트가 잘 그려지는 표 모양과 자주 생기는 문제의 해결법을 모았어요.",
+    index: false,
+  },
   {
     path: "/studio/editor",
     title: "차트 편집",
@@ -185,7 +201,7 @@ export function getSitePage(path: string): SitePage {
   return page;
 }
 
-// What a page's `metadata` export should be: `export const metadata = pageMetadata("/guide")`.
+// What a page's `metadata` export should be: `export const metadata = pageMetadata("/guide/data")`.
 // Open Graph is repeated here because a page's openGraph replaces the layout's instead of merging
 // with it. The picture comes from app/opengraph-image.tsx.
 export function pageMetadata(path: string): Metadata {

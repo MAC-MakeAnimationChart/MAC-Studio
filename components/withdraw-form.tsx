@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/Field";
+import { authPage } from "@/content/pages";
 import { isMock } from "@/lib/api-client";
 import { logout, useUser } from "@/lib/auth";
 import { getMe, withdraw, type AuthUser, type Provider } from "@/lib/auth-api";
 import { PROVIDERS, startSocialLogin } from "@/lib/social-auth";
-
-const input =
-  "w-full rounded-lg border border-[color:var(--c-border-e4e7ee)] px-4 py-3 text-[13px] outline-none focus:border-[color:var(--c-border-4f7cf5)]";
 
 // Withdrawal. The backend keeps the account (and its email) for 3 months and blocks signing up again
 // with that email in the meantime; the user must tick that they know. Email accounts confirm with
@@ -66,7 +66,7 @@ export function WithdrawForm() {
       await withdraw(hasPassword ? password : undefined);
       setPassword("");
       logout();
-      toast.success("탈퇴했어요. 그동안 이용해 주셔서 감사합니다.");
+      toast.success("탈퇴했어요. 그동안 이용해 주셔서 감사해요.");
       router.replace("/");
     } catch (e) {
       setBusy(false);
@@ -76,66 +76,65 @@ export function WithdrawForm() {
 
   if (!user)
     return (
-      <div className="mx-auto max-w-[420px] px-6 py-16 text-center text-[13px]">
-        <p>로그인한 뒤에 탈퇴할 수 있어요.</p>
-        <Link
-          href="/login"
-          className="mt-4 inline-block font-bold text-[color:var(--c-text-2f66f5)]"
-        >
+      <div className="w-full max-w-card-md">
+        <h1 className="text-title-lg text-text-primary">회원 탈퇴</h1>
+        <p className="mt-3 text-body-md text-text-secondary">
+          로그인한 뒤에 탈퇴할 수 있어요.
+        </p>
+        <Button href="/login" size="lg" className="mt-10 w-full">
           로그인하러 가기
-        </Link>
+        </Button>
       </div>
     );
 
   return (
-    <div className="mx-auto w-full max-w-[420px] px-6 py-16">
-      <div className="rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)] p-7 shadow-[0_8px_30px_rgba(37,52,89,0.03)] sm:p-8">
-        <h1 className="text-[22px] font-bold tracking-[-0.02em]">회원 탈퇴</h1>
-        <p className="mt-1.5 text-[12px] text-[color:var(--c-text-99a1b1)]">
-          {user}
-        </p>
-        <div className="mt-5 rounded-lg bg-[color:var(--c-bg-fafafc)] px-4 py-3 text-[12px] leading-[1.8] text-[color:var(--c-text-4a5272)]">
-          탈퇴하면 이 계정으로 로그인할 수 없어요. 탈퇴 후 계정 정보는 3개월간
-          보관되며, 해당 기간 동안 같은 이메일로 다시 가입할 수 없어요.
-        </div>
+    <div className="w-full max-w-card-md">
+      <h1 className="text-title-lg text-text-primary">회원 탈퇴</h1>
+      <p className="mt-3 text-body-md text-text-secondary">{user}</p>
+      <p className="mt-4 rounded-md bg-bg-secondary px-4 py-3 text-body-sm text-text-secondary">
+        탈퇴하면 이 계정으로 로그인할 수 없어요. 탈퇴 후 계정 정보는 3개월간
+        보관되며, 해당 기간 동안 같은 이메일로 다시 가입할 수 없어요.
+      </p>
 
-        {!loaded ? (
-          <p className="mt-5 text-[12px] text-[color:var(--c-text-99a1b1)]">
-            계정 정보를 확인하는 중…
-          </p>
-        ) : (
-          <div className="mt-5 flex flex-col gap-3">
+      {!loaded ? (
+        <p role="status" className="mt-10 text-body-sm text-text-secondary">
+          계정 정보를 확인하는 중…
+        </p>
+      ) : (
+        <>
+          <div className="mt-10 flex flex-col gap-5">
             {hasPassword ? (
-              <input
-                type="password"
+              <PasswordField
+                id="withdraw-pw"
+                label="현재 비밀번호"
+                showLabel={authPage.password.show}
+                hideLabel={authPage.password.hide}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   setError("");
                 }}
-                placeholder="현재 비밀번호"
-                aria-label="현재 비밀번호"
-                autoComplete="current-password"
-                className={input}
               />
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="lg"
+                className="w-full"
                 onClick={reauth}
                 disabled={busy || reauthed || !provider}
-                className="rounded-lg border border-[color:var(--c-border-b9bfd3)] py-3 text-[13px] font-bold hover:bg-[color:var(--c-bg-fafafc)] disabled:opacity-60"
               >
                 {reauthed
                   ? `${providerName} 확인 완료`
                   : `${providerName} 계정으로 본인 확인`}
-              </button>
+              </Button>
             )}
-            <label className="flex items-start gap-2 text-[12px] leading-5 text-[color:var(--c-text-4a5272)]">
+            <label className="flex cursor-pointer items-start gap-3 text-body-md text-text-primary">
               <input
                 type="checkbox"
                 checked={ack}
                 onChange={(e) => setAck(e.target.checked)}
-                className="mt-0.5 size-4 shrink-0 accent-[#9441D8]"
+                className="mt-0.5 size-5 shrink-0 cursor-pointer accent-(--color-bg-brand)"
               />
               <span>
                 탈퇴 후 3개월 동안 같은 이메일로 다시 가입할 수 없다는 점을
@@ -143,30 +142,30 @@ export function WithdrawForm() {
               </span>
             </label>
             {error && (
-              <p
-                role="alert"
-                className="text-[12px] font-semibold text-[color:var(--c-text-e0553a)]"
-              >
+              <p role="alert" className="text-body-sm text-status-error">
                 {error}
               </p>
             )}
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="lg"
+              className="mt-1 w-full"
               onClick={() => setAsking(true)}
               disabled={busy || !ready}
-              className="mt-1 rounded-lg bg-[color:var(--c-bg-e0553a)] py-3 text-[13px] font-bold text-white hover:opacity-90 disabled:opacity-50"
             >
               {busy ? "처리 중…" : "탈퇴하기"}
-            </button>
+            </Button>
+          </div>
+          <p className="mt-8 text-center text-body-sm">
             <Link
               href="/mypage"
-              className="text-center text-[12px] font-medium text-[color:var(--c-text-7b8497)] hover:text-[color:var(--c-text-0c1b4c)]"
+              className="font-semibold text-text-secondary hover:text-text-primary"
             >
               그만두고 마이페이지로
             </Link>
-          </div>
-        )}
-      </div>
+          </p>
+        </>
+      )}
 
       {asking && (
         <ConfirmDialog
