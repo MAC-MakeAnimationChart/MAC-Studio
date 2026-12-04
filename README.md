@@ -89,7 +89,7 @@ MAC Studio는 아래와 같은 흐름으로 문제를 해결합니다:
 
 | 번호 | 기능 | 설명 |
 | ---- | ---- | ---- |
-| 1 | 한글 중심 No-Code | 한글 UI, 에스코어 드림 글꼴, 라이트/다크 모드(브라우저 설정 따름) |
+| 1 | 한글 중심 No-Code | 한글 UI, Pretendard 글꼴, 라이트/다크 모드(브라우저 설정 따름) |
 | 2 | 파일 업로드·점검 | CSV(CP949 포함)·XLSX 업로드, 문제 점검과 자동 고치기, `/guide`에 형식 안내·샘플·AI 프롬프트 |
 | 3 | 단계형 차트 생성 | 업로드 → 확인 → 차트 선택 → 편집 화면 |
 | 4 | 차트 편집 | 제목·부제목·출처, 색상, 배경, 범례, 글꼴, 여백, X축 글자 방향, 행 선택(범위/직접), 정렬·상위 N, 원형 차트 항목별 색·색상 계열 |
@@ -159,7 +159,7 @@ lib/
 | Frontend | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 |
 | Chart Engine | 직접 구현한 SVG 차트 (외부 차트 라이브러리 없음) |
 | 파일 처리 | CSV 직접 파싱(구분자·CP949 감지), `read-excel-file`(XLSX) |
-| UI | lucide-react · sonner(토스트) · 에스코어 드림(사이트 글꼴) |
+| UI | lucide-react · sonner(토스트) · Pretendard(사이트 글꼴) |
 | 내보내기 | SVG → Canvas 변환으로 JPG·PNG·TIFF 생성(DPI 정보 포함) |
 | 저장 | 현재는 브라우저(localStorage / sessionStorage) 데모 구현 |
 | Backend / DB | 미연동 — 연동 시 인증·저장 모듈 교체 (기존 검토: Next.js API / FastAPI / Supabase) |

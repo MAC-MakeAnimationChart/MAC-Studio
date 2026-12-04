@@ -141,7 +141,7 @@ docs/BE_INTEGRATION.md 백엔드(MAC-BE) 연동 체크리스트. 백엔드 연�
   `app/globals.css` 한 곳에 있습니다.
 - **새 색을 쓰면 `globals.css`의 `:root`와 `.dark` 양쪽에 토큰을 추가**하세요. 안 하면 색이 안 나옵니다.
 - 차트·사이트 공용 색은 `lib/chart-palette.ts`의 `PALETTE`(8색)입니다. 임의의 색 대신 이걸 쓰세요.
-- 사이트 글꼴은 에스코어 드림, **차트 안의 글꼴은 별개**입니다(`lib/chart-fonts.ts`, 이미지로 내보내야 해서 시스템 글꼴).
+- 사이트 글꼴은 Pretendard, **차트 안의 글꼴은 별개**입니다(`lib/chart-fonts.ts`, 이미지로 내보내야 해서 시스템 글꼴).
 
 ## Next.js 16에서 이미 겪은 함정
 
