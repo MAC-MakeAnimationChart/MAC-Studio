@@ -74,7 +74,7 @@ export function HeroAppMock({ frame, barRef }: { frame?: CSSProperties; barRef?:
             <span aria-hidden className="h-3.5 w-px bg-(--color-canvas-strong)" />
             <span className="truncate text-label-md font-bold">survey_2026.csv</span>
           </span>
-          <span className="grid grid-cols-2 gap-0.5 rounded-md bg-(--color-canvas) p-0.5 font-semibold">
+          <span className="grid grid-cols-2 gap-0.5 rounded-md bg-(--color-canvas) p-0.5 text-center font-semibold">
             <span className="rounded-sm bg-bg-primary px-4 py-1 text-text-primary">{ed.tabs.chart}</span>
             <span className="px-4 py-1 text-text-secondary">{ed.tabs.data}</span>
           </span>

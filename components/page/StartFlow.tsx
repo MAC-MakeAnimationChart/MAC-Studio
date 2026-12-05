@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEv
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui/Primitives";
 import { EditorTool } from "./EditorTool";
+import { StartTutorial } from "./StartTutorial";
 import { DataChart, DEFAULT_OPTS } from "./DataChart";
 import Link from "next/link";
 import { formatBytes, parseCsv, parseXlsx } from "@/lib/readTable";
@@ -125,6 +126,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   const table = useMemo(() => (raw ? rawToTable(raw) : null), [raw]);
   const issues = useMemo(() => (raw ? checkData(raw) : []), [raw]);
   const [kind, setKind] = useState<ChartType | null>(draft?.kind ?? null);
+  const [tutorial, setTutorial] = useState(false);
 
   useEffect(() => {
     if (!raw) return;
@@ -539,6 +541,12 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
                 {c.back}
               </Pill>
             )}
+            {/* 12/05: 1단계에서만 '튜토리얼 보기'(이전 버튼 자리 · 같은 부드러운 알약) */}
+            {step === 0 && (
+              <Pill tone="soft" onClick={() => setTutorial(true)}>
+                {c.tutorial.open}
+              </Pill>
+            )}
             {step === 0 && (
               <Pill disabled={upload?.state !== "done"} onClick={() => go(1)}>
                 {c.next}
@@ -558,6 +566,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
         </div>
       </div>
     </section>
+    {tutorial && <StartTutorial onClose={() => setTutorial(false)} />}
     </>
   );
 }

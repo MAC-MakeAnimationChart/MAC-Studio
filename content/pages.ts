@@ -14,9 +14,9 @@ const ord = (n: number) => (ORD[n - 1] ? `${ORD[n - 1]} 번째` : `${n}번째`);
 
 export const studioPage = {
   eyebrow: brand.studio,
-  title: ["데이터는 차트로,", "차트는 원하는 모습으로"], // 메모 315
+  title: ["색상부터 글자까지,", "필요한 부분만 바꿔 보세요"], // 메모 315 → 12/05 라이팅 최종 수정안
   /** 검색 설명(meta)만 — 화면에서는 뺐어요(메모 204) */
-  lead: `${brand.studio}는 무료 차트 편집 도구예요. ${fileTypes.upload} 파일을 브라우저에서 차트로 만들고 ${fileTypes.image} 이미지로 다운로드할 수 있어요.`,
+  lead: `${brand.studio}는 무료 차트 편집 도구예요. ${fileTypes.upload} 파일로 차트를 만들고, 바꾸고 싶은 부분은 따로 설명하지 않아도 직접 바꾸고 바로 확인할 수 있어요.`,
   primary: { label: actions.start, href: "/start" },
   secondary: { label: actions.charts, href: "/charts" },
   rows: [
@@ -29,22 +29,22 @@ export const studioPage = {
     },
     {
       key: "review",
-      step: "02 · 데이터 확인",
+      step: "02 · 데이터 확인하기",
       title: "차트를 만들기 전,\n데이터를 확인하세요",
       desc: "제목 행부터 숫자에 포함된 단위, 비어 있는 셀까지\n차트 제작에 문제가 될 수 있는 부분을 찾아 드려요.\n대부분의 문제는 클릭 한 번으로 수정할 수 있어요.",
     },
     {
       key: "pick",
-      step: "03 · 차트 선택",
+      step: "03 · 차트 선택하기",
       title: "데이터에 어울리는\n차트를 찾아보세요",
-      desc: `막대 차트부터 히트맵, 생키 다이어그램까지 ${limits.liveCharts}종의 차트를 만들 수 있어요.\n차트에 마우스를 올려 어떤 형태로 만들어지는지 미리 확인해 보세요.`, // 메모 303 · 12/05 사용자 확정 문구
+      desc: `막대 차트부터 히트맵, 생키 다이어그램까지 ${limits.liveCharts}종의 차트를 만들 수 있어요.\n차트를 선택하면 데이터에 맞춰 기본 차트가 만들어져요.`, // 메모 303 · 12/05 사용자 확정 문구
       link: { label: actions.charts, href: "/charts" },
     },
     {
       key: "edit",
-      step: "04 · 편집 및 다운로드",
-      title: "원하는 모습으로 차트를 완성하세요",
-      desc: `제목, 색상, 범례, 여백부터 데이터 출처까지 자유롭게 바꿀 수 있어요.\n원본 데이터도 편집 화면에서 바로 수정할 수 있어요.\n완성한 차트는 ${fileTypes.image} 이미지로,\n데이터는 ${fileTypes.data} 파일로 다운로드할 수 있어요.`, // 메모 304
+      step: "04 · 편집하고 다운로드하기",
+      title: "결과를 바로 보면서 직접 완성하세요",
+      desc: `제목, 색상, 축, 범례부터 여백과 데이터 출처까지 직접 바꿀 수 있어요.\n바꾼 내용은 바로 반영되고, 불러온 데이터도 직접 수정할 수 있어요.\n완성한 차트는 ${fileTypes.image} 이미지로,\n데이터는 ${fileTypes.data} 파일로 다운로드할 수 있어요.`, // 메모 304
     },
     {
       key: "folders",
@@ -59,7 +59,7 @@ export const studioPage = {
       step: "화면 모드",
       title: "나에게 편한 화면에서 작업하세요",
       // 메모 306: '편집 화면'부터 줄 바꿈, 차트 이야기는 뺐어요
-      desc: "브라우저 설정에 따라 화면 모드가 자동으로 적용돼요.\n편집 화면 왼쪽 아래에서 라이트 모드와 다크 모드를 바꿀 수 있어요.",
+      desc: "넓은 화면에서는 왼쪽 아래에서 라이트 모드와 다크 모드를 바꿀 수 있어요.\n선택한 화면 모드는 같은 브라우저에서 유지돼요.",
     },
   ],
 };
@@ -67,7 +67,7 @@ export const studioPage = {
 /** 차트 목록 — 목록 자체는 lib/chartCatalog(팀 서비스 MAC Studio와 같은 28종 · 이용 가능 12종) */
 export const chartsPage = {
   eyebrow: "Charts",
-  title: ["데이터에 맞는 차트를 찾고,", "MAC과 함께 만들어 보세요"], // 메모 316
+  title: ["비교부터 변화까지,", "데이터에 맞는 차트를 찾아보세요"], // 메모 316 → 12/05 라이팅 최종 수정안
   /** 검색 설명(meta)만 — 화면에서는 뺐어요(메모 125) */
   lead: `막대·선·원형 차트부터 히트맵·생키 다이어그램까지, ${limits.liveCharts}종의 차트를 만들어 보세요.`, // 12/05 사용자 확정 문구
   primary: { label: actions.start, href: "/start" },
@@ -110,7 +110,7 @@ export const guidePage = {
       key: "needs",
       step: "차트별 데이터",
       title: "만들고 싶은 차트에 맞게\n데이터를 준비하세요",
-      desc: "MAC은 데이터 유형을 확인하고,\n현재 데이터로 만들 수 있는 차트를 알려 드려요.",
+      desc: "MAC이 열마다 데이터 유형을 확인해요.\n지금 데이터로 만들 수 없는 차트는 어떤 열이 필요한지 알려 드려요.",
       link: { label: actions.charts, href: "/charts" },
     },
   ],
@@ -164,7 +164,7 @@ export const guidePage = {
   needsHead: ["차트", "필요한 데이터", "활용 예시"], // 메모 309·311·317
   /** AI로 데이터 정리하기(팀 서비스와 같은 프롬프트) · 메모 312 */
   ai: {
-    title: "AI로 차트에 필요한 데이터 정리하기",
+    title: "AI 챗봇으로 데이터 정리하기",
     steps: [
       "만들고 싶은 차트를 선택하고 ‘프롬프트 복사’를 눌러 주세요.",
       "복사한 프롬프트를 AI 챗봇에 붙여 넣고,\n하단에 원본 데이터를 입력해 주세요.",
@@ -268,15 +268,17 @@ export const usagePage = {
       { key: "save", label: "차트 저장", guest: "저장할 수 없어요", member: `${limits.storageMb}MB까지 저장하고 다시 편집` },
     ],
     cta: {
-      guest: { label: "바로 시작하기", href: "/start" },
+      guest: { label: "바로 차트 만들기", href: "/start" },
       member: { label: "무료로 가입하기", href: "/signup" },
       current: "이용 중",
     },
   },
+  /** ③ 12/05 시작하기 1단계 튜토리얼을 페이지 안에 그대로(문구는 startPage.tutorial) */
+  howTo: { title: ["이용 방법 알아보기"] },
   faqTitle: ["이용 관련", "자주 묻는 질문"],
   faq: [
     { q: "무료로 이용할 수 있나요?", a: sharedFaq.free },
-    { q: "회원가입하면 어떤 기능을 이용할 수 있나요?", a: `더 큰 파일을 올리고, 더 높은 해상도로 차트를 다운로드할 수 있어요.\n${limits.storageMb}MB의 저장 공간이 제공되며, 저장한 차트는 언제든 다시 편집할 수 있어요.` },
+    { q: "회원가입하면 어떤 기능을 이용할 수 있나요?", a: `더 큰 파일을 올리고, 더 높은 해상도로 차트를 다운로드할 수 있어요.\n${limits.storageMb}MB의 저장 공간을 사용할 수 있고, 저장한 차트는 다시 편집할 수 있어요.` },
     { q: "비회원으로 만든 차트를 저장할 수 있나요?", a: "비회원은 차트를 저장할 수 없어요.\n편집 화면에서 저장을 누른 뒤 로그인하거나 가입하면, 만들던 차트가 마이페이지에 저장돼요." },
     sharedFaq.storage,
   ],
@@ -287,19 +289,19 @@ export const authPage = {
     title: "로그인",
     lead: "저장한 데이터셋과 차트를 이어서 편집하세요.",
     submit: "로그인",
-    switchText: "계정이 없으신가요?",
+    switchText: "계정이 없나요?",
     switchLink: { label: "회원가입", href: "/signup" },
   },
   signup: {
     title: "회원가입",
     lead: "만든 차트를 저장하고 언제든 다시 편집할 수 있어요.",
     submit: "회원가입",
-    switchText: "이미 계정이 있으신가요?",
+    switchText: "이미 계정이 있나요?",
     switchLink: { label: "로그인", href: "/login" },
   },
   email: { label: "이메일", placeholder: "이메일 주소", empty: "이메일을 입력해 주세요.", invalid: "이메일 주소를 다시 확인해 주세요." },
   password: { label: "비밀번호", placeholder: "비밀번호 8자 이상 입력", empty: "비밀번호를 입력해 주세요.", short: "비밀번호는 8자 이상이어야 해요.", show: "비밀번호 보기", hide: "비밀번호 숨기기" },
-  confirm: { label: "비밀번호 확인", placeholder: "비밀번호 재입력", mismatch: "비밀번호가 일치하지 않아요." },
+  confirm: { label: "비밀번호 확인", placeholder: "비밀번호 다시 입력", mismatch: "비밀번호가 일치하지 않아요." },
   /** 메모 150: 소셜 로그인은 로그인 버튼 아래 아이콘 버튼 3칸(라벨은 화면 읽기용) · 151: '또는' 삭제 · 148: '가입 없이 시작하기' 삭제 */
   social: [
     { key: "kakao" as const, label: "카카오로 계속하기" },
@@ -313,7 +315,7 @@ export const authPage = {
   failed: { login: "로그인하지 못했어요.", signup: "가입하지 못했어요." },
   code: {
     title: "이메일 인증",
-    lead: (email: string, n: number) => `${email}로 인증코드 ${n}자리를 보냈어요. 받은 코드를 입력하면 가입이 끝나요.`,
+    lead: (email: string, n: number) => `${email} 주소로 ${n}자리 인증코드를 보냈어요. 받은 코드를 입력하면 가입이 끝나요.`,
     label: "인증코드",
     length: (n: number) => `${n}자리 숫자를 입력해 주세요.`,
     left: "남은 시간",
@@ -322,8 +324,8 @@ export const authPage = {
     resend: "코드 다시 받기",
     submit: "인증하고 가입하기",
     checking: "확인 중…",
-    changeEmail: "이메일 주소 바꾸기",
-    demo: "데모 안내: 아직 이메일을 보내는 서버가 없어서 코드를 여기에 보여줘요. 실제 서비스에서는 이 칸 없이 이메일로만 도착해요.",
+    changeEmail: "이메일 주소 변경",
+    demo: "데모 안내: 실제 이메일은 발송되지 않아요. 아래 인증코드를 입력해 주세요.",
   },
   /** 로그인 서버가 없어 이 브라우저에서만 로그인 상태를 기억해요(예시 계정) */
   done: { login: "로그인했어요.", signup: "회원가입을 마쳤어요.", logout: "로그아웃했어요." },
@@ -334,7 +336,7 @@ export const authPage = {
  * 1 파일 올리기 → 2 데이터 확인 → 3 차트 선택 → 편집 툴(홈 첫 화면 앱 창과 같은 화면, 실제로 동작).
  */
 export const startPage = {
-  steps: ["파일 올리기", "데이터 확인", "차트 선택", "편집 및 다운로드"],
+  steps: ["파일 올리기", "데이터 확인하기", "차트 선택하기", "편집하고 다운로드하기"],
   title: ["차트로 만들 데이터를", "올려 주세요"], // 메모 320 · 모바일에서 '올려 / 주세요'로 갈라지지 않게 두 줄
   /** 검색 설명(meta)만 — 화면에서는 뺐어요(메모 154) */
   lead: "첫 번째 행에 열 이름이 있는 CSV·엑셀 파일을 준비해 주세요.",
@@ -344,7 +346,7 @@ export const startPage = {
     button: "파일 선택",
     over: "파일을 여기에 놓아 주세요",
   },
-  upload: { label: "업로드한 파일", reading: "파일을 불러오는 중이에요", remove: "다른 파일 선택", done: "파일을 불러왔어요" },
+  upload: { label: "업로드한 파일", reading: "파일을 불러오는 중이에요", remove: "파일 제거", done: "파일을 불러왔어요" },
   errors: {
     type: `${fileTypes.upload} 파일만 지원해요.\n엑셀 파일은 XLSX나 CSV로 저장한 뒤 올려 주세요.`,
     size: (member: boolean) =>
@@ -355,6 +357,42 @@ export const startPage = {
   preview: { rows: "행", cols: "열", more8: (n: number) => `처음 8행 표시 · 전체 ${n.toLocaleString()}행`, text: "텍스트", number: "숫자" },
   next: "다음",
   back: "이전",
+  /** 12/05 튜토리얼(1단계 '튜토리얼 보기') — 왼쪽은 실제 시작하기 화면을 줄인 자동 재생, 오른쪽은 단계별 방법 */
+  tutorial: {
+    open: "튜토리얼 보기",
+    title: "MAC 사용 방법",
+    url: "studiomac.co.kr/start",
+    steps: [
+      { title: "파일 올리기", desc: `${fileTypes.upload} 파일을 끌어다 놓거나\n‘파일 선택’을 눌러 올려 주세요.` },
+      { title: "데이터 확인하기", desc: "열 이름과 데이터 유형을 확인해 주세요.\n숫자에 섞인 단위는 버튼 한 번으로 정리할 수 있어요." },
+      { title: "차트 선택하기", desc: `${limits.liveCharts}종 중 만들고 싶은 차트를 선택해 주세요.\n지금 데이터로 만들 수 없는 차트는 이유를 함께 보여 드려요.` },
+      { title: "차트 편집하기", desc: "제목, 색상, 축, 범례를 바꿔 보세요.\n바꾼 내용은 차트에 바로 반영돼요." },
+      { title: "다운로드하기", desc: `완성한 차트는 ${fileTypes.image} 이미지로,\n데이터는 ${fileTypes.data} 파일로 다운로드할 수 있어요.` },
+    ],
+    prev: "이전",
+    next: "다음",
+    done: "직접 해 보기",
+    pause: "자동 재생 멈추기",
+    play: "자동 재생 시작하기",
+    close: "튜토리얼 닫기",
+    stepOf: (i: number, n: number) => `${n}단계 중 ${i}단계`,
+    /** 그림 속 예시 — 단위가 섞인 '방문자' 열을 '숫자만 남기기'로 고치고, 막대 차트 제목 · 색상 · 격자선을 바꿔 다운로드해요 */
+    demo: {
+      file: "monthly_traffic.csv",
+      size: 120,
+      headers: ["월", "방문자", "전환수(건)"],
+      rows: [
+        ["1월", "1,180명", "88"],
+        ["2월", "1,860명", "142"],
+        ["3월", "1,490명", "109"],
+        ["4월", "2,310명", "214"],
+        ["5월", "2,140명", "176"],
+        ["6월", "2,890명", "262"],
+      ],
+      defaultTitle: "월별 방문자",
+      typed: "상반기 월별 방문자 수",
+    },
+  },
   review: {
     title: ["불러온 데이터를", "확인해 주세요"],
   },
@@ -406,7 +444,7 @@ export const startPage = {
     },
     wide: { title: "시간 데이터가 가로로 나열되어 있어요", detail: "시간에 따른 변화를 표현하려면 연도나 월을 세로로 정리해야 해요.\n행과 열을 바꿔 데이터를 정리할 수 있어요.", fix: "행과 열 바꾸기" },
     // 12/04 팀 서비스(MAC Studio) 데이터 확인과 같은 문구
-    datesOnly: { title: "날짜 열로 이루어진 표예요", detail: "시작·종료 날짜가 있어서 간트 차트로 그릴 수 있어요. 다른 차트는 숫자 열이 필요해요." },
+    datesOnly: { title: "날짜 열로 이루어진 표예요", detail: "시작 날짜와 종료 날짜가 있어 간트 차트를 만들 수 있어요.\n다른 차트를 만들려면 숫자 열이 필요해요." },
     noNumeric: {
       title: "차트에 사용할 숫자 열이 없어요",
       numberFirst: "첫 번째 열은 항목 이름으로 사용돼요.\n번호 열을 추가하면 기존 숫자 열을 차트에 사용할 수 있어요.",
@@ -422,7 +460,7 @@ export const startPage = {
       detail: "비어 있는 값이 있는 행은 차트에서 빠져 항목 수와 평균이 실제와 달라 보일 수 있어요.\n실제 값을 입력하거나 필요하지 않은 행을 삭제해 주세요.",
       fix: "빈 값이 있는 행 삭제",
     },
-    negative: { title: "음수가 포함되어 있어요", detail: "원형 · 도넛 · 파레토 차트에는 음수를 사용할 수 없어요.\n폭포 차트에서는 음수를 감소 값으로 표현해요." },
+    negative: { title: "음수가 포함되어 있어요", detail: "원형·도넛·파레토·트리맵·선버스트 차트에는 음수를 사용할 수 없어요.\n폭포 차트에서는 음수를 감소 값으로 표현해요." },
     dupLabels: { title: "중복된 항목 이름이 있어요", detail: "같은 항목 이름이 여러 번 사용되었어요.\n의도한 데이터라면 그대로 진행해도 괜찮아요." },
   },
   /** 편집 툴 — 옵션은 팀 서비스 MAC Studio 편집 화면과 같은 항목(12/01), 이름은 12/02 라이팅 기준(명사형) */
@@ -434,19 +472,19 @@ export const startPage = {
     saved: "차트를 저장했어요.",
     savedLink: "마이페이지에서 보기",
     /** 12/05 MAC-Studio 이식: 저장이 안 됐을 때(팀 서비스 문구 그대로) */
-    saveFull: { title: `저장 공간(${limits.storageMb} MB)을 넘어요`, detail: "마이페이지에서 안 쓰는 폴더를 지워 주세요." },
-    saveFailed: "브라우저에 저장하지 못했어요",
+    saveFull: { title: `저장 공간(${limits.storageMb}MB)이 부족해요.`, detail: "마이페이지에서 사용하지 않는 데이터셋을 삭제해 주세요." },
+    saveFailed: "브라우저에 저장하지 못했어요. 다시 시도해 주세요.",
     login: "로그인",
     signup: "회원가입",
     download: "다운로드",
     tabs: { chart: "차트", data: "데이터셋" },
     tabsLabel: "보기 전환",
     datasets: "데이터셋",
-    newFile: "파일 변경",
-    removeFile: "삭제",
+    newFile: "다른 파일 올리기",
+    removeFile: "제거",
     kinds: "차트 유형",
     settings: "차트 설정",
-    groups: { data: "데이터", title: "제목", color: "색상", bar: "막대", line: "선", round: "조각 설정", axis: "축 설정", legend: "범례 설정", font: "글꼴", margin: "차트 여백", source: "데이터 출처" },
+    groups: { data: "데이터", title: "제목", color: "색상", bar: "막대", line: "선", round: "조각", axis: "축", legend: "범례", font: "글꼴", margin: "여백", source: "데이터 출처" },
     label: "항목 열",
     value: "값 열",
     valuesMulti: "값 열 · 최대 8개 열 선택 가능",
@@ -454,7 +492,7 @@ export const startPage = {
       label: "오차 열(±)",
       none: "선택 안 함",
       // 오차 열을 고르지 않으면 막대만 보여요(12/03)
-      pickHint: "오차 열을 고르면 막대 위에 오차 범위가 표시돼요.",
+      pickHint: "오차 열을 선택하면 막대 위에 오차 범위가 표시돼요.",
       missing: "오차값이 담긴 열이 없어요. 표에 오차(±) 열을 추가해 주세요.",
     },
     rows: {
@@ -476,7 +514,7 @@ export const startPage = {
     showTitle: "제목 표시",
     size: "글자 크기",
     bold: "굵게",
-    align: { label: "텍스트 정렬", options: ["왼쪽", "가운데", "오른쪽"] },
+    align: { label: "글자 정렬", options: ["왼쪽", "가운데", "오른쪽"] },
     corner: { label: "모서리 형태", options: ["둥근 모서리", "직각 모서리"] },
     barWidth: "막대 너비",
     highlight: { label: "항목 강조", options: ["최댓값", "최솟값", "강조 안 함"] },
@@ -486,7 +524,7 @@ export const startPage = {
     grid: "격자선",
     ticks: "축 눈금",
     axisTitle: "축 제목",
-    xDir: { label: "X축 텍스트 방향", options: ["가로", "대각선", "세로"] },
+    xDir: { label: "X축 글자 방향", options: ["가로", "대각선", "세로"] },
     legend: "범례 표시",
     legendPos: { label: "범례 위치", options: ["위", "아래", "오른쪽"] },
     color: "기본 색상",
@@ -531,7 +569,7 @@ export const startPage = {
       play: "재생",
       pause: "멈춤",
       frame: "시점",
-      now: (t: string, i: number, n: number) => `지금 ${t}(${i}/${n}) · 이미지로 내보내면 지금 장면이 저장돼요.`,
+      now: (t: string, i: number, n: number) => `지금 ${t}(${i}/${n}) · 이미지로 다운로드하면 지금 보이는 장면만 저장돼요.`,
       raceBars: "한 번에 보일 막대 수",
       bins: "구간 너비(비우면 자동)",
       binsAuto: "자동",
@@ -594,18 +632,18 @@ export const myPage = {
   edit: "편집하기",
   deleteChart: "차트 삭제",
   deleteSet: "데이터셋 삭제",
-  back: "마이페이지",
+  back: "마이페이지로",
   logout: "로그아웃",
   chartsUnit: "개",
   empty: { title: "아직 저장한 데이터셋이 없어요", lead: "만든 차트를 저장하면\n데이터셋별로 모아 볼 수 있어요.", action: "차트 만들기" },
-  emptySet: { title: "저장한 차트가 없어요", lead: "이 데이터셋으로 새로운 차트를 만들어 보세요.", action: "차트 만들기" },
+  emptySet: { title: "저장한 차트가 없어요", lead: "새 차트를 만들고 저장해 보세요.", action: "차트 만들기" },
   /** 로그인하지 않고 들어왔을 때 */
   gate: { title: "로그인하고 저장한 차트를 확인하세요", lead: "로그인하면 데이터셋별로 저장한 차트를\n언제든 다시 열어 편집할 수 있어요.", login: "로그인", signup: "회원가입" },
   confirm: {
     chart: "차트를 삭제할까요?",
-    chartLead: "삭제한 차트는 다시 복구할 수 없어요.",
+    chartLead: "삭제한 차트는 복구할 수 없어요.",
     set: "데이터셋을 삭제할까요?",
-    setLead: "데이터셋에 저장된 모든 차트도 함께 삭제돼요.\n삭제한 데이터는 다시 복구할 수 없어요.",
+    setLead: "데이터셋에 저장된 차트도 모두 삭제돼요.\n삭제한 데이터는 복구할 수 없어요.",
     ok: "삭제",
     cancel: "취소",
   },

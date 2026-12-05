@@ -109,7 +109,7 @@ async function doSync(folderId: string, dataset: Dataset, chart: ChartSpec, curr
 
     const next: FolderSync = { ...current, charts: { ...current.charts } }
     const serverChart = current.charts[chart.id]
-    if (changed.chart && !serverChart) return { ok: false, reason: 'unsupported', message: '서버에는 아직 폴더의 첫 차트만 저장할 수 있어요. 이 기기에는 저장했어요.' }
+    if (changed.chart && !serverChart) return { ok: false, reason: 'unsupported', message: '서버에는 데이터셋의 첫 번째 차트만 저장할 수 있어요. 이 브라우저에는 저장했어요.' }
     if (changed.dataset) {
       const r = await api<{ datasetRevision: string }>(`/datasets/${current.datasetId}`, {
         method: 'PATCH',
@@ -130,7 +130,7 @@ async function doSync(folderId: string, dataset: Dataset, chart: ChartSpec, curr
     }
     return { ok: true, sync: next }
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) return { ok: false, reason: 'conflict', message: '다른 곳에서 먼저 저장한 내용이 있어요. 이 기기에는 저장했어요.' }
-    return { ok: false, reason: 'failed', message: e instanceof Error ? e.message : '서버에 저장하지 못했어요.' }
+    if (e instanceof ApiError && e.status === 409) return { ok: false, reason: 'conflict', message: '다른 곳에서 먼저 저장한 내용이 있어요. 이번 변경 내용은 이 브라우저에 저장했어요.' }
+    return { ok: false, reason: 'failed', message: e instanceof Error ? e.message : '서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.' }
   }
 }
