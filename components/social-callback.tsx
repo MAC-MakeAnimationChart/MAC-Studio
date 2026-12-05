@@ -181,8 +181,7 @@ export function SocialCallback({ provider }: { provider: Provider }) {
               약관에 동의해 주세요
             </h1>
             <p className="mt-3 text-body-md text-text-secondary">
-              {name} 계정으로 처음 오셨네요. 서비스를 쓰려면 아래 내용에 동의가
-              필요해요.
+              {name} 계정으로 가입하려면 아래 약관에 동의해 주세요.
             </p>
             <div className="mt-10 flex flex-col gap-4">
               <label className={checkRow}>
@@ -251,7 +250,7 @@ export function SocialCallback({ provider }: { provider: Provider }) {
                 window.opener ? window.close() : router.replace("/")
               }
             >
-              {window.opener ? "창 닫기" : "처음으로"}
+              {window.opener ? "창 닫기" : "홈으로"}
             </Button>
           </div>
         )}

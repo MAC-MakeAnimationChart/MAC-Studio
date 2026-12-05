@@ -148,7 +148,7 @@ export async function api<T>(
     const body = (data ?? {}) as { code?: string; message?: string };
     throw new ApiError(
       body.code ?? "UNKNOWN",
-      body.message ?? "요청을 처리하지 못했어요.",
+      body.message ?? "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
       res.status,
       data,
     );
