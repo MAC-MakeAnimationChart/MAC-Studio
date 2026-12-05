@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui/Primitives";
 import { EditorTool } from "./EditorTool";
@@ -13,6 +13,7 @@ import { LIVE, NEEDS, samplePreview, type ChartType } from "@/lib/chartCatalog";
 import { isPlus, kindDefaults } from "./DataChartPlus";
 import { canDraw, colKinds, lackOf } from "@/lib/chartColumns";
 import { startPage as c } from "@/content/pages";
+import { START_DRAFT_KEY } from "@/lib/storage-keys";
 
 /**
  * StartFlow — '시작하기'(메모 153 토스 닉네임 온보딩 문법, 바탕은 연보라 .start-sky).
@@ -80,15 +81,41 @@ function In({ i = 0, className = "", children }: { i?: number; className?: strin
   );
 }
 
+type Draft = { raw: Raw; step: Step; kind: ChartType | null };
+const noSubscribe = () => () => {};
+const readDraft = () => {
+  try {
+    return sessionStorage.getItem(START_DRAFT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+/** 새로고침해도 올린 파일·진행 단계가 남도록 탭 저장소(sessionStorage)에서 이어받아요(탭을 닫으면 사라짐). 편집 중이던 옵션은 저장하지 않고 차트 선택 단계로 돌아가요 */
 export function StartFlow() {
+  const stored = useSyncExternalStore(noSubscribe, readDraft, () => "");
+  const draft = useMemo<Draft | null>(() => {
+    try {
+      const d = stored ? (JSON.parse(stored) as Draft) : null;
+      return d && Array.isArray(d.raw?.headers) && Array.isArray(d.raw?.rows) ? d : null;
+    } catch {
+      return null;
+    }
+  }, [stored]);
+  return <StartFlowInner key={draft ? "restored" : "new"} draft={draft} />;
+}
+
+function StartFlowInner({ draft }: { draft: Draft | null }) {
   const input = useRef<HTMLInputElement>(null);
   const job = useRef(0);
   const timers = useRef<number[]>([]);
-  const [step, setStep] = useState<Step>(0);
+  const [step, setStep] = useState<Step>(draft ? (draft.step === "editor" ? 2 : draft.step) : 0);
   const [leaving, setLeaving] = useState(false);
   const [over, setOver] = useState(false);
-  const [upload, setUpload] = useState<Upload | null>(null);
-  const [raw, setRaw] = useState<Raw | null>(null);
+  const [upload, setUpload] = useState<Upload | null>(() =>
+    draft ? { name: draft.raw.name, ext: (draft.raw.name.toLowerCase().split(".").pop() ?? "").slice(0, 4), size: draft.raw.size, progress: 1, state: "done" } : null,
+  );
+  const [raw, setRaw] = useState<Raw | null>(draft?.raw ?? null);
   const [history, setHistory] = useState<Raw[]>([]);
   const [fixNote, setFixNote] = useState("");
   // 로그인하면 10MB, 아니면 5MB(lib/session 예시 로그인)
@@ -97,8 +124,16 @@ export function StartFlow() {
   const limitMb = uploadLimitMb(member);
   const table = useMemo(() => (raw ? rawToTable(raw) : null), [raw]);
   const issues = useMemo(() => (raw ? checkData(raw) : []), [raw]);
-  const [kind, setKind] = useState<ChartType | null>(null);
+  const [kind, setKind] = useState<ChartType | null>(draft?.kind ?? null);
 
+  useEffect(() => {
+    if (!raw) return;
+    try {
+      sessionStorage.setItem(START_DRAFT_KEY, JSON.stringify({ raw, step, kind } satisfies Draft));
+    } catch {
+      /* 저장소가 막혔거나 가득 찼으면 새로고침 복원만 포기 */
+    }
+  }, [raw, step, kind]);
   useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
 
@@ -196,6 +231,9 @@ export function StartFlow() {
     setHistory([]);
     setFixNote("");
     setKind(null);
+    try {
+      sessionStorage.removeItem(START_DRAFT_KEY);
+    } catch {}
     if (input.current) input.current.value = "";
   };
 
@@ -281,10 +319,10 @@ export function StartFlow() {
                         {c.preview.rows} · {table.cols.length}
                         {c.preview.cols}
                       </span>
-                    ) : (
+                    ) : upload.state === "error" ? null : (
                       <span className="mt-2 flex items-center gap-3">
                         <span className="h-1.5 flex-1 overflow-hidden rounded-pill bg-grey-100">
-                          <span className={`block h-full rounded-pill ${upload.state === "error" ? "bg-status-error" : "bg-bg-brand"}`} style={{ width: `${upload.progress * 100}%` }} />
+                          <span className={`block h-full rounded-pill bg-bg-brand`} style={{ width: `${upload.progress * 100}%` }} />
                         </span>
                         <span className="shrink-0 text-caption tabular-nums text-text-secondary">{Math.round(upload.progress * 100)}%</span>
                       </span>
@@ -475,6 +513,7 @@ export function StartFlow() {
                       type="button"
                       disabled={!ok}
                       aria-pressed={on}
+                      aria-label={it.name}
                       onClick={() => setKind(t)}
                       className={`relative flex w-full flex-col rounded-3xl bg-bg-primary/90 p-3 text-left transition-[opacity,transform] duration-300 ease-[var(--ease-out-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 active:scale-[0.98] disabled:cursor-not-allowed ${
                         !ok ? "opacity-45" : kind && !on ? "opacity-45 hover:opacity-80" : ""
