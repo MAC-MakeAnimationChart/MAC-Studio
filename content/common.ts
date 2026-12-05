@@ -44,7 +44,7 @@ export const themeWords = {
 
 /** 자주 쓰는 버튼 — 주요 버튼은 '무료로 시작하기', 차트 목록으로 가는 버튼은 '전체 차트 보기' */
 export const actions = {
-  start: "무료로 시작하기",
+  start: "무료로 차트 만들기",
   startShort: "시작하기",
   charts: "전체 차트 보기",
   studio: "Studio 둘러보기",
@@ -56,7 +56,7 @@ export const actions = {
 };
 
 /** 사이트 한 줄 소개(메모 313: 첫 화면 두 번째 문장 · 푸터 · 검색 설명이 같은 문장) */
-export const tagline = ["CSV·엑셀 파일을 차트로 만들고,", "원하는 곳에 활용해 보세요."];
+export const tagline = ["가지고 있는 데이터로 차트를 만들고,", "원하는 부분을 직접 편집해 보세요."];
 
 /**
  * 파일 처리 · 저장 위치 — 홈 FAQ · 이용 안내 FAQ · 개인정보 안내 · 개인정보처리방침이 같은 문장을 써요.

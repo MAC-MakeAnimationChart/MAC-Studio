@@ -21,9 +21,9 @@ export const header = {
 };
 
 export const hero = {
-  rotating: ["논문", "보고서", "발표 자료", "과제"],
-  titleAfter: "에 필요한 차트,",
-  titleLine2: "MAC으로 만들어 보세요",
+  rotating: ["과제", "보고서", "팀플", "공모전"],
+  titleAfter: "에 필요한 그래프,",
+  titleLine2: "MAC으로 완성해 보세요",
   primary: { label: actions.start, href: "/start" },
   secondary: { label: actions.charts, href: "/charts" },
   // 카드가 화면 가득 펴진 뒤 나오는 두 번째 문장 = 사이트 한 줄 소개(메모 313)
@@ -35,8 +35,8 @@ export const formats = {
 };
 
 export const story = {
-  first: { muted: "데이터 정리는", strong: "끝났는데," },
-  second: { line1: "차트 하나 만드는 데", line2: "너무 많은 시간을 쓰고 있나요?" },
+  first: { muted: "자료 조사는", strong: "끝났는데," },
+  second: { line1: "그래프 하나 수정하는 데", line2: "너무 많은 시간을 쓰고 있나요?" },
   files: [
     { name: "survey_2026.csv", meta: "1,204행" },
     { name: "실험3_결과.xlsx", meta: "6개 시트" },
@@ -48,15 +48,16 @@ export const story = {
     { name: "패널_조사.csv", meta: "5,016행" },
   ],
   problems: [
-    { app: "엑셀 차트", badge: "3번째 수정", title: "축 글자가 겹쳐요.", meta: "글꼴 크기를 바꿨더니 범례 위치도 달라졌어요." },
-    { app: "Python", badge: "실행 오류", title: "ModuleNotFoundError", meta: "matplotlib을 다시 설치해야겠어요." },
-    { app: "피드백", badge: "수정 요청", title: "이미지 해상도가 너무 낮아요.", meta: "인쇄할 수 있도록 다시 보내 주세요." },
+    // 12/05 대학생 타깃 라이팅(GPT 검수본): 모바일은 앞 3장만 보여서 대학생 상황 3장을 앞에
+    { app: "엑셀 차트", badge: "3번째 수정", title: "PPT랑 그래프 색이 안 맞아요.", meta: "색상부터 글자 크기까지 다시 맞춰야 해요." },
+    { app: "AI 채팅", badge: "4번째 요청", title: "막대 색상만 바꾸고 싶은데,", meta: "수정할 내용을 또 설명해야 해요." },
+    { app: "팀플 피드백", badge: "수정 요청", title: "그래프마다 색상이 달라요.", meta: "글자 크기도 통일해 주세요." },
     { app: "PPT 캡처", badge: "72 DPI", title: "확대하니 글자가 흐려져요.", meta: "이대로는 인쇄하기 어려울 것 같아요." },
-    { app: "통계 코드", badge: "편집 중", title: "막대 색상만 바꾸고 싶은데,", meta: "코드부터 다시 찾아봐야 해요." },
+    { app: "Python", badge: "실행 오류", title: "ModuleNotFoundError", meta: "matplotlib을 다시 설치해야겠어요." },
   ],
   // 마지막 장면은 가운데 로고를 사이에 두고 양옆으로 갈라지는 한 줄이라, 핵심 메시지를 그대로 둘로 나눴어요
-  introLeft: "차트는 MAC으로,",
-  introRight: "데이터에 더 집중하세요",
+  introLeft: "그래프는 MAC으로,",
+  introRight: "직접 바꾸고 바로\u00a0확인하세요", // 모바일 두 줄일 때 '바로 확인하세요'가 한 줄에 오게(붙임 공백)
 };
 
 export const dashboard = {
@@ -105,7 +106,7 @@ export const allFeatures = {
     {
       key: "theme",
       title: "나에게 편한 화면에서 작업하세요",
-      desc: "브라우저 설정에 따라 화면 모드가 자동으로 적용돼요. 편집 화면에서 라이트 모드와 다크 모드를 바꿀 수 있어요.",
+      desc: "넓은 화면에서는 라이트 모드와 다크 모드를 바꿀 수 있어요. 선택한 화면 모드는 같은 브라우저에서 유지돼요.",
       link: { label: actions.studio, href: "/studio" },
     },
     {
@@ -119,12 +120,12 @@ export const allFeatures = {
 
 export const onboarding = {
   eyebrow: "How it works",
-  title: ["파일 하나로 시작하는", "간편한 차트 제작"],
+  title: ["파일 하나로 시작하는", "차트 만들기"],
   steps: [
     { n: "01", title: "파일 올리기", desc: "CSV·엑셀 파일을 올려 주세요.\n첫 번째 행에 열 이름을 입력하면 데이터를 불러올 수 있어요.", link: { label: actions.guide, href: "/guide/data" } },
-    { n: "02", title: "데이터 확인", desc: "불러온 데이터의 열 이름과 데이터 유형을 확인해 주세요.\n잘못 인식된 데이터가 있는지 미리 확인할 수 있어요.", link: { label: actions.guideMore, href: "/guide/data" } },
-    { n: "03", title: "차트 선택", desc: "데이터에 맞는 차트를 선택해 주세요.\n차트에 마우스를 올리면 어떤 형태로 만들어지는지 미리 볼 수 있어요.", link: { label: actions.charts, href: "/charts" } },
-    { n: "04", title: "편집 및 다운로드", desc: `제목부터 축, 범례, 색상까지 원하는 모습으로 편집해 보세요.\n완성한 차트는 ${fileTypes.image} 이미지로,\n데이터는 ${fileTypes.data} 파일로 다운로드할 수 있어요.`, link: { label: actions.studio, href: "/studio" } },
+    { n: "02", title: "데이터 확인하기", desc: "불러온 데이터의 열 이름과 유형을 확인해 주세요.\n숫자에 섞인 단위는 버튼을 눌러 정리할 수 있어요.", link: { label: actions.guideMore, href: "/guide/data" } },
+    { n: "03", title: "차트 선택하기", desc: "예시를 보고 만들고 싶은 차트를 선택해 주세요.\n차트에 사용할 열은 자동으로 지정돼요.", link: { label: actions.charts, href: "/charts" } },
+    { n: "04", title: "편집하고 다운로드하기", desc: `제목, 색상, 축, 범례를 직접 바꿔 보세요.\n완성한 차트는 ${fileTypes.image} 이미지로,\n데이터는 ${fileTypes.data} 파일로 다운로드할 수 있어요.`, link: { label: actions.studio, href: "/studio" } },
   ],
 };
 
@@ -150,7 +151,8 @@ export const faq = {
     { q: "회원가입 없이도 이용할 수 있나요?", a: "네. 회원가입 없이 차트를 만들고 다운로드할 수 있어요.\n만든 차트를 저장하고 다시 편집하고 싶다면 회원가입을 해 주세요." },
     { q: "어떤 차트를 만들 수 있나요?", a: `막대, 선, 원형 차트부터 히트맵, 생키 다이어그램, 세계 지도까지 총 ${limits.liveCharts}종의 차트를 만들 수 있어요.` }, // 12/05 사용자 확정 문구
     { q: "어떤 파일 형식으로 다운로드할 수 있나요?", a: `${downloadWords.image}\n${downloadWords.data}` },
-    { q: "다크 모드를 사용할 수 있나요?", a: "네. 브라우저 설정에 따라 화면 모드가 자동으로 적용돼요.\n편집 화면 왼쪽 아래에서 라이트 모드와 다크 모드를 바꿀 수 있어요." },
+    { q: "발표 자료에 차트를 넣을 수 있나요?", a: "네. PNG로 다운로드하면 PPT나 구글 슬라이드에 넣을 수 있어요.\n인쇄하거나 논문에 사용할 때는 TIFF 형식을 참고해 주세요." }, // 12/05 대학생 타깃 라이팅(GPT 검수본 H-19)
+    { q: "다크 모드를 사용할 수 있나요?", a: "네. 편집 화면이 1024px 이상일 때 왼쪽 아래에서 화면 모드를 바꿀 수 있어요.\n선택한 화면 모드는 같은 브라우저에서 유지돼요." },
   ],
 };
 
