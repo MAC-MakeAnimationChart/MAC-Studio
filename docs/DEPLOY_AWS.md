@@ -89,7 +89,8 @@ ssh-keygen -t ed25519 -f mac-studio-deploy -C "github-actions" -N '""'
    | --- | --- | --- |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.studiomac.co.kr` | **필수**(비어 있으면 배포가 멈춰요) |
    | `NEXT_PUBLIC_IS_MOCK` | `true`(지금) → 백엔드 연결 후 `false` | 비우면 `true` |
-   | `NEXT_PUBLIC_API_BASE` | `https://api.studiomac.co.kr` | `IS_MOCK`가 `false`일 때 필수 |
+   | `BE_ORIGIN` | `https://api.studiomac.co.kr` | `IS_MOCK`가 `false`일 때 필수. 브라우저에는 안 나가고, Next.js 서버가 `/api/v1/*`를 여기로 넘겨요(빌드 때 값이 박혀요) |
+   | `NEXT_PUBLIC_API_BASE` | (비워 두기) | 브라우저가 BE를 직접 부를 때만. 보통 쓰지 않아요 |
    | `NEXT_PUBLIC_TERMS_VERSION` | `v1` | 백엔드의 약관 버전과 같아야 해요 |
    | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` · `NEXT_PUBLIC_KAKAO_CLIENT_ID` · `NEXT_PUBLIC_NAVER_CLIENT_ID` | 개발자 콘솔의 클라이언트 ID | 나중에. 비우면 가짜 로그인 화면 |
    | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` · `NEXT_PUBLIC_NAVER_SITE_VERIFICATION` | 검색엔진 소유 확인 코드 | 나중에 |

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
+import { Spinner } from "@/components/ui/Spinner";
 import { ApiError, isMock } from "@/lib/api-client";
 import {
   restoreSession,
@@ -151,17 +153,23 @@ export function SocialCallback({ provider }: { provider: Provider }) {
     );
   };
 
-  const check = "size-4 shrink-0 accent-[#9441D8]";
-  const linkCls = "font-bold text-[color:var(--c-text-2f66f5)] hover:underline";
+  // same checkbox row as the sign-up terms agreement (components/page/AuthForm)
+  const checkRow =
+    "flex cursor-pointer items-center gap-3 text-body-md text-text-primary";
+  const check = "size-5 shrink-0 cursor-pointer accent-(--color-bg-brand)";
+  const linkCls = "underline underline-offset-2 hover:text-text-brand";
 
+  // Usually a popup, so no site header: one centered column.
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10 text-[color:var(--c-text-0c1b4c)]">
-      <div className="rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)] p-7 shadow-[0_8px_30px_rgba(37,52,89,0.03)]">
+    <main className="flex min-h-dvh items-center justify-center bg-bg-primary px-5 py-10">
+      <div className="w-full max-w-card-md">
         {step.kind === "working" && (
-          <div role="status" className="py-6 text-center">
-            <div className="mx-auto size-8 animate-spin rounded-full border-[3px] border-[color:var(--c-border-e3e6f0)] border-t-[color:var(--c-border-2f66f5)]" />
-            <p className="mt-4 text-[14px] font-bold">{name} 로그인 중…</p>
-            <p className="mt-1 text-[12px] text-[color:var(--c-text-99a1b1)]">
+          <div role="status" className="flex flex-col items-center text-center">
+            <Spinner size="lg" />
+            <p className="mt-6 text-title-sm text-text-primary">
+              {name} 로그인 중…
+            </p>
+            <p className="mt-2 text-body-md text-text-secondary">
               잠시만 기다려 주세요.
             </p>
           </div>
@@ -169,15 +177,15 @@ export function SocialCallback({ provider }: { provider: Provider }) {
 
         {step.kind === "terms" && (
           <div>
-            <h1 className="text-[20px] font-bold tracking-[-0.02em]">
+            <h1 className="text-title-lg text-text-primary">
               약관에 동의해 주세요
             </h1>
-            <p className="mt-1.5 text-[12px] leading-[1.7] text-[color:var(--c-text-99a1b1)]">
+            <p className="mt-3 text-body-md text-text-secondary">
               {name} 계정으로 처음 오셨네요. 서비스를 쓰려면 아래 내용에 동의가
               필요해요.
             </p>
-            <div className="mt-5 flex flex-col gap-3 text-[13px]">
-              <label className="flex items-center gap-2.5">
+            <div className="mt-10 flex flex-col gap-4">
+              <label className={checkRow}>
                 <input
                   type="checkbox"
                   checked={agreeTerms}
@@ -185,14 +193,14 @@ export function SocialCallback({ provider }: { provider: Provider }) {
                   className={check}
                 />
                 <span>
-                  (필수){" "}
+                  <span className="font-semibold text-text-brand">[필수]</span>{" "}
                   <Link href="/terms" target="_blank" className={linkCls}>
                     이용약관
                   </Link>
-                  에 동의해요
+                  {" "}동의
                 </span>
               </label>
-              <label className="flex items-center gap-2.5">
+              <label className={checkRow}>
                 <input
                   type="checkbox"
                   checked={agreePrivacy}
@@ -200,49 +208,51 @@ export function SocialCallback({ provider }: { provider: Provider }) {
                   className={check}
                 />
                 <span>
-                  (필수){" "}
+                  <span className="font-semibold text-text-brand">[필수]</span>{" "}
                   <Link href="/privacy" target="_blank" className={linkCls}>
                     개인정보처리방침
                   </Link>
-                  에 동의해요
+                  {" "}동의
                 </span>
               </label>
             </div>
-            <div className="mt-6 grid grid-cols-2 gap-2">
-              <button
-                type="button"
+            <div className="mt-10 grid grid-cols-2 gap-2">
+              <Button
+                variant="secondary"
+                size="lg"
+                className="w-full"
                 onClick={decline}
                 disabled={busy}
-                className="rounded-lg border border-[color:var(--c-border-b9bfd3)] py-2.5 text-[13px] font-bold hover:bg-[color:var(--c-bg-fafafc)] disabled:opacity-60"
               >
                 취소
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="lg"
+                className="w-full"
                 onClick={accept}
                 disabled={busy || !agreeTerms || !agreePrivacy}
-                className="rounded-lg bg-[color:var(--c-bg-2f66f5)] py-2.5 text-[13px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)] disabled:opacity-50"
               >
-                {busy ? "처리 중…" : "동의하고 시작"}
-              </button>
+                {busy ? "처리 중…" : "동의하고 시작하기"}
+              </Button>
             </div>
           </div>
         )}
 
         {step.kind === "error" && (
-          <div className="py-2 text-center">
-            <p role="alert" className="text-[14px] font-bold">
+          <div className="flex flex-col items-center text-center">
+            <p role="alert" className="text-title-sm text-text-primary">
               {step.message}
             </p>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="lg"
+              className="mt-8 w-full"
               onClick={() =>
                 window.opener ? window.close() : router.replace("/")
               }
-              className="mt-5 rounded-lg border border-[color:var(--c-border-b9bfd3)] px-5 py-2 text-[13px] font-bold hover:bg-[color:var(--c-bg-fafafc)]"
             >
               {window.opener ? "창 닫기" : "처음으로"}
-            </button>
+            </Button>
           </div>
         )}
       </div>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/Button";
+import { TextField } from "@/components/ui/Field";
 import { PROVIDERS } from "@/lib/social-auth";
 import type { Provider } from "@/lib/auth-api";
 
@@ -55,60 +57,57 @@ export function MockProvider({ provider }: { provider: Provider }) {
     go({ code: `mock.${toBase64Url(JSON.stringify(profile))}` });
   };
 
-  const field =
-    "w-full rounded-lg border border-[color:var(--c-border-e4e7ee)] bg-[color:var(--c-bg-ffffff)] px-3 py-2.5 text-[13px] outline-none focus:border-[color:var(--c-border-4f7cf5)]";
-
+  // Opens in the login popup, so no site header: one centered column.
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10 text-[color:var(--c-text-0c1b4c)]">
-      <div className="rounded-lg border border-dashed border-[color:var(--c-border-f97316)] bg-[color:var(--c-bg-ffffff)] p-7">
+    <main className="flex min-h-dvh items-center justify-center bg-bg-primary px-5 py-10">
+      <div className="w-full max-w-card-md">
         <p
           role="note"
-          className="rounded-md bg-[color:var(--c-bg-fff6f4)] px-3 py-2 text-[11px] leading-5 text-[color:var(--c-text-c2410c)]"
+          className="rounded-md bg-bg-warning-subtle px-4 py-3 text-body-sm text-text-warning"
         >
           개발용 가짜 화면이에요. 실제 {name} 로그인이 아니고, 아래에 적은
           값으로 로그인한 것처럼 동작해요. (서버·로그인 키 연결 전에만 나와요)
         </p>
-        <h1 className="mt-4 text-[18px] font-bold">{name} 로그인 (데모)</h1>
+        <h1 className="mt-6 text-title-lg text-text-primary">
+          {name} 로그인 (데모)
+        </h1>
         {invalid ? (
-          <p role="alert" className="mt-4 text-[13px] font-bold">
+          <p role="alert" className="mt-6 text-body-md text-status-error">
             잘못된 요청이에요.
           </p>
         ) : (
-          <>
-            <label className="mt-4 block text-[11px] font-bold text-[color:var(--c-text-99a1b1)]">
-              이메일 (비우면 이메일 없는 계정)
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={`${field} mt-1.5`}
-              />
-            </label>
-            <label className="mt-3 block text-[11px] font-bold text-[color:var(--c-text-99a1b1)]">
-              이름
-              <input
-                value={nick}
-                onChange={(e) => setNick(e.target.value)}
-                className={`${field} mt-1.5`}
-              />
-            </label>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <button
-                type="button"
+          <div className="mt-10 flex flex-col gap-5">
+            <TextField
+              id="mock-email"
+              label="이메일 (비우면 이메일 없는 계정)"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <TextField
+              id="mock-name"
+              label="이름"
+              value={nick}
+              onChange={(e) => setNick(e.target.value)}
+            />
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              <Button
+                variant="secondary"
+                size="lg"
+                className="w-full"
                 onClick={() => go({ error: "access_denied" })}
-                className="rounded-lg border border-[color:var(--c-border-b9bfd3)] py-2.5 text-[13px] font-bold hover:bg-[color:var(--c-bg-fafafc)]"
               >
                 취소
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="lg"
+                className="w-full"
                 onClick={approve}
                 disabled={!target}
-                className="rounded-lg bg-[color:var(--c-bg-2f66f5)] py-2.5 text-[13px] font-bold text-white hover:bg-[color:var(--c-bg-2757d6)] disabled:opacity-60"
               >
                 동의하고 계속
-              </button>
+              </Button>
             </div>
-          </>
+          </div>
         )}
       </div>
     </main>

@@ -1,32 +1,37 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { BlockTitle, PageHero, pillPrimary } from "@/components/page-parts";
-import { HomeCharts } from "@/components/home-charts";
-import { renderPreviews } from "@/components/preview-nodes";
 import { pageMetadata } from "@/lib/seo";
+import { BlockTitle, MediaPanel, PageHero, PageShell } from "@/components/page/PageParts";
+import { ChartCatalog } from "@/components/page/ChartCatalog";
+import { CHART_TRIO, ChartTrio } from "@/components/mock/ChartTrio";
+import { Button } from "@/components/ui/Button";
+import { chartsPage as c } from "@/content/pages";
 
-export const metadata: Metadata = pageMetadata("/charts");
+export const metadata = pageMetadata("/charts");
 
 export default function ChartsPage() {
-  // example pictures: drawn once at build time (see components/preview-nodes.tsx)
-  const previews = renderPreviews();
   return (
-    <main className="text-[color:var(--c-text-0c1b4c)]">
+    <PageShell>
       <PageHero
-        eyebrow="Charts"
-        title={["데이터에 맞는 차트를 찾고,", "MAC과 함께 만들어 보세요"]}
+        eyebrow={c.eyebrow}
+        title={c.title}
         actions={
-          <Link href="/studio" className={pillPrimary}>
-            무료로 시작하기
-          </Link>
+          <Button href={c.primary.href} size="lg">
+            {c.primary.label}
+          </Button>
+        }
+        media={
+          <MediaPanel base={CHART_TRIO} fit={0.84}>
+            <ChartTrio />
+          </MediaPanel>
         }
       />
-      <section className="mx-auto max-w-[1200px] px-5 pb-24 sm:px-8 sm:pb-32">
-        <div className="mb-10">
-          <BlockTitle lines={["차트 둘러보기"]} />
-        </div>
-        <HomeCharts previews={previews} />
+
+      {/* 전체 목록 */}
+      <section data-section="ChartCatalog" className="container-layout pb-(--split-gap)">
+        <BlockTitle lines={[c.listTitle]} className="mb-10" />
+        <ChartCatalog />
       </section>
-    </main>
+
+      {/* 메모 128: 마무리 띠 삭제 */}
+    </PageShell>
   );
 }

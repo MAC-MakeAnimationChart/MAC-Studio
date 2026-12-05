@@ -1,56 +1,47 @@
 import type { Viewport } from "next";
 import localFont from "next/font/local";
+import { Geist_Mono } from "next/font/google";
 import { Analytics } from "@/components/analytics";
-import { AppToaster } from "@/components/app-toaster";
-import { AuthModalProvider } from "@/components/auth-modal";
+import { Toaster } from "@/components/ui/Toast";
 import { SessionRestore } from "@/components/session-restore";
-import { SiteFooter } from "@/components/site-footer";
 import { StorageCleanup } from "@/components/storage-cleanup";
-import { SiteHeader } from "@/components/site-header";
 import { LAYOUT_METADATA } from "@/lib/seo";
-import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
-// Pretendard Variable (SIL Open Font License), the design system's typeface. Served from the npm package.
+// Screens come from the designer's publishing source (docs/design-system/DESIGN.md).
+// Each page renders its own header and footer (components/sections/SiteHeader, SiteFooter, or PageShell),
+// so this layout only holds the font, the theme boot script, the toasts and the app-wide side effects.
+
+// Pretendard Variable (SIL Open Font License), served from the npm package.
 const pretendard = localFont({
-  variable: "--font-pretendard",
-  display: "swap",
   src: "../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2",
+  variable: "--font-pretendard",
   weight: "45 920",
+  display: "swap",
 });
+
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 // Title, description, Open Graph and the rest of the search settings live in lib/seo.ts.
 export const metadata = LAYOUT_METADATA;
 
 export const viewport: Viewport = {
   colorScheme: "light dark",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAFAFC" },
-    { media: "(prefers-color-scheme: dark)", color: "#111116" },
-  ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Light/dark: the saved choice is applied before the first paint so the page never flashes
+// (same key as components/ui/ThemeToggle). Default is light.
+const THEME_BOOT = `try{var t=localStorage.getItem("mac-theme");if(t==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // The theme class is set by the inline script before first paint, so the server and client
-    // markup differ on <html> by design.
-    <html
-      lang="ko"
-      className={`${pretendard.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
+    <html lang="ko" data-theme="light" suppressHydrationWarning className={`${pretendard.variable} ${geistMono.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
-      <body className="min-h-full">
-        <AuthModalProvider>
-          <div className="flex min-h-dvh flex-col">
-            <SiteHeader />
-            <div className="flex-1">{children}</div>
-            <SiteFooter />
-          </div>
-        </AuthModalProvider>
-        <AppToaster />
+      <body>
+        {children}
+        <Toaster />
         <StorageCleanup />
         <SessionRestore />
         <Analytics />

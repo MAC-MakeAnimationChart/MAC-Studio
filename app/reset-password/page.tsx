@@ -1,9 +1,13 @@
-import type { Metadata } from "next";
+import { AuthLayout } from "@/components/page/AuthLayout";
 import { ResetPasswordForm } from "@/components/reset-password-form";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata("/reset-password");
+export const metadata = pageMetadata("/reset-password");
 
 export default function ResetPasswordPage() {
-  return <ResetPasswordForm />;
+  return (
+    <AuthLayout>
+      <ResetPasswordForm />
+    </AuthLayout>
+  );
 }

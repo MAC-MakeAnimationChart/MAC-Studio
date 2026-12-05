@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 
 type Props = {
   title: string;
@@ -13,8 +14,9 @@ type Props = {
   onCancel: () => void;
 };
 
-// "Are you sure?" dialog. Render it only while a question is pending; the parent decides what
-// happens on confirm. Focus starts on Cancel so a stray Enter never deletes anything.
+// "Are you sure?" dialog (same Alert Dialog look as MyPage). Render it only while a question is
+// pending; the parent decides what happens on confirm. Focus starts on Cancel so a stray Enter never
+// deletes anything.
 export function ConfirmDialog({
   title,
   children,
@@ -57,7 +59,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#060115]/50 px-4 py-6"
+      className="fixed inset-0 z-(--z-editor) flex items-center justify-center bg-bg-inverse/40 p-5"
       onClick={onCancel}
     >
       <div
@@ -67,33 +69,26 @@ export function ConfirmDialog({
         aria-labelledby="confirm-title"
         aria-describedby="confirm-desc"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[380px] rounded-lg border border-[color:var(--c-border-e5e8f0)] bg-[color:var(--c-bg-ffffff)] p-6 shadow-[0_20px_60px_rgba(12,27,76,0.3)]"
+        className="menu-in w-full max-w-card-md rounded-2xl bg-bg-primary p-6"
       >
-        <h2 id="confirm-title" className="text-[17px] font-bold">
+        <h2 id="confirm-title" className="text-title-sm text-text-primary">
           {title}
         </h2>
-        <div
-          id="confirm-desc"
-          className="mt-2 text-[13px] leading-[1.7] text-[color:var(--c-text-4a5272)]"
-        >
+        <div id="confirm-desc" className="mt-2 text-body-md text-text-secondary">
           {children}
         </div>
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-6 grid grid-cols-2 gap-2">
           <button
             ref={cancelBtn}
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-[color:var(--c-border-b9bfd3)] px-4 py-2 text-[13px] font-bold text-[color:var(--c-text-0c1b4c)] hover:bg-[color:var(--c-bg-fafafc)]"
+            className="h-(--control-lg) rounded-md bg-(--color-canvas) text-body-md font-semibold text-text-primary transition-colors hover:bg-(--color-canvas-strong)"
           >
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={`rounded-lg px-4 py-2 text-[13px] font-bold text-white ${danger ? "bg-[color:var(--c-bg-e0553a)] hover:opacity-90" : "bg-[color:var(--c-bg-2f66f5)] hover:bg-[color:var(--c-bg-2757d6)]"}`}
-          >
+          <Button variant={danger ? "danger" : "primary"} size="lg" className="w-full" onClick={onConfirm}>
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
