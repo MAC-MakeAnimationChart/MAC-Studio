@@ -33,7 +33,8 @@
 - 참고: BE에 `GET /me`가 **있어요**(AUTH_API §8). 필요하면 쓰고, 지금은 refresh 응답의 `member`를 써요.
 - [ ] 📮 BE `CORS_ALLOWED_ORIGINS`에 **FE 주소를 정확히**(포트까지, 끝 `/` 없이) 넣어 달라고 요청. 개발 기본값은 `http://localhost:3000`.
 - [ ] 📮 BE의 소셜 `*_OAUTH_REDIRECT_URIS` 허용 목록에 FE 콜백 주소 등록: `https://도메인/auth/callback/{google|kakao|naver}` (개발은 `http://localhost:3000/auth/callback/{provider}`). **FE 콜백 경로가 이 형식과 같아야 함** → §4.
-- [ ] 👤 **쿠키와 도메인 결정**: refresh 쿠키는 `SameSite=Lax`, Domain 미지정. FE(Vercel)와 API가 **다른 사이트**면 브라우저가 `fetch`에 쿠키를 안 실어 보내요.
+- [x] **FE 서버 경유로 구현됨(2026-12-05)**: 브라우저는 이 사이트의 `/api/v1/*`만 부르고, Next.js 서버가 `next.config.ts`의 `rewrites`로 BE(`BE_ORIGIN`)에 넘겨요. 그래서 아래 쿠키·도메인 문제가 없어요(같은 출처). `NEXT_PUBLIC_API_BASE`는 브라우저가 BE를 직접 부르고 싶을 때만 쓰는 선택 값이에요(비워 두세요). 배포 환경은 Variables에 `BE_ORIGIN`(예: `https://api.studiomac.co.kr`), nginx는 `/api/v1/`에 12MB까지 허용(`deploy/nginx.conf`). BE는 `CORS_ALLOWED_ORIGINS`에 사이트 주소를 계속 넣어야 해요(인증 POST의 `Origin` 검사).
+- [ ] (옛 메모, 위 방식이면 해당 없음) 👤 **쿠키와 도메인 결정**: refresh 쿠키는 `SameSite=Lax`, Domain 미지정. FE(Vercel)와 API가 **다른 사이트**면 브라우저가 `fetch`에 쿠키를 안 실어 보내요.
   - 선택지 ① 같은 상위 도메인(`app.example.com` / `api.example.com`) ② Next.js `rewrites`로 `/api/*`를 BE에 프록시(같은 출처로 보임)
   - 로컬은 `localhost:3000` ↔ `localhost:8080`이 같은 사이트라 괜찮아요. **배포 전에 결정해야 해서 EH_TODO에 올렸어요.**
 - [ ] 📮 로컬 HTTP에서는 BE `AUTH_SECURE_COOKIE=false`여야 쿠키가 저장됨(운영은 true). 로컬 실행법은 BE README 참고.

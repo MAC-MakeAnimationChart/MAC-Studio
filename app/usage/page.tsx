@@ -1,56 +1,52 @@
-import type { Metadata } from "next";
-import { Check } from "lucide-react";
-import { BlockTitle, PageHero } from "@/components/page-parts";
-import { Faq } from "@/components/home/faq";
-import { PlanCta } from "@/components/plan-cta";
-import { Reveal } from "@/components/reveal";
-import { STUDIO_CATALOG } from "@/lib/chart-catalog";
 import { pageMetadata } from "@/lib/seo";
-import { usageContent } from "@/lib/usage-content";
+import { PlanCta } from "@/components/page/PlanCta";
+import { BlockTitle, PageHero, PageShell } from "@/components/page/PageParts";
+import { Accordion } from "@/components/ui/Accordion";
+import { Icon } from "@/components/ui/Icon";
+import { Reveal } from "@/components/ui/Reveal";
+import { usagePage as c } from "@/content/pages";
 
-export const metadata: Metadata = pageMetadata("/usage");
+export const metadata = pageMetadata("/usage");
 
-const c = usageContent(STUDIO_CATALOG.filter((i) => i.available).length);
-
-// 1) both are free  2) what changes when you sign up (one comparison table)  3) questions.
+/**
+ * 이용 안내(12/03, 옛 요금제 · /pricing은 여기로 넘겨요) — 비회원 · Studio 회원 두 가지만.
+ *  ① 연보라 번짐 띠(.band-glow, 메모 328): 흰 카드 하나 — 왼쪽 '비회원 무료 / 구분선 / Studio 회원 무료'(메모 327 · 330 배경 없음),
+ *     오른쪽 공통 4가지(제목은 메모 326으로 삭제). 무료라는 점과 공통 기능을 먼저 보여 줘요.
+ *  ② 비교 표(데이터 형식 안내의 '차트마다 필요한 표'와 같은 토스페이먼츠 표 문법): 파일 업로드 용량 · 다운로드 해상도 · 차트 저장,
+ *     표 맨 아래 줄에 칸별 버튼. Studio 회원 칸 값은 보라 글자로 — 가입하면 달라지는 쪽이 눈에 먼저 들어오게.
+ *  ③ 자주 묻는 질문.
+ */
 export default function UsagePage() {
+  const { compare: t } = c;
   return (
-    <main className="text-[color:var(--c-text-0c1b4c)]">
-      <PageHero eyebrow={c.eyebrow} title={c.title} />
+    <PageShell>
+      <PageHero eyebrow={c.eyebrow} title={c.title} tight />
 
-      <section
-        aria-label="둘 다 무료로 할 수 있어요"
-        className="bg-[var(--canvas)] py-16 md:py-24"
-      >
-        <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-          <Reveal className="grid gap-3 rounded-3xl bg-[color:var(--c-bg-ffffff)] p-3 lg:grid-cols-2">
-            <div className="flex flex-col justify-center divide-y divide-[color:var(--c-border-e3e6f0)] px-6 py-4 md:px-10 md:py-6">
+      {/* ① 둘 다 무료 */}
+      {/* 메모 328: 회색 면 대신 위아래가 흰 바탕과 이어지는 연보라 번짐(.band-glow) */}
+      <section data-section="Free" aria-label={c.free.title} className="band-glow py-16 md:py-24">
+        <div className="container-layout">
+          <Reveal as="div" className="grid gap-3 rounded-3xl bg-bg-primary p-3 lg:grid-cols-2">
+            {/* 메모 327: 흰 캡슐 없이 두 줄 사이는 구분선 · 메모 330: 칸의 보라 그라데이션 배경도 제거(흰 카드 위에 바로) */}
+            <div className="flex flex-col justify-center divide-y divide-(--color-border-default) px-6 py-4 md:px-10 md:py-6">
               {c.plans.map((p) => (
-                <div
-                  key={p.key}
-                  className="flex items-center justify-between gap-4 py-6"
-                >
-                  <span className="text-[17px] font-bold">{p.name}</span>
-                  <span className="text-[28px] font-bold text-[color:var(--violet-500)]">
-                    {p.price}
-                  </span>
+                <div key={p.key} className="flex items-center justify-between gap-4 py-6">
+                  <span className="text-title-sm font-bold text-text-primary">{p.name}</span>
+                  <span className="text-title-lg font-bold text-text-brand">{p.price}</span>
                 </div>
               ))}
             </div>
-            <div className="flex items-center px-5 pt-4 pb-6 md:px-10 md:py-10">
+            {/* 메모 326: '둘 다 무료로 할 수 있어요' 제목 삭제(구간 이름은 화면 낭독기용 aria-label로만) */}
+            <div className="flex items-center px-5 pb-6 pt-4 md:px-10 md:py-10">
               <ul className="grid w-full gap-5 sm:grid-cols-2">
-                {c.free.map((it) => (
+                {c.free.items.map((it) => (
                   <li key={it.title} className="flex items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color:var(--violet-50)] text-[color:var(--violet-500)]">
-                      <Check size={20} aria-hidden />
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-violet-50 text-icon-brand">
+                      <Icon name={it.icon} size={20} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[16px] font-semibold">
-                        {it.title}
-                      </span>
-                      <span className="mt-0.5 block text-[14px] text-[color:var(--c-text-7b8497)]">
-                        {it.desc}
-                      </span>
+                      <span className="block text-body-md font-semibold text-text-primary">{it.title}</span>
+                      <span className="mt-0.5 block text-body-sm text-text-secondary">{it.desc}</span>
                     </span>
                   </li>
                 ))}
@@ -60,32 +56,28 @@ export default function UsagePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1200px] px-5 pt-24 sm:px-8 sm:pt-32">
-        <BlockTitle lines={c.compareTitle} />
-        {/* phones: one block per row (name, then 비회원 | Studio 회원) so the first column is not squeezed */}
+      {/* ② 가입하면 달라지는 것 */}
+      <section data-section="Compare" className="container-layout pt-(--split-gap)">
+        <BlockTitle lines={t.title} />
+        {/* 768 미만: 표 대신 항목마다 '이름 → 비회원 | Studio 회원' 두 칸(좁은 화면에서 첫 열이 한 글자 폭으로 눌리지 않게) */}
         <Reveal className="md:hidden">
-          <div className="mt-10 rounded-3xl bg-[var(--canvas)] p-2">
-            <div className="rounded-2xl bg-[color:var(--c-bg-ffffff)]">
-              <div className="grid grid-cols-2 gap-3 border-b border-[color:var(--c-border-e3e6f0)] px-5 pt-5 pb-3 text-[16px] font-bold">
+          <div className="mt-10 rounded-3xl bg-(--color-canvas) p-2">
+            <div className="rounded-2xl bg-bg-primary">
+              <div className="grid grid-cols-2 gap-3 border-b border-(--color-canvas-strong) px-5 pb-3 pt-5 text-body-md font-bold text-text-primary">
                 {c.plans.map((p) => (
                   <span key={p.key}>{p.name}</span>
                 ))}
               </div>
               <dl>
-                {c.rows.map((r) => (
-                  <div
-                    key={r.key}
-                    className="border-b border-[color:var(--c-border-e3e6f0)] px-5 py-4"
-                  >
-                    <dt className="text-[14px] font-semibold text-[color:var(--c-text-7b8497)]">
-                      {r.label}
-                    </dt>
-                    <dd className="mt-1.5 grid grid-cols-2 gap-3 text-[15px]">
-                      <span className="text-[color:var(--c-text-4a5272)]">
+                {t.rows.map((r) => (
+                  <div key={r.key} className="border-b border-(--color-canvas) px-5 py-4">
+                    <dt className="text-body-sm font-semibold text-text-tertiary">{r.label}</dt>
+                    <dd className="mt-1.5 grid grid-cols-2 gap-3 text-body-md">
+                      <span className="text-text-secondary">
                         <span className="sr-only">{c.plans[0].name} </span>
                         {r.guest}
                       </span>
-                      <span className="font-semibold text-[color:var(--violet-500)]">
+                      <span className="font-semibold text-text-brand">
                         <span className="sr-only">{c.plans[1].name} </span>
                         {r.member}
                       </span>
@@ -94,61 +86,44 @@ export default function UsagePage() {
                 ))}
               </dl>
               <div className="grid grid-cols-2 gap-3 p-5">
-                <PlanCta cta={c.cta.guest} pick={false} />
-                <PlanCta cta={c.cta.member} current={c.cta.current} pick />
+                <PlanCta cta={t.cta.guest} pick={false} />
+                <PlanCta cta={t.cta.member} current={t.cta.current} pick />
               </div>
             </div>
           </div>
         </Reveal>
         <Reveal className="max-md:hidden">
-          <div className="mt-10 rounded-3xl bg-[var(--canvas)] p-2">
-            <table className="w-full rounded-2xl bg-[color:var(--c-bg-ffffff)] text-left">
+          <div className="mt-10 rounded-3xl bg-(--color-canvas) p-2">
+            <table className="w-full rounded-2xl bg-bg-primary text-left">
               <thead>
-                <tr className="border-b border-[color:var(--c-border-e3e6f0)]">
-                  <th
-                    scope="col"
-                    className="w-1/3 px-6 pt-5 pb-3 text-[14px] font-semibold text-[color:var(--c-text-7b8497)]"
-                  >
-                    {c.rowHead}
+                <tr className="border-b border-(--color-canvas-strong)">
+                  <th scope="col" className="w-1/3 px-6 pb-3 pt-5 text-body-sm font-semibold text-text-tertiary">
+                    {t.rowHead}
                   </th>
                   {c.plans.map((p) => (
-                    <th
-                      key={p.key}
-                      scope="col"
-                      className="w-1/3 px-6 pt-5 pb-3 text-[16px] font-bold"
-                    >
+                    <th key={p.key} scope="col" className="w-1/3 px-6 pb-3 pt-5 text-body-md font-bold text-text-primary">
                       {p.name}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {c.rows.map((r) => (
-                  <tr
-                    key={r.key}
-                    className="border-b border-[color:var(--c-border-e3e6f0)]"
-                  >
-                    <th
-                      scope="row"
-                      className="px-6 py-5 text-[16px] font-semibold whitespace-nowrap text-[color:var(--c-text-4a5272)]"
-                    >
+                {t.rows.map((r) => (
+                  <tr key={r.key} className="border-b border-(--color-canvas)">
+                    <th scope="row" className="whitespace-nowrap px-6 py-5 text-body-md font-semibold text-text-secondary">
                       {r.label}
                     </th>
-                    <td className="px-6 py-5 text-[16px] text-[color:var(--c-text-4a5272)]">
-                      {r.guest}
-                    </td>
-                    <td className="px-6 py-5 text-[16px] font-semibold text-[color:var(--violet-500)]">
-                      {r.member}
-                    </td>
+                    <td className="px-6 py-5 text-body-md text-text-secondary">{r.guest}</td>
+                    <td className="px-6 py-5 text-body-md font-semibold text-text-brand">{r.member}</td>
                   </tr>
                 ))}
                 <tr>
                   <td className="px-6 py-5" />
                   <td className="px-6 py-5">
-                    <PlanCta cta={c.cta.guest} pick={false} />
+                    <PlanCta cta={t.cta.guest} pick={false} />
                   </td>
                   <td className="px-6 py-5">
-                    <PlanCta cta={c.cta.member} current={c.cta.current} pick />
+                    <PlanCta cta={t.cta.member} current={t.cta.current} pick />
                   </td>
                 </tr>
               </tbody>
@@ -157,10 +132,11 @@ export default function UsagePage() {
         </Reveal>
       </section>
 
-      <section className="mx-auto grid max-w-[1200px] gap-12 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-[5fr_7fr] lg:gap-16">
+      {/* ③ 자주 묻는 질문 */}
+      <section data-section="UsageFaq" className="container-layout grid gap-12 py-(--split-gap) lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <BlockTitle lines={c.faqTitle} />
-        <Faq items={c.faq} tone="light" />
+        <Accordion items={c.faq} />
       </section>
-    </main>
+    </PageShell>
   );
 }

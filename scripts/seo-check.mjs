@@ -9,7 +9,7 @@
 // `index: false` in lib/seo.ts.
 
 const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
-const PRIVATE_PATHS = ["/login", "/signup", "/mypage", "/studio/editor", "/studio/loading"];
+const PRIVATE_PATHS = ["/login", "/signup", "/mypage", "/start"];
 const TITLE_MAX = 60; // characters; Korean letters are wide, so real titles should stay well below
 const DESC_MIN = 120;
 const DESC_MAX = 155;

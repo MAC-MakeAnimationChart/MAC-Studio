@@ -1,233 +1,490 @@
 @import "tailwindcss";
 
-/* theme-tokens:start (generated from the colors used in components; edit the dark values freely) */
-:root {
-  --c-bg-0c1b4c: #060115;
-  --c-bg-0ea5a4: #0ea5a4;
-  --c-bg-2757d6: #7f36c8;
-  --c-bg-2f66f5: #9441d8;
-  --c-bg-64748b: #6f6a84;
-  --c-bg-7c5ce0: #a463e6;
-  --c-bg-d8f3e4: #e6f6ef;
-  --c-bg-e0553a: #f04452;
-  --c-bg-e3e6f0: #e7e5ef;
-  --c-bg-e3ecff: #e6d6fa;
-  --c-bg-eaf0ff: #f5effc;
-  --c-bg-edf0f4: #f2f1f6;
-  --c-bg-f1f2f6: #f2f1f6;
-  --c-bg-f1f3f9: #f2f1f6;
-  --c-bg-f2fbf6: #f2fbf6;
-  --c-bg-f3f7ff: #f5effc;
-  --c-bg-f5f6fa: #f2f1f6;
-  --c-bg-f6f7fb: #f7f6fa;
-  --c-bg-f8f9ff: #faf7fe;
-  --c-bg-f97316: #f97316;
-  --c-bg-fafafc: #fafafc;
-  --c-bg-fafbfc: #fafafc;
-  --c-bg-fbfcfe: #fcfcfd;
-  --c-bg-fff6f4: #ffeeee;
-  --c-bg-ffffff: #ffffff;
-  --c-border-0c1b4c: #060115;
-  --c-border-2f66f5: #9441d8;
-  --c-border-4f7cf5: #a463e6;
-  --c-border-6c95f7: #b583f2;
-  --c-border-73c999: #73c999;
-  --c-border-b9bfd3: #b8b3cc;
-  --c-border-c7d6fa: #d9c4f7;
-  --c-border-c9cedb: #dcd9e6;
-  --c-border-cdd3e0: #dcd9e6;
-  --c-border-d0d6ee: #dcd9e6;
-  --c-border-d3d8e2: #dcd9e6;
-  --c-border-d6dae6: #dcd9e6;
-  --c-border-d6e2fa: #e6d6fa;
-  --c-border-d8ddec: #dcd9e6;
-  --c-border-e0553a: #f04452;
-  --c-border-e3e6f0: #e7e5ef;
-  --c-border-e3e7f0: #e7e5ef;
-  --c-border-e4e7ee: #e7e5ef;
-  --c-border-e5e8f0: #e7e5ef;
-  --c-border-edf0f4: #f2f1f6;
-  --c-border-edf0f5: #f2f1f6;
-  --c-border-f97316: #f97316;
-  --c-border-ffffff: #ffffff;
-  --c-text-0c1b4c: #060115;
-  --c-text-1f44b3: #6c2bb8;
-  --c-text-2b3352: #372f51;
-  --c-text-2f66f5: #7f36c8;
-  --c-text-43aa77: #43aa77;
-  --c-text-4a5272: #554e6f;
-  --c-text-4e5b79: #554e6f;
-  --c-text-667087: #6f6a84;
-  --c-text-6b7390: #6f6a84;
-  --c-text-7b8497: #6f6a84;
-  --c-text-8891a5: #8a849f;
-  --c-text-99a1b1: #8a849f;
-  --c-text-9aa1b8: #8a849f;
-  --c-text-9ca4b4: #8a849f;
-  --c-text-9da5b5: #8a849f;
-  --c-text-a0a8b8: #a59fbd;
-  --c-text-a2a9b8: #a59fbd;
-  --c-text-b1b7c4: #a59fbd;
-  --c-text-c2410c: #c2410c;
-  --c-text-dce6ff: #ede4fb;
-  --c-text-e0553a: #f04452;
-  --background: #fafafc;
-  --foreground: #060115;
-  --loader-shadow: rgba(148, 65, 216, 0.15);
-  /* design system (docs/design-handoff, mac-web DESIGN.md): brand violet, header size, radii */
-  --violet-50: #f5effc;
-  --sel-bg: #f5effc;
-  --sel-fg: #7f36c8;
-  --violet-100: #e6d6fa;
-  --violet-200: #d0b5f5;
-  --violet-300: #b583f2;
-  --violet-400: #a463e6;
-  --violet-500: #9441d8;
-  --violet-600: #7f36c8;
-  --violet-700: #6c2bb8;
-  --violet-800: #4f1f8a;
-  --violet-900: #2e1157;
-  --night-950: #060115;
-  --gradient-brand: linear-gradient(105deg, #b583f2 0%, #9441d8 40%, #7f36c8 100%);
-  --header-h: 64px;
-  --header-bg: rgb(255 255 255 / 0.75);
-  --control-subtle: #f2f1f6;
-  --canvas: #f2f4f6;
+/* ──────────────────────────────────────────────────────────────
+   MAC 디자인 토큰
+   1) Foundation: 브랜드 가이드라인(Figma mac / Color) 원색
+   2) Semantic: 화면에서 쓰는 역할 이름 (컴포넌트는 이것만 씀)
+   ────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Foundation — color */
+  /* 12/01 보라 단계 전체 교체(사용자: 새 primary가 좋으니 전반적으로 이 보라로). 이전 값은 ~/mac-web-versions/v17b-before-purple.
+     500 = 새 primary #9441D8(흰 글자 5.2:1) — 기존 #5803FC보다 채도를 낮춰 덜 쨍하게, 같은 색상(H≈272°)으로 밝기 단계만 */
+  --color-violet-50: #f5effc;
+  --color-violet-100: #e6d6fa;
+  --color-violet-200: #d0b5f5;
+  --color-violet-300: #b583f2;
+  --color-violet-400: #a463e6;
+  --color-violet-500: #9441d8;
+  --color-violet-600: #7f36c8;
+  --color-violet-700: #6c2bb8;
+  --color-violet-800: #4f1f8a;
+  --color-violet-900: #2e1157;
+  --color-night-950: #060115;
+  --color-night-900: #1f1931;
+  --color-night-800: #372f51;
+  /* 하늘(FAQ~푸터)용 — cosmos 1645114053 · 199260648 실측 */
+  --color-navy-900: #052237; /* c72b 짙은 남색 */
+  --color-ice-50: #cbe2ff; /* c72a 가장 밝은 빛 */
+  --color-ice-200: #afc5ff;
+  --color-ice-500: #7090fd; /* c72a 아래쪽 페리윙클 */
+  --color-ice-700: #5562ea;
+  /* 오키드(핀 1015632153494632337 'Slaying Sales' 포스터 실측) — FAQ~푸터 하늘(메모 113) */
+  --color-orchid-900: #2a1848;
+  --color-orchid-700: #8d4cc4; /* 흰 글자 5.3:1 */
+  --color-orchid-500: #ad63ec;
+  --color-orchid-300: #ba7ff3;
+  --color-lavender-100: #d9d1f7; /* 하단 유리 타일 그림 바탕 라벤더(그림 위 가장자리 평균 실측) — 하늘이 그림과 경계 없이 이어지게 */
+  --color-magenta-500: #bf23ff; /* Yieldland 보라 칸 테두리 빛(핀 577375614741851061 실측) — CTA 유리 타일에만 */ /* ice-500을 흰 글자 4.5:1 이상 나오게 낮춘 값 */
+  --color-grey-50: #fafafc;
+  --color-grey-100: #f2f1f6;
+  --color-grey-200: #e7e5ef;
+  --color-grey-400: #a59fbd;
+  --color-grey-500: #6f6a84;
+  --color-grey-700: #554e6f;
+  --color-red-500: #f04452; /* 12/02 메모 291: 토스 red500(오류 글자 · 테두리) */
+  --color-red-700: #d22030; /* 12/05: 토스 red700 — 위험 버튼 바탕. 흰 글자 5.3:1(red-500은 3.7:1, red-600 #e42939도 4.49:1이라 한 단계 더) */
+  --color-red-50: #ffeeee; /* 12/01: 데이터 확인 빨간 항목 바탕(red-500의 옅은 단계, green-50·orange-50과 같은 짝) */
+  --color-green-50: #e6f6ef;
+  --color-green-500: #1f9d6b;
+  --color-orange-50: #fff1e6;
+  --color-orange-700: #b4500d;
+  --color-orange-500: #f97316;
+  /* 차트 색 8개는 아래 '@theme static' 블록에 있어요(12/03) */
+  /* 12/01 primary 보라(사용자: 기존 violet-500이 쨍함 → 토스 익시 CTA 보라 #AB3BCE와 MAC violet 사이로 채도를 낮춤).
+     버튼은 빙고 핀(538602436705581918)처럼 왼쪽 밝은 빛 → 기본색 → 짙은 색 사선 그라데이션. 흰 글자 대비: 500 5.2 · 600 6.4 · 700 7.9 */
+  --color-plum-300: var(--color-violet-300);
+  --color-plum-500: var(--color-violet-500);
+  --color-plum-600: var(--color-violet-600);
+  --color-plum-700: var(--color-violet-700);
+  /* 편집 툴 작업 판 바탕(메모 177) — 토스 grey100 실측. MAC 회색(grey-100, 보라 기운)보다 차가운 무채색이라 차트·카드가 또렷하게 떠요 */
+  --color-canvas: #f2f4f6;
+  --color-canvas-strong: #e5e8eb; /* 토스 grey200 — 작업 판 위 칸·눌림 */
+
+  /* Semantic — color */
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: var(--color-grey-50);
+  --color-bg-tertiary: var(--color-grey-100);
+  --color-bg-brand: var(--color-plum-500);
+  --color-bg-brand-hover: var(--color-plum-600);
+  --color-bg-brand-subtle: var(--color-violet-50);
+  --color-bg-inverse: var(--color-night-950);
+  --color-text-primary: var(--color-night-950);
+  --color-text-secondary: var(--color-grey-500);
+  --color-text-tertiary: var(--color-grey-400);
+  --color-text-disabled: var(--color-grey-400);
+  --color-text-brand: var(--color-plum-600);
+  --color-text-on-brand: #ffffff;
+  --color-text-on-inverse: #ffffff;
+  --color-text-on-inverse-muted: rgb(255 255 255 / 0.62);
+  --color-border-default: var(--color-grey-200);
+  --color-border-strong: var(--color-grey-400);
+  --color-border-on-inverse: rgb(255 255 255 / 0.14);
+  --color-icon-primary: var(--color-night-950);
+  --color-icon-secondary: var(--color-grey-500);
+  --color-icon-brand: var(--color-plum-500);
+  --color-status-success: var(--color-green-500);
+  --color-status-warning: var(--color-orange-500);
+  --color-status-error: var(--color-red-500);
+  --color-bg-danger: var(--color-red-700); /* 12/05: 위험 버튼(탈퇴 · 삭제 확인) 바탕 — 흰 글자(text-on-brand) 4.5:1 이상, 밝은·어두운 모드 같은 값 */
+  --color-bg-success-subtle: var(--color-green-50);
+  --color-bg-warning-subtle: var(--color-orange-50);
+  --color-bg-error-subtle: var(--color-red-50);
+  --color-text-warning: var(--color-orange-700);
+  /* 헤더·라벨 (토스 웹 헤더 문법: 본문보다 한 톤 부드러운 메뉴 글자, 반투명 흐림 바탕) */
+  --color-text-nav: var(--color-night-800);
+  --color-text-nav-inverse: var(--color-grey-200);
+  --color-text-eyebrow: var(--color-grey-700);
+  --color-bg-header: rgb(255 255 255 / 0.75);
+  --color-bg-header-inverse: rgb(6 1 21 / 0.7);
+  --color-bg-control-subtle: var(--color-grey-100);
+  --color-bg-control-subtle-inverse: rgb(255 255 255 / 0.1);
+  --color-icon-strong: var(--color-night-800);
+
+  /* Blur — 헤더 바탕 흐림 */
+  --blur-header: 20px;
+  --blur-header-inverse: 30px;
+
+  /* Typography — family */
+  --font-sans: var(--font-pretendard), "Pretendard Variable", Pretendard, -apple-system,
+    BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Layout — 글줄 길이(measure)·카드 폭·3D 블록 크기 */
+  --container-measure-xs: 320px;
+  --container-measure-sm: 440px;
+  --container-measure-md: 520px;
+  --container-measure-lg: 560px;
+  --container-card-sm: 280px;
+  --container-card-md: 400px;
+  --container-card-lg: 760px;
+
+  /* Radius */
+  --radius-2xs: 2px;
+  --radius-xs: 4px;
+  --radius-xs-plus: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-3xl: 36px;
+  --radius-pill: 999px;
+
+  /* Shadow */
+  --shadow-card: 0 1px 2px rgb(6 1 21 / 0.04), 0 8px 30px rgb(6 1 21 / 0.04);
+  --shadow-float: 0 2px 6px rgb(6 1 21 / 0.05), 0 16px 48px rgb(6 1 21 / 0.1);
+  --shadow-chip: 0 1px 2px rgb(6 1 21 / 0.06), 0 4px 12px rgb(6 1 21 / 0.06);
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
 }
-@media (max-width: 767px) {
+
+/* 차트 색 8개 — 클래스 이름이 아니라 var(--color-chart-${n})처럼 문자열로만 쓰여서, 보통 @theme에 두면 Tailwind가 안 쓰는 줄 알고
+   빼 버렸어요(12/03 QA: 5 초록 · 8 회색이 비어 색 고르기 동그라미가 사라지고, 그 색을 고르면 차트가 안 보였음). static이라 늘 내보내요 */
+@theme static {
+  --color-chart-1: var(--color-plum-500); /* 12/01: 차트 기본색도 새 primary(덜 쨍한 보라) */
+  --color-chart-2: #2f66f5;
+  --color-chart-3: #4ed3fd;
+  --color-chart-4: #0ea5a4;
+  --color-chart-5: #55bb86;
+  --color-chart-6: #c05ab0;
+  --color-chart-7: #f97316;
+  --color-chart-8: #8b93a6;
+}
+
+/* Layout tokens (Tailwind 테마 밖, 계산용)
+   좌우 여백·헤더 높이는 토스 웹과 같은 구간(1600 / 1440 / 1024 / 768)으로 바뀌어요. */
+:root {
+  --layout-max: 1600px;
+  --layout-gutter: 160px;
+  --header-h: 64px;
+  --control-nav: 36px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --logo-h: 22px;
+  --block-sm: 96px;
+  --block-md: 120px;
+  --block-lg: 150px;
+  --illus-w: 1100px; /* CTA '누구나' 차트 그림 최대 폭 */
+  --hero-min-h: 720px;
+  --table-min-w: 600px;
+  --handle: 8px;
+  /* 토스 실측 레이아웃 값 (1440 기준) */
+  --feature-list-w: 360px; /* 쇼핑 구간 오른쪽 글자 목록 폭 */
+  --feature-ui-w: 480px; /* 왼쪽 앱 화면 폭 */
+  --feature-step: 37.4vh; /* 목록 항목 간격 337px / 900 */
+  --feature-first: 30.3vh; /* 첫 항목 위치 273px / 900 */
+  --feature-active: 45vh; /* 지금 항목 위치 406px / 900 */
+  --upload-h: 320px;
+  --cascade-w: 600px; /* 차트 카드 겹쳐 쌓기 무대(Cosmos 문법) */
+  --cascade-h: 560px;
+  --screen-h: min(650px, calc(100svh - 140px)); /* 결제 구간 오른쪽 화면 1000×650 */
+  --screen-w: calc(var(--screen-h) * 1000 / 650);
+  --feature-tilt: 950px; /* 화면이 바로 서는 스크롤 거리 */
+  --screen-base-w: 1000px; /* 화면 목업 원래 크기(폭에 맞춰 통째로 줄여요) */
+  --screen-base-h: 650px;
+  --ad-card-w: 332px; /* 광고 구간 카드 */
+  --ad-card-h: 467px;
+  --radius-ad-inner: 26px; /* 토스 광고 카드 안쪽 그림 칸 모서리(실측) */
+  --card-caption-h: 84px; /* 카드 아래 설명+이름 묶음 높이(쌓기 구간에서는 이만큼 접어 차트만 보여요) */
+
+  /* Typography — 토스 웹 타입 스케일(toss.im 실측). 화면 폭 구간마다 한 단계씩 작아져요.
+     굵기: 제목 700 · 본문 400 / 자간: -0.02em / 행간: 1.2 · 1.28 · 1.4 · 1.48 · 1.6 */
+  --type-display-xl: 64px; /* 히어로 */
+  --type-display-lg: 64px; /* 섹션 제목 */
+  --type-display-md: 48px; /* 큰 숫자·보조 큰 제목 */
+  --type-title-xl: 40px;
+  --type-title-lg: 32px;
+  --type-title-md: 24px;
+  --type-title-sm: 20px; /* 카드 제목 */
+  --type-body-lg: 18px;
+  --type-body-md: 16px;
+  --type-body-sm: 14px;
+  --type-eyebrow: 18px; /* 메모 215: 단계 라벨·작은 라벨 한 단계 크게(16 → 18) */
+  --leading-display-xl: 1.2;
+  --weight-heading: 700;
+  --weight-body: 400;
+  --tracking-heading: -0.02em;
+  --tracking-body: -0.02em;
+
+  /* 섹션 위아래 여백 · 고정 스크롤 연출 길이 */
+  --section-y: 160px;
+  --scroll-story: 520vh;
+  --story-overlap: 70vh; /* 스토리 끝 흰 구간 위로 다음 섹션을 당겨 올리는 양(메모 68·103) */
+  --scroll-features: 760vh;
+}
+@media (max-width: 1600px) {
   :root {
+    --layout-gutter: 128px;
+    --type-display-lg: 52px;
+    --type-display-md: 40px;
+    --type-title-xl: 32px;
+    --type-title-lg: 28px;
+    --type-title-md: 20px;
+    --type-body-lg: 16px;
+  }
+}
+@media (max-width: 1440px) {
+  :root {
+    --layout-gutter: 108px;
+    --type-display-lg: 48px;
+    --type-title-lg: 24px;
+    --type-title-sm: 18px;
+  }
+}
+@media (max-width: 1024px) {
+  :root {
+    --layout-gutter: 48px;
+    --type-display-xl: 48px;
+    --type-display-md: 32px;
+    --type-title-xl: 28px;
+    --type-title-lg: 22px;
+    --type-title-md: 18px;
+    --type-body-md: 14px;
+    --type-eyebrow: 16px;
+  }
+}
+@media (max-width: 768px) {
+  :root {
+    --layout-gutter: 20px;
     --header-h: 56px;
+    --type-display-xl: 36px;
+    --type-display-lg: 36px;
+    --type-display-md: 28px;
+    --type-title-sm: 17px;
+    --leading-display-xl: 1.28;
+    --section-y: 96px;
   }
 }
 
-.dark {
-  --sel-bg: #2a1745;
-  --sel-fg: #d2b0f5;
-  --c-bg-0c1b4c: #060115;
-  --c-bg-0ea5a4: #0ea5a4;
-  --c-bg-2757d6: #7f36c8;
-  --c-bg-2f66f5: #9441d8;
-  --c-bg-64748b: #6f6a84;
-  --c-bg-7c5ce0: #a463e6;
-  --c-bg-d8f3e4: #12302a;
-  --c-bg-e0553a: #f04452;
-  --c-bg-e3e6f0: #33333d;
-  --c-bg-e3ecff: #35264c;
-  --c-bg-eaf0ff: #271c37;
-  --c-bg-edf0f4: #26262e;
-  --c-bg-f1f2f6: #26262e;
-  --c-bg-f1f3f9: #26262e;
-  --c-bg-f2fbf6: #12302a;
-  --c-bg-f3f7ff: #271c37;
-  --c-bg-f5f6fa: #26262e;
-  --c-bg-f6f7fb: #202027;
-  --c-bg-f8f9ff: #232029;
-  --c-bg-f97316: #f97316;
-  --c-bg-fafafc: #111116;
-  --c-bg-fafbfc: #111116;
-  --c-bg-fbfcfe: #111116;
-  --c-bg-fff6f4: #3a1a16;
-  --c-bg-ffffff: #1b1b21;
-  --c-border-0c1b4c: #f2f1f6;
-  --c-border-2f66f5: #9441d8;
-  --c-border-4f7cf5: #a463e6;
-  --c-border-6c95f7: #b583f2;
-  --c-border-73c999: #73c999;
-  --c-border-b9bfd3: #4a4658;
-  --c-border-c7d6fa: #46306a;
-  --c-border-c9cedb: #3d3b4c;
-  --c-border-cdd3e0: #3d3b4c;
-  --c-border-d0d6ee: #3d3b4c;
-  --c-border-d3d8e2: #3d3b4c;
-  --c-border-d6dae6: #3d3b4c;
-  --c-border-d6e2fa: #46306a;
-  --c-border-d8ddec: #3d3b4c;
-  --c-border-e0553a: #f04452;
-  --c-border-e3e6f0: #2e2e38;
-  --c-border-e3e7f0: #2e2e38;
-  --c-border-e4e7ee: #2e2e38;
-  --c-border-e5e8f0: #2e2e38;
-  --c-border-edf0f4: #26262e;
-  --c-border-edf0f5: #26262e;
-  --c-border-f97316: #f97316;
-  --c-border-ffffff: #1b1b21;
-  --c-text-0c1b4c: #f2f1f6;
-  --c-text-1f44b3: #b583f2;
-  --c-text-2b3352: #e0dde9;
-  --c-text-2f66f5: #b583f2;
-  --c-text-43aa77: #62c690;
-  --c-text-4a5272: #c4c0d3;
-  --c-text-4e5b79: #b9b5c9;
-  --c-text-667087: #aaa6b9;
-  --c-text-6b7390: #aaa6b9;
-  --c-text-7b8497: #aaa6b9;
-  --c-text-8891a5: #8f8aa3;
-  --c-text-99a1b1: #8f8aa3;
-  --c-text-9aa1b8: #8f8aa3;
-  --c-text-9ca4b4: #8f8aa3;
-  --c-text-9da5b5: #8f8aa3;
-  --c-text-a0a8b8: #7d7891;
-  --c-text-a2a9b8: #7d7891;
-  --c-text-b1b7c4: #7d7891;
-  --c-text-c2410c: #fb923c;
-  --c-text-dce6ff: #ede4fb;
-  --c-text-e0553a: #ff7a85;
-  --background: #111116;
-  --foreground: #f2f1f6;
-  --loader-shadow: rgba(181, 131, 242, 0.32);
-  --header-bg: rgb(27 27 33 / 0.75);
-  --control-subtle: #26262e;
-  --canvas: #111116;
+/* Typography tokens — 크기/행간/굵기/자간을 한 묶음으로 (토스 웹 _5jkbx0 스케일과 같은 값) */
+@utility text-display-xl {
+  font-size: var(--type-display-xl);
+  line-height: var(--leading-display-xl);
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
 }
-/* theme-tokens:end */
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-pretendard), 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-mono: var(--font-pretendard), 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+@utility text-display-lg {
+  font-size: var(--type-display-lg);
+  line-height: 1.28;
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+}
+@utility text-display-md {
+  font-size: var(--type-display-md);
+  line-height: 1.4;
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+}
+@utility text-title-xl {
+  font-size: var(--type-title-xl);
+  line-height: 1.4;
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+}
+@utility text-title-lg {
+  font-size: var(--type-title-lg);
+  line-height: 1.4;
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+}
+@utility text-title-md {
+  font-size: var(--type-title-md);
+  line-height: 1.48;
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+}
+@utility text-title-sm {
+  font-size: var(--type-title-sm);
+  line-height: 1.48;
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+}
+@utility text-body-lg {
+  font-size: var(--type-body-lg);
+  line-height: 1.6;
+  font-weight: var(--weight-body);
+  letter-spacing: var(--tracking-body);
+}
+@utility text-body-md {
+  font-size: var(--type-body-md);
+  line-height: 1.6;
+  font-weight: var(--weight-body);
+  letter-spacing: var(--tracking-body);
+}
+@utility text-body-sm {
+  font-size: var(--type-body-sm);
+  line-height: 1.6;
+  font-weight: var(--weight-body);
+  letter-spacing: -0.01em;
+}
+/* 앱 화면 목업 안의 라벨(카드·패널 제목) — 화면 폭과 상관없이 고정 */
+@utility text-label-md {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility text-caption {
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+/* 섹션 라벨 — 토스의 'Toss Ads' 자리. 영어도 Pretendard로 */
+@utility text-eyebrow {
+  font-family: var(--font-sans);
+  font-size: var(--type-eyebrow);
+  line-height: 1.6;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  /* keep Korean words together when wrapping */
-  word-break: keep-all;
-  overflow-wrap: break-word;
+@utility container-layout {
+  width: 100%;
+  max-width: calc(var(--layout-max) + var(--layout-gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
 }
 
-button {
-  cursor: pointer;
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  /* 12/02 가독성: 마지막 줄에 한 단어만 남지 않게(본문) · 제목 줄 길이 고르게 — 글자 크기·굵기·자리는 그대로 */
+  p,
+  li,
+  dd,
+  td {
+    text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  /* 비밀번호 칸은 직접 만든 눈 아이콘 버튼만(Edge 기본 보기 버튼과 겹치지 않게) */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+  ::selection {
+    background: var(--color-violet-100);
+    color: var(--color-night-950);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-violet-400);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
-/* Toasts (sonner): brand action button, calmer close button */
-.app-toast-action {
-  background: var(--violet-500) !important;
-  color: #ffffff !important;
-  font-weight: 700;
-}
-.app-toast-action:hover {
-  background: var(--violet-600) !important;
-}
-.app-toast-close {
-  background: var(--c-bg-ffffff) !important;
-  border-color: var(--c-border-e3e6f0) !important;
-  color: var(--c-text-7b8497) !important;
+/* 플러스(+) 격자 배경 — 레퍼런스 히어로 질감 */
+.bg-plus-grid {
+  background-image: radial-gradient(circle, transparent 0, transparent 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='58'%3E%3Cpath d='M29 25v8M25 29h8' stroke='%23ffffff' stroke-opacity='.16' stroke-width='1'/%3E%3C/svg%3E");
 }
 
-/* Header interactions (design handoff): hovering a menu item bolds it and dims the rest; the bold width is
-   reserved in advance (data-text) so the menu never shifts; the right button rolls its letters on hover. */
+/* 무한 흐름(로고 띠) */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 38s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+}
+
+/* 히어로 — 당근 소개 페이지 상단 실측(1440×900): 제목은 헤더 아래 114px 왼쪽 위, 그 아래 60px에서 카드가 시작
+   (좌우는 본문 여백, 모서리 30, 아래는 화면 밖으로 30px 넘김) → 스크롤하면 화면 가득 */
 :root {
-  --ease-out-soft: cubic-bezier(0.22, 0.7, 0.2, 1);
+  --hero-title-y: 112px; /* 헤더 아래 제목까지(당근 114 → 8px 격자) */
+  --hero-overlap: 100svh; /* 스토리 섹션을 히어로 고정 구간 뒤로 겹쳐 깔아요 — 카드가 접히면 첫 장면이 바로 보여요(메모 87) */
+  --hero-card-gap: 60px; /* 제목 아래 → 카드 위(당근 실측) */
+  --radius-hero: 30px; /* 카드 모서리(당근 실측) */
 }
+/* 히어로 보라 화면(예전 HeroScene 바탕과 같은 색): 위 보라 → 아래 밝은 보라, 아래쪽에 깔린 빛 */
+.hero-sky {
+  background-image:
+    radial-gradient(60% 70% at 12% 102%, color-mix(in oklab, var(--color-violet-200) 85%, transparent), transparent),
+    radial-gradient(60% 75% at 85% 106%, color-mix(in oklab, var(--color-ice-200) 90%, transparent), transparent),
+    radial-gradient(80% 45% at 50% 110%, color-mix(in oklab, var(--color-ice-50) 55%, transparent), transparent),
+    linear-gradient(180deg, var(--color-violet-500), var(--color-violet-400) 55%, var(--color-violet-300));
+}
+.hero-top {
+  padding-top: calc(var(--header-h) + var(--hero-title-y));
+}
+/* 히어로 바탕 빛(EllipX: 흰 바탕에 왼쪽 위 옅은 보라, 아래쪽에 깔린 보라·아이스)은 HeroScene이 장면 안에 그려요 — 유리 동전이 굴절하도록 */
+/* 토스 홈 제목: 묶음마다 아래 40px에서 0.1초 간격으로 */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-rise {
+  opacity: 0;
+  animation: hero-rise 0.7s var(--ease-out-soft) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise { animation: none; opacity: 1; }
+}
+
+/* 히어로 등장: 단어마다 흐림 → 선명하게 올라와요 */
+@keyframes hero-word-in {
+  from { opacity: 0; filter: blur(10px); transform: translateY(14px); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+.hero-word {
+  animation: hero-word-in 0.9s var(--ease-out-soft) both;
+}
+/* 회전 단어: 글자 단위로 위로 빠지고, 아래에서 올라와요 */
+@keyframes letter-out {
+  to { opacity: 0; filter: blur(8px); transform: translateY(-0.45em); }
+}
+@keyframes letter-in {
+  from { opacity: 0; filter: blur(8px); transform: translateY(0.5em); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+.hero-letter-out { animation: letter-out 0.45s var(--ease-in-out-soft) both; }
+.hero-letter-in { animation: letter-in 0.6s var(--ease-out-soft) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-word, .hero-letter-in, .hero-letter-out { animation: none; }
+}
+
+/* ── 헤더 (토스 웹 헤더 인터랙션) ─────────────────────────────
+   1) 메뉴에 올리면 그 항목만 굵게, 나머지는 반쯤 흐리게
+   2) 굵어져도 폭이 흔들리지 않게, 굵은 글자 폭을 미리 잡아 둬요(data-text)
+   3) 오른쪽 버튼은 글자가 한 자씩 위로 빠지고 아래에서 올라와요 */
 .nav-menu:has(.nav-item:hover) .nav-item:not(:hover) {
   opacity: 0.5;
 }
 .nav-item {
   transition: opacity 0.2s ease;
 }
-.nav-item:hover,
-.nav-item[aria-current="page"] {
+.nav-item:hover {
   font-weight: 600;
 }
 .nav-label {
@@ -282,129 +539,545 @@ button {
   transform: none;
   filter: none;
 }
+
+/* ── 제목 등장 (토스 웹 섹션 제목) ──────────────────────────────
+   흐림 + 투명 + 아래 → 선명하게 제자리. 한 번만 재생해요. */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  filter: blur(16px);
+  transition:
+    opacity 0.8s var(--ease-out-soft),
+    transform 0.8s var(--ease-out-soft),
+    filter 0.8s var(--ease-out-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal[data-shown] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .roll-ch,
   .nav-item {
     transition: none;
   }
-}
-
-/* Home page motion (components/reveal.tsx, first-screen entrance). Everything below is switched
-   off for people who ask for reduced motion. */
-.reveal {
-  transition:
-    opacity 0.8s cubic-bezier(0.22, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
-    filter 0.8s cubic-bezier(0.22, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
-    transform 0.8s cubic-bezier(0.22, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
-}
-.reveal[data-reveal="hidden"] {
-  opacity: 0;
-  transform: translateY(24px);
-  filter: blur(12px);
-}
-@keyframes hero-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
+  .reveal {
     opacity: 1;
     transform: none;
-  }
-}
-.hero-in {
-  animation: hero-in 0.9s cubic-bezier(0.22, 0.7, 0.2, 1) both;
-  animation-delay: var(--d, 0ms);
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal {
+    filter: none;
     transition: none;
   }
-  .reveal[data-reveal="hidden"] {
-    opacity: 1;
-    transform: none;
-  }
-  .hero-in {
-    animation: none;
-  }
 }
 
-/* Home hero + scenes (design handoff): title rise, rotating word letters, violet sky */
+/* 개인정보 전환~푸터 하늘 — cosmos.so 1645114053 구성(위는 검정, 세로 홈 유리 너머 아래에서 빛이 올라옴)
+   + cosmos.so 199260648 색(검정·남색·보라·라일락·아이스). 메모 72.
+   위(FAQ)는 어둡고, FAQ와 CTA 사이에서 빛 띠가 가장 밝아요(글자 없는 여백 자리).
+   CTA부터는 흰 글자가 4.5:1 이상 나오는 페리윙클(ice-700) → 보라로 내려가요. */
 :root {
-  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --gradient-sky-base: linear-gradient(
+    180deg,
+    var(--color-night-950) 0%,
+    color-mix(in oklab, var(--color-navy-900) 45%, var(--color-night-950)) 100%
+  );
+  --glow-lead: 760px; /* 보라 빛이 FAQ 아래쪽부터 아주 천천히 차오르게(후속 요청: 더 자연스럽게) */
+  /* 가장 밝은 곳(ice-50)은 FAQ 끝 바로 아래 여백에 와요. 홈마다 ±36px 어긋나도
+     FAQ 마지막 질문(경계 −96px)은 violet-600보다 어둡고, CTA 첫 글자(경계 +128px)는 ice-700이에요. */
+  /* 메모 113: 'Slaying Sales' 포스터처럼 위는 검정, 아래로 오키드 보라가 차올라요. 작은 글자가 있는 곳(CTA·푸터 위쪽)은 orchid-700까지만,
+     가장 밝은 orchid-500·300은 푸터 맨 아래 큰 워드마크 자리에만 */
+  --gradient-glow: linear-gradient(
+    180deg,
+    transparent 0px,
+    color-mix(in oklab, var(--color-orchid-900) 25%, transparent) 300px,
+    color-mix(in oklab, var(--color-orchid-900) 60%, transparent) 620px,
+    var(--color-orchid-900) calc(var(--glow-lead) - 40px),
+    /* 메모 116: 하단 그림 위쪽이 흐려지는 동안(--cta-fade-top) 하늘도 그림 바탕 라벤더로 밝아져 경계가 없게 — 꺾이지 않게 곡선처럼 여러 단계 */
+    color-mix(in oklab, var(--color-orchid-900) 85%, var(--color-orchid-700)) calc(var(--glow-lead) + var(--cta-h) * 0.05),
+    color-mix(in oklab, var(--color-orchid-900) 45%, var(--color-orchid-700)) calc(var(--glow-lead) + var(--cta-h) * 0.12),
+    var(--color-orchid-700) calc(var(--glow-lead) + var(--cta-h) * 0.19),
+    color-mix(in oklab, var(--color-orchid-700) 45%, var(--color-lavender-100)) calc(var(--glow-lead) + var(--cta-h) * 0.28),
+    var(--color-lavender-100) calc(var(--glow-lead) + var(--cta-h) * 0.38),
+    var(--color-lavender-100) calc(var(--glow-lead) + var(--cta-h) * 0.76),
+    /* 그림 아래가 흐려지는 동안 다시 푸터의 오키드 보라로(푸터 흰 글자 대비 유지) */
+    var(--color-orchid-700) calc(var(--glow-lead) + var(--cta-h) + 120px),
+    var(--color-orchid-500) 94%,
+    var(--color-orchid-300) 100%
+  );
+  --section-y-tight: 96px; /* 하늘 구간 섹션 사이 여백(FAQ 위·아래) — 메모 72 '간격 붙게' */
+  --privacy-pull: 107svh; /* FAQ를 개인정보 고정 구간 뒤로 끌어올려, 구멍이 열리면 바로 FAQ가 보이게(메모 81·82).
+                            = 개인정보 높이 240svh − 하늘이 다 열리는 지점 133svh */
+  --sky-cta-top: 128px;
+  --cta-h: 115svh; /* 하단 유리 타일 그림 높이(글 블록 없이 그림만) — 위·아래 가장자리는 하늘로 스며들어요 */
+  --cta-fade-top: 44%; /* 위: FAQ에서 내려오는 보라 하늘과 섞이는 길이 */
+  --cta-fade-bottom: 24%; /* 아래: 푸터 보라로 스며드는 길이 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-@keyframes hero-rise {
-  from { opacity: 0; transform: translateY(40px); }
-  to { opacity: 1; transform: none; }
+.sky {
+  background-image: var(--gradient-sky-base);
 }
-.hero-rise {
-  opacity: 0;
-  animation: hero-rise 0.7s var(--ease-out-soft) both;
+.sky-grain {
+  background-image: var(--grain);
+  opacity: 0.16;
+  mix-blend-mode: soft-light;
 }
-@keyframes letter-out {
-  to { opacity: 0; filter: blur(8px); transform: translateY(-0.45em); }
+.sky-grain-strong {
+  opacity: 0.32; /* 메모 107: 입자감 더 */
+  mix-blend-mode: overlay;
 }
-@keyframes letter-in {
-  from { opacity: 0; filter: blur(8px); transform: translateY(0.5em); }
-  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+/* 세로 홈 유리: 홈마다 같은 빛을 조금씩 다른 높이로 보여 줘서 빛의 경계가 계단처럼 어긋나요 */
+.flutes {
+  mask-image: linear-gradient(180deg, transparent, black 160px);
 }
-.hero-letter-out { animation: letter-out 0.45s var(--ease-in-out-soft) both; }
-.hero-letter-in { animation: letter-in 0.6s var(--ease-out-soft) both; }
-.hero-sky {
-  background-image:
-    radial-gradient(60% 70% at 12% 102%, color-mix(in oklab, var(--violet-200) 85%, transparent), transparent),
-    radial-gradient(60% 75% at 85% 106%, color-mix(in oklab, #cfe3ff 90%, transparent), transparent),
-    linear-gradient(180deg, var(--violet-500), var(--violet-400) 55%, var(--violet-300));
+.glow-fill {
+  background-image: var(--gradient-glow);
 }
-/* night band (privacy, FAQ, closing): black on top, violet rising toward the bottom */
-.night-band {
-  background-image: linear-gradient(180deg, var(--night-950) 0%, var(--night-950) 40%, var(--violet-900) 78%, var(--violet-700) 100%);
+/* 하단 유리 타일 그림: 위아래 가장자리를 길게 흐려 하늘 그라데이션과 이어요 */
+.cta-tiles {
+  /* 곧은 선형 마스크는 시작점에서 밝기가 꺾여 경계처럼 보여요 → 천천히 시작해 천천히 끝나는 곡선(여러 단계) */
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(0 0 0 / 0.04) calc(var(--cta-fade-top) * 0.2),
+    rgb(0 0 0 / 0.16) calc(var(--cta-fade-top) * 0.4),
+    rgb(0 0 0 / 0.4) calc(var(--cta-fade-top) * 0.6),
+    rgb(0 0 0 / 0.72) calc(var(--cta-fade-top) * 0.8),
+    black var(--cta-fade-top),
+    black calc(100% - var(--cta-fade-bottom)),
+    rgb(0 0 0 / 0.6) calc(100% - var(--cta-fade-bottom) * 0.6),
+    rgb(0 0 0 / 0.18) calc(100% - var(--cta-fade-bottom) * 0.3),
+    transparent 100%
+  );
+}
+
+/* Graphy식 업로드: 표 뼈대 반짝임 */
+@keyframes shimmer {
+  from { background-position: -160px 0; }
+  to { background-position: 160px 0; }
+}
+.skeleton-line {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.08));
+  background-size: 160px 100%;
+  animation: shimmer 1.2s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-rise { animation: none; opacity: 1; }
-  .hero-letter-in, .hero-letter-out { animation: none; }
+  .skeleton-line { animation: none; }
 }
 
-/* Login / sign-up side panel (design handoff): lavender sky with drifting chart cards */
+/* 깔때기 선 위로 흐르는 점선(데이터가 모이는 느낌) */
+
+/* ──────────────────────────────────────────────────────────────
+   v9 하위 페이지(스튜디오 · 차트 목록 · 데이터 형식 · 요금제 · 로그인 · 시작하기)
+   공통 문법: 페이지 머리(왼쪽 글 · 오른쪽 그림) → '왼쪽 글 · 오른쪽 그림' 설명 행 → 마무리 띠
+   ────────────────────────────────────────────────────────────── */
+:root {
+  --page-top: 96px; /* 헤더 아래 → 페이지 제목(라벨)까지 */
+  --page-top-app: 48px; /* 작업 화면(마이페이지)은 제목 위를 좁게 — 메모 324 */
+  --split-gap: 160px; /* 설명 행 사이 — 홈 섹션 여백(--section-y)과 같은 호흡 */
+  --media-ratio: 5 / 4; /* 오른쪽 그림 판 비율 — 페이지마다 그림 크기가 같게 */
+  --auth-panel-inset: 16px; /* 로그인 오른쪽 그림 판 바깥 여백(토스 홈 카드 여백과 같은 값) */
+  --auth-card-w: 300px; /* 로그인 판 흐르는 차트 카드 폭(핀 영상: 판 폭의 약 40%) */
+  --auth-card-gap: 24px;
+  --marquee-duration: 48s; /* 카드 8장이 한 바퀴 — 읽을 수 있을 만큼 천천히 */
+  --control-pill: 56px; /* 시작하기 아래 알약 버튼(토스 닉네임 온보딩 실측 56 · 모서리 99 · 좌우 28 · 20px/600) */
+  --start-cta-bottom: 64px; /* 알약 버튼 바닥 여백(토스 실측 80 — 헤더가 있는 MAC은 조금 낮게) */
+  --table-cell-max: 240px; /* 편집 툴 표 칸 최대 폭 — 긴 응답은 한 줄 말줄임(전체는 title) */
+  --z-menu: 70; /* 펼침 메뉴(Dropdown)는 편집 툴보다 위 */
+  --z-editor: 60; /* 편집 툴은 사이트 헤더(z-50) 위에 화면 전체로 — 편집 모드 도구 막대보다는 아래 */
+  --start-wide: 1040px; /* 시작하기 4단계: 차트 미리보기(7) + 다듬기 칸(4)을 나란히 */
+  --start-bottom-space: calc(var(--control-pill) + var(--start-cta-bottom) + 64px); /* 내용 끝이 알약 버튼에 가리지 않게 */
+  --link-card-h: 320px; /* 페이지 끝 바로가기 카드 높이(메모 206: 토스 비즈니스 카드 456×650보다 짧게) */
+  /* 그라데이션 보라 버튼(메모 140) — 흰 글자가 4.5:1 이상인 violet-600 → 400 구간만 써요 */
+  --gradient-brand: linear-gradient(105deg, var(--color-plum-300) 0%, var(--color-plum-500) 40%, var(--color-plum-600) 100%); /* 모든 primary 버튼(메모 214) */
+  /* 소셜 로그인 버튼 — 각 서비스 브랜드 가이드 색(팀 전달 문서 실측). 로고처럼 예외로 원래 색을 그대로 써요 */
+  --color-kakao-bg: #fee500;
+  --color-kakao-label: #191919;
+  --color-google-border: #dadce0;
+  --color-google-label: #3c4043;
+  --color-naver-bg: #03c75a;
+}
+@media (max-width: 1024px) {
+  :root {
+    --page-top: 64px;
+    --page-top-app: 40px;
+    --split-gap: 120px;
+  }
+}
+@media (max-width: 768px) {
+  :root {
+    --page-top: 40px;
+    --page-top-app: 32px;
+    --split-gap: 96px;
+    --link-card-h: 260px;
+    --start-cta-bottom: 24px;
+  }
+}
+@utility page-top {
+  padding-top: calc(var(--header-h) + var(--page-top));
+}
+@utility page-top-app {
+  padding-top: calc(var(--header-h) + var(--page-top-app));
+}
+/* 지금 보고 있는 페이지 메뉴 — 굵게(폭은 data-text로 미리 잡혀 흔들리지 않아요) */
+.nav-item[aria-current="page"] {
+  font-weight: 600;
+}
+/* 로그인 오른쪽 판(메모 145·166) — 흐린 빛 덩어리가 겹친 연보라. 흰 차트 카드가 또렷하게 보이는 밝은 바탕 */
 .auth-sky {
   background-image:
-    radial-gradient(45% 35% at 18% 30%, color-mix(in oklab, var(--violet-100) 75%, transparent), transparent),
-    radial-gradient(50% 45% at 85% 20%, color-mix(in oklab, var(--violet-200) 55%, transparent), transparent),
-    radial-gradient(55% 40% at 75% 80%, color-mix(in oklab, var(--violet-100) 60%, transparent), transparent),
-    linear-gradient(160deg, var(--violet-50), var(--violet-100) 60%, var(--violet-50));
+    radial-gradient(45% 35% at 18% 30%, color-mix(in oklab, var(--color-violet-100) 75%, transparent), transparent),
+    radial-gradient(50% 45% at 85% 20%, color-mix(in oklab, var(--color-lavender-100) 90%, transparent), transparent),
+    radial-gradient(55% 40% at 75% 80%, color-mix(in oklab, var(--color-violet-100) 60%, transparent), transparent),
+    radial-gradient(45% 40% at 15% 85%, color-mix(in oklab, var(--color-ice-50) 55%, transparent), transparent),
+    linear-gradient(160deg, var(--color-violet-50), var(--color-lavender-100) 60%, var(--color-violet-50));
 }
-.dark .auth-sky {
-  background-image:
-    radial-gradient(45% 35% at 18% 30%, color-mix(in oklab, var(--violet-700) 45%, transparent), transparent),
-    radial-gradient(55% 40% at 75% 80%, color-mix(in oklab, var(--violet-600) 35%, transparent), transparent),
-    linear-gradient(160deg, var(--night-950), #111116 60%, var(--night-950));
-}
+/* 흐르는 카드 열: 가운데만 또렷하고 위·아래는 반투명 */
 .marquee-mask {
   mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.5) 0%, black 32%, black 68%, rgb(0 0 0 / 0.5) 100%);
 }
 @keyframes marquee-up {
   from { transform: translateY(0); }
-  to { transform: translateY(calc(-50% - 12px)); }
+  to { transform: translateY(-50%); }
 }
 .marquee-up {
-  animation: marquee-up 36s linear infinite;
+  animation: marquee-up var(--marquee-duration) linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .marquee-up { animation: none; }
 }
-
-/* Studio flow (upload, check, pick): lavender glow at the bottom, like the handoff start page */
+/* 시작하기(메모 153) — 토스 닉네임 온보딩 바탕을 연보라로: 바닥 가운데에서 은은한 빛이 올라와요(토스 실측 위치·단계 그대로) */
 .start-sky {
-  background-image: radial-gradient(111.8% 144% at 51.1% 113%, var(--violet-100) 0px, color-mix(in oklab, var(--violet-50) 70%, #f2f1f6) 32%, #f2f1f6 74%);
+  background-image: radial-gradient(
+    111.8% 144% at 51.1% 113%,
+    var(--color-violet-100) 0px,
+    color-mix(in oklab, var(--color-violet-50) 70%, var(--color-grey-50)) 32.28%,
+    var(--color-grey-100) 74.12%
+  );
 }
-.dark .start-sky {
-  background-image: radial-gradient(111.8% 144% at 51.1% 113%, color-mix(in oklab, var(--violet-700) 60%, #111116) 0px, color-mix(in oklab, var(--violet-800) 28%, #111116) 32%, #111116 74%);
+/* 단계가 바뀌면 제목 → 내용 순서로 살짝 커지며 나타나요(토스: 이전 화면이 사라지고 제목, 그다음 타일들이 차례로) */
+@keyframes start-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.start-in {
+  animation: start-in 0.5s var(--ease-out-soft) both;
+}
+/* 편집 툴 등장(메모 172): 위 막대는 위에서, 왼쪽·오른쪽 판은 옆에서, 카드·표는 아래에서 — 차트 카드는 JS로 제자리로 커짐 */
+@keyframes editor-in-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes editor-in-down { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes editor-in-left { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes editor-in-right { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes editor-fade { from { opacity: 0; } to { opacity: 1; } }
+/* 메모 280: 툴이 나타날 때 판이 하나씩 아래에서 올라와 쌓여요(--b = 순서, 80ms 간격) */
+@keyframes tool-build { from { opacity: 0; transform: translateY(28px) scale(0.97); } to { opacity: 1; transform: none; } }
+.tool-build { animation: tool-build 0.6s var(--ease-out-soft) both; animation-delay: calc(var(--b, 0) * 80ms); }
+.tool-in { animation: editor-fade 0.25s ease both; }
+@keyframes editor-bg { from { background-color: var(--color-bg-primary); } to { background-color: var(--color-canvas); } } /* 빛이 끝난 흰 화면 → 토스 회색 작업 판 */
+/* 툴 전환(메모 187, 토스 임팩트 도입부): 어둠 속 빛 점 → 사선 빛줄기 → 흐린 그라데이션이 가운데에서 화면 가득 */
+@keyframes fx-flare { from { transform: scale(0.4); opacity: 0.5; } 55% { transform: scale(2.4); opacity: 1; } to { transform: scale(1.7); opacity: 1; } }
+@keyframes fx-streak { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes fx-bloom { from { transform: scale(0) rotate(-24deg); } to { transform: scale(1) rotate(0deg); } }
+.fx-dot {
+  width: 18px;
+  height: 18px;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--color-bg-primary) 0 34%, color-mix(in oklab, var(--color-violet-200) 85%, transparent) 58%, transparent 74%);
+  animation: fx-flare 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fx-streak {
+  width: 380px;
+  height: 3px;
+  translate: -50% -50%;
+  rotate: -38deg;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-violet-200) 70%, transparent) 28%, var(--color-bg-primary) 50%, color-mix(in oklab, var(--color-violet-200) 70%, transparent) 72%, transparent);
+  animation: fx-streak 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fx-bloom {
+  width: 260vmax;
+  height: 260vmax;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background:
+    radial-gradient(14% 11% at 44% 46%, var(--color-ice-200), transparent 70%),
+    radial-gradient(12% 14% at 57% 53%, var(--color-violet-300), transparent 70%),
+    radial-gradient(16% 12% at 50% 58%, var(--color-lavender-100), transparent 70%),
+    radial-gradient(circle at 50% 50%, var(--color-bg-primary) 0, var(--color-violet-50) 22%, var(--color-violet-100) 40%);
+  mask-image: radial-gradient(circle, black 48%, transparent 62%);
+  animation: fx-bloom 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+/* 차트 등장(메모 188): 막대는 바닥에서 자라고 · 선은 그려지고 · 면은 번지고 · 원형 조각은 톡 */
+@keyframes dc-grow { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes dc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes dc-pop { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
+.dc-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: dc-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dc-draw { stroke-dasharray: 1; animation: dc-draw 0.9s cubic-bezier(0.45, 0, 0.15, 1) both; }
+.dc-fade { animation: editor-fade 0.8s ease 0.25s both; }
+.dc-pop { transform-box: view-box; animation: dc-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* 12/04 가로 막대(간트)가 왼쪽에서 자라나요 — 세로 막대(dc-bar)와 같은 시간 · 곡선 */
+.dc-grow-x { transform-box: fill-box; transform-origin: 0 50%; animation: tc-grow-x 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* 12/04 바 차트 레이스: 시점이 바뀌면 막대가 순위 자리로 미끄러져요(팀 서비스와 같은 0.5초 일정 속도) */
+.dc-move { transition: transform 0.5s linear, opacity 0.5s linear; }
+@media (prefers-reduced-motion: reduce) { .dc-move { transition: none; } }
+/* 편집 툴 보기 전환(메모 188): 차트 ↔ 표가 살짝 떠오르며 바뀌어요 */
+@keyframes editor-swap { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+.editor-swap { animation: editor-swap 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* 펼침 메뉴(메모 189): 칸 쪽에서 살짝 커지며 열려요 */
+@keyframes menu-in { from { opacity: 0; transform: scale(0.97) translateY(-4px); } to { opacity: 1; transform: none; } }
+.menu-in { animation: menu-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* 툴 등장(메모 187, 토스 임팩트): 흐림에서 또렷하게 + 살짝 작아지며 자리 잡기 */
+@keyframes editor-focus { from { opacity: 0; filter: blur(24px); transform: scale(1.04); } to { opacity: 1; filter: blur(0); transform: none; } }
+/* 메모 213: 화면에 들어오면(Reveal data-shown) 그림 안 차트가 자라고 · 카드는 차례로 올라와요 — 모든 페이지 공통 */
+@keyframes tc-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes rv-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.tc-grow { transform-box: fill-box; transform-origin: 50% 100%; }
+.tc-grow-x { transform-box: fill-box; transform-origin: 0 50%; }
+.tc-pop { transform-box: view-box; }
+.tc-draw { stroke-dasharray: 1; }
+.reveal:not([data-shown]) .tc-grow { transform: scaleY(0); }
+.reveal:not([data-shown]) .tc-grow-x { transform: scaleX(0); }
+.reveal:not([data-shown]) .tc-pop { opacity: 0; transform: scale(0.86); }
+.reveal:not([data-shown]) .tc-draw { stroke-dashoffset: 1; }
+.reveal:not([data-shown]) .tc-fade { opacity: 0; }
+.reveal:not([data-shown]) .rv-child { opacity: 0; transform: translateY(16px); }
+.reveal[data-shown] .tc-grow { animation: dc-grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.reveal[data-shown] .tc-grow-x { animation: tc-grow-x 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.reveal[data-shown] .tc-pop { animation: dc-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.reveal[data-shown] .tc-draw { animation: dc-draw 1s cubic-bezier(0.45, 0, 0.15, 1) 0.15s both; }
+.reveal[data-shown] .tc-fade { animation: editor-fade 0.8s ease 0.3s both; }
+.reveal[data-shown] .rv-child { animation: rv-up 0.6s var(--ease-out-soft) calc(var(--i, 0) * 45ms) both; }
+/* ───────── 밤 모드(12/01 사용자: 밤낮 바꾸는 모드) ─────────
+   html[data-theme="dark"]에서 바탕·글자·선 의미 토큰과 밝은 회색·연보라 단계만 바꿔요. 브랜드 보라·차트 색·밤 섹션(inverse)은 그대로.
+   값: 토스 다크 문법 — 무채색에 가까운 짙은 회색 판(#1B1B21) 위 한 톤 밝은 칸, 작업 판(canvas)은 더 짙게(#111116) 깔아 카드가 떠 보이게.
+   글자 대비(바탕 #1B1B21): primary 15.6 · secondary 7.0 · tertiary 4.3(보조 글자만) · brand(violet-300) 6.3 */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-grey-50: #1f1f26;
+  --color-grey-100: #26262e;
+  --color-grey-200: #33333d;
+  --color-violet-50: #271c37;
+  --color-violet-100: #35264c;
+  --color-canvas: #111116;
+  --color-canvas-strong: #2a2a33;
+  --color-bg-primary: #1b1b21;
+  --color-bg-secondary: #202027;
+  --color-bg-tertiary: #26262e;
+  --color-text-primary: #f2f1f6;
+  --color-text-secondary: #aaa6b9;
+  --color-text-tertiary: #7d7891;
+  --color-text-disabled: #5d596d;
+  --color-text-brand: var(--color-violet-300);
+  --color-border-default: #2e2e38;
+  --color-border-strong: #4a4658;
+  --color-icon-primary: #f2f1f6;
+  --color-icon-secondary: #aaa6b9;
+  --color-icon-brand: var(--color-violet-400);
+  --color-icon-strong: #e7e5ef;
+  --color-bg-success-subtle: #12302a;
+  --color-bg-warning-subtle: #3a2414;
+  --color-bg-error-subtle: #3a1a16;
+  --color-bg-danger: var(--color-red-700); /* 12/05: 밝은 모드와 같은 값 — 흰 글자 5.26:1 */
+  --color-text-warning: #f59e5b;
+  --color-text-nav: #e7e5ef;
+  --color-text-nav-inverse: #e7e5ef;
+  --color-text-eyebrow: #c4c0d3;
+  --color-bg-header: rgb(27 27 33 / 0.75);
+  --color-bg-control-subtle: #26262e;
+}
+/* 밤 모드의 밝은 하늘들 → 같은 자리에서 짙은 보라 빛으로 */
+html[data-theme="dark"] .start-sky {
+  background-image: radial-gradient(
+    111.8% 144% at 51.1% 113%,
+    color-mix(in oklab, var(--color-violet-700) 60%, var(--color-bg-primary)) 0px,
+    color-mix(in oklab, var(--color-violet-800) 28%, var(--color-bg-primary)) 32.28%,
+    var(--color-bg-primary) 74.12%
+  );
+}
+html[data-theme="dark"] .auth-sky {
+  background-image:
+    radial-gradient(45% 35% at 18% 30%, color-mix(in oklab, var(--color-violet-700) 45%, transparent), transparent),
+    radial-gradient(55% 40% at 75% 80%, color-mix(in oklab, var(--color-violet-600) 35%, transparent), transparent),
+    linear-gradient(160deg, var(--color-night-900), var(--color-bg-primary) 60%, var(--color-night-900));
+}
+html[data-theme="dark"] .footer-light {
+  background-image: linear-gradient(180deg, var(--color-bg-primary) 0%, color-mix(in oklab, var(--color-violet-800) 35%, var(--color-bg-primary)) 100%);
+}
+/* 밤낮 전환 순간 색이 한꺼번에 부드럽게 바뀌어요(전환 중에만 붙는 클래스) */
+html.theme-switching, html.theme-switching * {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, fill 0.3s ease !important;
+}
+/* 글자가 칸을 넘치면 끝이 흐려져요(메모 221 — 말줄임표 대신). 짧은 글자는 흐린 구간까지 닿지 않아 그대로 */
+.fade-end {
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+}
+/* 이용 안내 '둘 다 무료' 띠(12/03 메모 328: 회색 면 대신 연보라 번짐)
+   메모 331: 경계선이 보이지 않게 — 번짐 원이 띠 위아래 끝에서 잘려 줄처럼 보였어요(낮 255 → 251, 밤 33 → 38).
+   번짐은 ::before 한 장에 그리고, 위아래로 64px씩 앞뒤 섹션의 여백까지 넘어가게 한 뒤
+   세로 마스크로 끝을 완전히 투명하게(가운데로 갈수록 천천히 짙어지게) 만들어 앞뒤 섹션과 이어지게 해요.
+   violet-50 · 100은 밤 모드에서 어두운 보라로 바뀌어 밤 규칙이 따로 필요 없어요 */
+.band-glow {
+  position: relative;
+  isolation: isolate;
+}
+.band-glow::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--spacing) * -16) 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(42% 50% at 27% 50%, color-mix(in oklab, var(--color-violet-100) 80%, transparent), transparent),
+    radial-gradient(42% 50% at 76% 54%, color-mix(in oklab, var(--color-violet-100) 55%, transparent), transparent),
+    linear-gradient(180deg, transparent, var(--color-violet-50) 50%, transparent);
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(0 0 0 / 0.08) 10%,
+    rgb(0 0 0 / 0.3) 20%,
+    rgb(0 0 0 / 0.65) 30%,
+    black 40%,
+    black 60%,
+    rgb(0 0 0 / 0.65) 70%,
+    rgb(0 0 0 / 0.3) 80%,
+    rgb(0 0 0 / 0.08) 90%,
+    transparent 100%
+  );
+}
+/* 세로 목록이 칸 아래를 넘치면 아래 끝이 흐려져요(히어로 앱 창 차트 유형 목록 — 12/03) */
+.fade-bottom {
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, black calc(100% - 48px), transparent);
+}
+/* 히어로 앱 창 막대(DOM) — 차트 디자인과 같은 위 옅고 아래 진한 그라데이션(메모 212) */
+.bar-grad-hi { background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-chart-1) 34%, white), var(--color-chart-1)); }
+.bar-grad-base { background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-grey-200) 45%, white), var(--color-grey-200)); }
+/* 업로드 완료 · 차트 선택 체크가 톡 튀어나와요 */
+@keyframes start-pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  70% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.start-pop {
+  animation: start-pop 0.4s var(--ease-out-soft) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-in, .start-pop, .fx-dot, .fx-streak, .fx-bloom, .dc-bar, .dc-grow-x, .dc-draw, .dc-fade, .dc-pop, .editor-swap, .tool-build, .tool-in, .menu-in, .tc-grow, .tc-grow-x, .tc-pop, .tc-draw, .tc-fade, .rv-child { animation: none !important; transform: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; }
+}
+/* 하위 페이지 푸터(메모 143) — 흰 본문에서 끊김 없이 시작해 아래 워드마크 자리에서 라벤더로. 글자는 흰~violet-50 구간에만 놓여요 */
+.footer-light {
+  background-image: linear-gradient(180deg, var(--color-bg-primary) 0%, var(--color-violet-50) 55%, var(--color-lavender-100) 100%);
+}
+/* 메모 203: 판 안 목업을 크게 키워 왼쪽 위에서 시작해 오른쪽·아래 가장자리 밖으로(판이 잘라 줘요) */
+.media-bleed {
+  position: absolute;
+  left: 9%;
+  top: 12%;
+  width: 118%;
+}
+/* 바로가기 카드(LinkCards) — 토스 뉴스룸 끝 카드처럼 하나는 밝은 브랜드 그라데이션, 하나는 어두운 바탕에 빛.
+   흰 글자는 왼쪽 아래(가장 짙은 곳)에만 놓여요 */
+.link-card-brand {
+  background-image:
+    radial-gradient(60% 80% at 92% 100%, color-mix(in oklab, var(--color-plum-300) 70%, transparent), transparent),
+    linear-gradient(125deg, var(--color-plum-600), var(--color-plum-500) 55%, var(--color-plum-300));
+}
+/* 바로가기 카드 안 배치(메모 206): 제목은 왼쪽 60%까지, 3D 차트는 오른쪽 아래(카드 폭의 44%, 최대 280) */
+.link-card-title { max-width: 60%; }
+.link-card-art { position: absolute; bottom: -8px; right: 16px; width: 44%; max-width: 280px; }
+@media (min-width: 768px) { .link-card-art { right: 32px; } }
+.link-card-dark {
+  background-image:
+    radial-gradient(90% 140% at 95% -10%, color-mix(in oklab, var(--color-violet-400) 55%, transparent), transparent 60%),
+    radial-gradient(60% 90% at 70% 0%, color-mix(in oklab, var(--color-ice-200) 18%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--color-night-900), var(--color-night-950) 60%);
+}
+@utility bg-gradient-brand {
+  background-image: var(--gradient-brand);
+  background-size: 130% 100%;
+  background-position: 0% 50%;
+}
+/* 마무리 띠 — 짙은 보라(글자 자리)에서 오른쪽 아래로만 빛이 번져요. 흰 글자는 violet-600·500 위에만 놓여요(7:1 이상) */
+.cta-band {
+  background-image:
+    radial-gradient(55% 95% at 100% 100%, color-mix(in oklab, var(--color-ice-200) 60%, transparent), transparent),
+    radial-gradient(45% 80% at 85% 0%, color-mix(in oklab, var(--color-violet-300) 55%, transparent), transparent),
+    linear-gradient(120deg, var(--color-violet-600), var(--color-violet-500) 60%);
 }
 
-/* The home page hides the page scrollbar (scrolling still works). Other pages keep theirs. */
-html:has(.home-page) {
-  scrollbar-width: none;
+/* 편집 툴 슬라이더(12/01, 팀 서비스 옵션 슬라이더 자리 · 토스 문법): 회색 면 트랙 + 보라 채움(--p) + 흰 손잡이와 보라 테 */
+.mac-range { appearance: none; -webkit-appearance: none; width: 100%; height: 24px; background: transparent; cursor: pointer; }
+.mac-range::-webkit-slider-runnable-track { height: 6px; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--color-bg-brand) var(--p, 50%), var(--color-canvas-strong) var(--p, 50%)); }
+.mac-range::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: var(--color-canvas-strong); }
+.mac-range::-moz-range-progress { height: 6px; border-radius: var(--radius-pill); background: var(--color-bg-brand); }
+.mac-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; margin-top: -7px; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--color-bg-primary); border: 2px solid var(--color-bg-brand); transition: transform 0.15s var(--ease-out-soft); }
+.mac-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: var(--radius-pill); background: var(--color-bg-primary); border: 2px solid var(--color-bg-brand); }
+.mac-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.mac-range:focus-visible { outline: none; }
+.mac-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-violet-400); outline-offset: 2px; }
+
+/* ───────── 12/02 다크 모드 점검: 새 의미 토큰(Tailwind @theme 밖 — 문자열 var()로만 쓰여도 항상 내보내져요) ─────────
+ * chart-*: 차트 SVG 안 글자·선(밤 모드에선 밝게). 낮 값은 기존과 같아요.
+ * chart-tint: 한 색 계열에서 단계를 나눌 때 섞는 색(낮 = 흰색 → 옅은 단계, 밤 = 밝은 라일락 → 밝은 단계).
+ *   12/02 QA: 밤에 바탕색을 섞으면 두 번째 계열이 바탕에 묻혀서, 밤에도 '밝아지는' 쪽으로 바꿨어요.
+ * chart-on-tint: 옅은(밝은) 단계 위 숫자 — 낮 · 밤 모두 진한 글자.
+ * chart-total: 폭포 차트 합계 막대(낮 = 진한 남색, 밤 = 회보라 — 흰 막대처럼 튀지 않게).
+ * bg-band: 토스 광고 띠처럼 카드를 올려 두는 회색 띠(밤엔 카드보다 어둡게 — 위계가 뒤집히지 않게).
+ * bg-elevated: 색 칸 위에 올린 흰 카드(밤엔 한 단계 밝게).
+ * control-knob: 스위치 손잡이 — 낮·밤 모두 흰색(메모 284). */
+:root {
+  --color-chart-ink: var(--color-text-primary);
+  --color-chart-label: var(--color-grey-700);
+  --color-chart-muted: var(--color-text-secondary);
+  --color-chart-faint: var(--color-text-tertiary);
+  --color-chart-strong: var(--color-night-800);
+  --color-chart-pill: var(--color-canvas);
+  --color-chart-tint: var(--color-bg-primary);
+  --color-chart-on-tint: var(--color-night-950);
+  --color-chart-total: var(--color-night-800);
+  --color-chart-rest: var(--color-grey-200); /* 원형 '기타' 조각 · 범례 점 */
+  --color-bg-band: var(--color-bg-tertiary);
+  --color-bg-elevated: var(--color-bg-primary);
+  --color-control-knob: #ffffff;
+  /* 연보라 면 위 보라 글자(칩·표 머리) — 밤엔 밝은 보라 */
+  --color-text-on-brand-subtle: var(--color-violet-700);
+  /* 꺼진 버튼(메모 272 규칙) — 밤엔 어두운 회색 면 + 흐린 글자(낮의 회색 면 + 흰 글자는 밤에 너무 밝아요) */
+  --color-bg-disabled: var(--color-grey-400);
+  --color-text-on-disabled: #ffffff;
 }
-html:has(.home-page)::-webkit-scrollbar {
-  display: none;
+html[data-theme="dark"] {
+  --color-chart-label: #c4c0d3;
+  --color-chart-strong: #e7e5ef;
+  --color-chart-pill: #2a2a33;
+  --color-chart-tint: #d6c6f2;
+  --color-chart-on-tint: #1f1931;
+  --color-chart-total: #8d88a3;
+  --color-chart-rest: #4a4658;
+  --color-bg-band: #131318;
+  --color-bg-elevated: #2a2a32;
+  --color-text-on-brand-subtle: var(--color-violet-300);
+  --color-bg-disabled: #34343e;
+  --color-text-on-disabled: #8a85a0;
+}
+
+/* Toasts (components/ui/Toast.tsx, MAC-Studio only — not in the designer's source yet).
+   sonner draws the box; these only map it onto the design tokens. */
+.mac-toast {
+  box-shadow: var(--shadow-float) !important;
+  font-family: var(--font-sans);
+}
+.mac-toast-action {
+  background: var(--color-bg-brand) !important;
+  color: var(--color-text-on-brand) !important;
+  font-weight: 700;
+}
+.mac-toast-action:hover {
+  background: var(--color-bg-brand-hover) !important;
+}
+.mac-toast-close {
+  background: var(--color-bg-primary) !important;
+  border-color: var(--color-border-default) !important;
+  color: var(--color-text-secondary) !important;
 }

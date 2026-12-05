@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { LegalPage } from "@/components/legal-page";
+import { LegalPage } from "@/components/page/LegalPage";
 import { COMPANY } from "@/lib/company";
 import {
   FREE_UPLOAD_MB,
@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata("/terms");
 function Article({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="mt-4 text-[16px] font-bold text-[color:var(--c-text-0c1b4c)]">
+      <h2 className="mt-5 text-title-sm font-bold text-text-primary first:mt-0">
         {title}
       </h2>
       {children}
@@ -26,11 +26,10 @@ function Article({ title, children }: { title: string; children: ReactNode }) {
 // legal before launch (docs/EH_TODO.md). Keep the version in sync with NEXT_PUBLIC_TERMS_VERSION.
 export default function TermsPage() {
   return (
-    <LegalPage title="이용약관" path="/terms" eyebrow="Terms">
-      <p className="rounded-lg bg-[color:var(--c-bg-f3f7ff)] px-4 py-3 text-[13px]">
-        임시 약관이에요(버전 v1). 정식 출시 전에 검토를 거쳐 내용이 바뀔 수
-        있어요. 바뀌면 이 페이지에 먼저 알려요.
-      </p>
+    <LegalPage
+      doc="terms"
+      notice="임시 약관이에요(버전 v1). 정식 출시 전에 검토를 거쳐 내용이 바뀔 수 있어요. 바뀌면 이 페이지에 먼저 알려요."
+    >
 
       <Article title="제1조 (목적)">
         <p>

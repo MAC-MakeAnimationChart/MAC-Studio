@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/legal-page";
+import { LegalPage } from "@/components/page/LegalPage";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata("/privacy");
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="개인정보처리방침" path="/privacy" eyebrow="Privacy">
+    <LegalPage doc="privacy">
       <p>
         개인정보처리방침은 서비스 정식 공개 전에 확정해 이곳에 게시할
         예정이에요. 지금은 내용이 확정되지 않은 임시 안내 페이지예요.

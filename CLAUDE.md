@@ -12,6 +12,7 @@ MAC(Make A Chart)의 무료 버전 **Studio**. CSV·XLSX를 올리면 차트를 
 - **백엔드는 아직 없습니다.** 로그인·저장·이메일 인증은 브라우저 저장소를 쓰는 **데모 구현**입니다
   (`lib/auth.ts`, `lib/saved.ts`, `lib/email-verification.ts`, `lib/auth-api.ts`의 mock).
   이 데모 코드의 보안 수준을 높이려고 하지 마세요. 서버가 생기면 통째로 바뀝니다.
+- **FE 서버 경유 원칙**: 파일 읽기·차트 그리기·내보내기는 브라우저 안에서만 합니다. 로그인·저장처럼 BE가 필요한 호출만 브라우저 → 이 사이트의 `/api/v1/*` → Next.js `rewrites`(`BE_ORIGIN`) → BE 순서로 갑니다. 브라우저에서 BE 주소로 직접 `fetch`하지 말고 `lib/api-client.ts`의 `api()`만 쓰세요.
 - 사용자에게 보이는 글은 **한국어 해요체**("저장했어요", "다시 시도해 주세요")입니다. 코드 주석과
   변수명은 영어입니다.
 - 이 프로젝트의 Next.js는 학습 데이터와 다른 버전(16)입니다. Next 관련 코드를 쓰기 전에
@@ -32,56 +33,60 @@ npm run seo:check  # npm start로 띄운 사이트의 검색엔진 설정 점검
 
 ## 폴더 구조
 
+**12/05부터 화면은 디자이너의 퍼블리싱 원본(mac-web)을 그대로 옮긴 것입니다.** 디자인 규칙은
+[docs/design-system/DESIGN.md](docs/design-system/DESIGN.md)에 있습니다. 화면 모양·간격·색·움직임을 바꾸는 변경은
+디자이너 확인 없이 합치지 않습니다(전 페이지가 원본과 마크업·픽셀까지 같은 상태로 옮겨졌습니다).
+
 ```
-app/            페이지 (/, /studio, /studio/editor, /studio/loading, /mypage, /guide, /login, /signup, /terms, /privacy, /auth/*)
-                (/studio의 실제 화면은 components/studio-flow.tsx, page.tsx는 미리보기를 그려 넘기는 서버 컴포넌트)
-components/     화면 조각. 차트는 components/charts/
-lib/            차트 옵션·데이터 처리, 파일 파싱, 내보내기, 인증·저장
-docs/TODO.md    해야 할 일
-docs/SEO.md     검색엔진 최적화 가이드와 점검 목록
-docs/EH_TODO.md 사람이 해야 하는 일·사람의 결정이 필요한 일(AI가 대신 정하지 않는 것)
-docs/DEPLOY_AWS.md AWS(EC2) 배포: GitHub Actions 워크플로·서버 설정·되돌리기. 배포 설정을 건드리기 전에 읽을 것
-docs/BE_INTEGRATION.md 백엔드(MAC-BE) 연동 체크리스트. 백엔드 연결 작업(TODO 6단계) 전에 먼저 읽을 것
+app/                페이지: / (홈), /studio (서비스 소개), /charts, /guide/data, /usage, /start (올리기→확인→선택→편집),
+                    /mypage, /login, /signup, /reset-password, /withdraw, /terms, /privacy, /auth/* (소셜 로그인 팝업)
+                    옛 주소(/guide, /pricing, /studio/editor, /studio/loading)는 next.config.ts에서 새 주소로 넘깁니다.
+components/ui/      기본 부품(Button(위험 버튼 variant="danger" 포함), Field, Dropdown, Accordion, Icon, ChartGlyph, Reveal,
+                    ThemeToggle, Toast(알림, sonner를 토큰으로 감쌈), Spinner(불러오는 중) …)
+components/page/    페이지 부품: StartFlow(시작하기), EditorTool(편집 툴), MyPage, AuthForm, AuthLayout, PageParts,
+                    차트 그리기 DataChart(기존 12종) · DataChartPlus(새 16종) · chartKit(공통)
+components/sections/ 홈 구간과 SiteHeader / SiteFooter
+components/mock/    홈·소개 페이지의 앱 화면 그림(예시 데이터로 그린 일러스트)
+components/fx/      배경 효과
+content/            화면에 보이는 모든 글(common.ts, home.ts, pages.ts). 문구는 여기서만 고칩니다.
+lib/session.ts      화면이 로그인·저장을 부르는 단 하나의 입구 → 아래 팀 기능으로 연결
+lib/ (팀 기능)      auth.ts · auth-api.ts · api-client.ts · social-auth.ts · email-verification.ts (로그인),
+                    saved.ts · saved-sync.ts (저장, BE 미러), storage-*.ts, seo.ts, limits.ts, company.ts
+lib/ (화면 계산)     chartCatalog.ts(28종 목록), chartColumns.ts(새 16종 열 고르기), dataCheck.ts(데이터 점검),
+                    readTable.ts(CSV·XLSX 읽기), exportChart.ts(JPG·PNG·TIFF·CSV), table-dates.ts,
+                    motion.ts(스크롤 연출, 라이브러리 motion), reduced-motion.ts(움직임 줄이기 설정 읽기)
+docs/               TODO · SEO · EH_TODO · DEPLOY_AWS · BE_INTEGRATION · FRONTEND_HANDOFF(12/05 이식 인수인계) · design-system/DESIGN.md
 ```
 
-사용자 흐름: 업로드(`/studio`) → 데이터 확인 → 차트 선택 → `/studio/loading` → 편집(`/studio/editor`).
-차트는 한 번에 **하나씩** 만들고, 저장하면 데이터셋 폴더 아래에 쌓입니다(마이페이지).
-작업 중인 상태는 `lib/workspace.ts`가 들고 있습니다.
+사용자 흐름: `/start` 한 페이지에서 파일 올리기 → 데이터 확인 → 차트 선택 → 편집 및 다운로드.
+저장하면 데이터셋 폴더 아래에 쌓입니다(마이페이지). 비회원이 저장을 누르면 만들던 차트를 잠깐 맡겨 두었다가 로그인·가입하는 순간 저장합니다.
 
-## 차트 추가하는 법 (가장 자주 할 일)
+**쓰지 않는 옛 화면 코드:** `components/charts/*`, `components/*.tsx`(소문자 파일 중 analytics · json-ld · session-restore ·
+storage-cleanup · social-callback · mock-provider · reset-password-form · withdraw-form · confirm-dialog 를 뺀 나머지),
+`lib/chart-spec.ts` 외 차트 계산 파일 일부는 리디자인 전 화면이 쓰던 것입니다. 새 화면은 이 파일들을 import하지 않습니다
+옛 홈(`components/home/*`), 옛 머리·꼬리(`site-header.tsx`, `site-footer.tsx`), 옛 라우트(`app/guide/page.tsx`, `app/studio/editor/*`,
+`app/studio/loading/*`, `app/mypage/layout.tsx`)도 팀 리뷰 전까지 남겨 둡니다(옛 라우트는 next.config.ts 이동 규칙 때문에 열리지 않아요).
+(삭제 여부는 docs/EH_TODO.md). 새 작업에 쓰지 마세요. 로고는 팀 파일 이름 `components/brand/logo.tsx`를 씁니다(대소문자만 다른 이름 바꾸기 금지).
 
-`components/charts/README.md`에 자세히 있습니다. 요약:
+## 화면에서 로그인·저장이 연결되는 방식
 
-1. `components/charts/<이름>-chart.tsx`를 만들어 컴포넌트(`{ spec, data }` → SVG)와 `ChartDefinition`을 export
-   (`bar-chart.tsx`를 복사해서 시작하세요. `ChartFrame`으로 감싸면 제목·배경·여백·글꼴이 공짜입니다).
-2. `components/charts/registry.ts`의 `CHARTS`에 추가.
-3. **`ChartDefinition.type`은 `lib/chart-catalog.ts`의 한글 이름과 글자 하나까지 같아야 합니다**
-   (예: `'도넛 차트'`). 같아야 홈의 차트 목록에 "이용 가능"으로 바뀝니다.
-4. 이 차트가 쓰는 옵션만 `supports`에 켭니다. 옵션 패널은 `supports`에 따라 항목을 숨깁니다.
-5. **샘플 데이터는 `lib/sample-data.ts`에 28종 모두 이미 연결돼 있습니다.** 차트를 등록하면 홈의 차트 목록과 `/studio` 차트 선택에서
-   마우스를 올렸을 때 예시 그림이 **자동으로 나옵니다**(따로 연결할 것이 없습니다). 만든 차트에 그 샘플 표가 안 맞으면
-   (열 개수·모양이 다르면) 그 차트 전용 표를 `SAMPLE_TABLES`에 새로 만들고 `SAMPLE_OF`에서 그 표를 가리키게 하세요.
-6. 이 차트에 맞는 분류(막대형, 선·면적형 등)는 `lib/chart-catalog.ts`에 이미 정해져 있습니다. 분류를 바꾸고 싶으면 거기서 한 줄만 옮깁니다.
+- 화면은 `lib/session.ts`의 `useSession` · `signIn` · `signOut` · `useSavedSets` · `saveChart` · `holdPending`만 부릅니다.
+  안쪽은 팀 기능 그대로입니다: 로그인 표시 `lib/auth.ts`, 서버 호출 `lib/auth-api.ts`(mock 스위치 `NEXT_PUBLIC_IS_MOCK`),
+  저장 `lib/saved.ts`(`mac-studio:saved:v3:*`) + mock이 아니면 `mirrorToServer`(`lib/saved-sync.ts`).
+- 저장하는 차트는 그대로 `ChartSpec`(BE의 `figure`)입니다. 차트 유형은 `lib/chartCatalog.ts`의 한글 이름(팀 카탈로그와 같은 글자),
+  고른 열은 `labelCol` · `valueCol` · `extraCols` · `xCol` 등에 들어갑니다. 화면 쪽 모양(`MyChart`)과의 변환은 `lib/session.ts` 한 곳.
+- 편집 화면의 상태(옵션 · 배경 · 행 범위 · 정렬 · 개수, `SavedEditorState` in `components/page/EditorTool.tsx`)는 `figure.editor`에 함께 저장되고,
+  ChartSpec에 같은 뜻의 칸(subtitle · footer · legend · rowMode · sort · topN · errorCol …)도 채웁니다. 다시 열면 `initialState`로 복원됩니다.
+- 회원가입은 팀 서버 규칙대로 두 단계(정보 입력 → 이메일 인증코드)입니다. 소셜 로그인은 `lib/social-auth.ts` 팝업, 비밀번호 찾기는 `/reset-password`.
 
-새 옵션이 필요하면: `lib/chart-spec.ts`의 `ChartSpec`에 필드와 기본값을 추가하고(예전에 저장한 차트는
-기본값이 자동으로 채워집니다), `components/chart-options-panel.tsx`에 컨트롤을 추가하고, 차트에서 읽습니다.
+## 차트 (28종)
 
-## 차트 미리보기 (빌드 때 그려 둡니다)
+- 목록·분류·이름: `lib/chartCatalog.ts` (`CATALOG`, 이름은 팀 `lib/chart-catalog.ts`와 글자 하나까지 같습니다).
+- 그리기: 기존 12종은 `components/page/DataChart.tsx`, 새 16종은 `components/page/DataChartPlus.tsx`(지도 모양만 `WorldShapes.tsx`, "use client").
+  둘 다 960×600 판 위에 같은 문법(제목·범례 알약·그라데이션)으로 그립니다. 색은 `--color-chart-1..8` 토큰.
+- 새 16종이 쓰는 열(날짜·출발/도착·숫자 열 여러 개)은 `lib/chartColumns.ts`, 차트별 안내 문구는 `content/pages.ts`.
+- `DataChart`는 서버 컴포넌트(소개 페이지의 앱 그림)에서도 쓰입니다. 훅이 필요한 조각은 별도 "use client" 파일로 뺍니다.
 
-- 미리보기 그림은 **사용자 기기에서 계산하지 않습니다.** 서버 컴포넌트(`app/page.tsx`, `app/studio/page.tsx`)가
-  `renderPreviews()`(`components/preview-nodes.tsx`)로 **빌드할 때 한 번** 차트를 그려서, 화면 컴포넌트
-  (`HoverPreview`, `ChartPicker`)에 완성된 결과만 넘깁니다. 차트 그리는 코드가 그대로라서 실제 모양과 어긋나지 않습니다.
-- 그래서 `app/studio/page.tsx`는 **서버 컴포넌트로 유지**하세요. `"use client"`를 붙이면 안 됩니다. 실제 화면은
-  `components/studio-flow.tsx`(클라이언트)에 있습니다.
-- `react-dom/server`(HTML/SVG 문자열 만들기)는 Next.js 서버 컴포넌트 안에서 쓸 수 없습니다(빌드 에러). 그림을 파일로
-  만들려고 하지 말고, 지금 방식(서버 컴포넌트가 그려서 prop으로 전달)을 따르세요.
-- 예시 데이터는 **`lib/sample-data.ts` 한 파일**에만 있습니다. 표(`SAMPLE_TABLES`, 15개)와 "어느 차트가 어느 표를 쓰는가"
-  (`SAMPLE_OF`)로 나뉘어 있어서, **비슷한 차트는 같은 표를 같이 씁니다**(예: 막대·선·면적은 월별 방문자, 박스·바이올린·히스토그램은
-  반별 점수). 숫자를 바꾸고 싶으면 표를 고치면 그 표를 쓰는 차트의 미리보기가 모두 바뀝니다. 표의 `about`에 그 표가 어떤 모양의
-  예시인지 적혀 있습니다. 표가 늘어도 사용자 로딩은 늘지 않습니다(이 파일은 서버에서만 읽고, 사용자에게는 완성된 그림만 갑니다).
-  차트가 하나 늘 때마다 CHART_NEEDS(`lib/data-guide.ts`, 사용자에게 보이는 데이터 안내)와 표 모양이 어긋나지 않는지 같이 봅니다.
-- 미리보기는 샘플 데이터로 그린 **예시**입니다. "내 데이터로 미리보기"가 필요하면 별도 작업으로 하세요(큰 데이터는 느려질 수 있어
-  앞쪽 일부 행만 써야 합니다).
 
 ## 검색엔진 최적화(SEO) 규칙
 
@@ -111,6 +116,8 @@ docs/BE_INTEGRATION.md 백엔드(MAC-BE) 연동 체크리스트. 백엔드 연�
 | 로그인 표시(`mac-studio:user`) | localStorage | 마지막 사용 후 30일 |
 | 계정별 저장 데이터(`mac-studio:saved:v3:*`) | localStorage | 그 계정을 마지막으로 쓴 뒤 90일 |
 | 옛 형식 저장 데이터(`saved:v1`, `v2`) | localStorage | 바로 삭제 |
+| 비회원이 저장하려던 차트(`mac-studio:pending-save`) | sessionStorage | 탭을 닫으면 사라짐 |
+| 밝은·어두운 모드 선택(`mac-theme`) | localStorage | 계속(값 하나) |
 
 - **새 키를 만들면** `lib/storage-keys.ts`에 등록하고, 보관 기간을 정해 `sweepStorage()`에 정리 규칙을 추가하세요.
   기간 없이 계속 쌓이는 키는 만들지 않습니다. 가능하면 `sessionStorage`를 먼저 고려하세요.
@@ -126,6 +133,7 @@ docs/BE_INTEGRATION.md 백엔드(MAC-BE) 연동 체크리스트. 백엔드 연�
 | --- | --- |
 | `components/charts/*`, `lib/chart-*.ts`, `lib/export.ts`, `lib/saved.ts`, `lib/auth.ts` 등 | 세미콜론 없음, 작은따옴표, 한 줄 최대 약 210자 |
 | `app/*`, `components/*`(charts 제외), `lib/csv.ts`, `lib/workspace.ts`, `lib/auth-api.ts`, `lib/social-auth.ts` 등 | Prettier 기본값 (세미콜론, 큰따옴표) |
+| 디자이너 원본에서 온 화면 파일(`components/{ui,page,sections,mock,fx,brand}`, `content/*`, `lib/chartCatalog.ts` 등) | 세미콜론·큰따옴표, 한 줄이 길 수 있음. **주석은 원본 그대로 한국어**(원본과 줄 단위로 비교·동기화하려고 그대로 둡니다). 포맷터를 돌리지 마세요. |
 
 **애매하면 수정할 파일을 열어서 확인하세요.** 줄 끝에 `;`가 없으면 위쪽 스타일입니다. 새 파일은 같은 폴더의 이웃 파일을 따라갑니다.
 
@@ -137,11 +145,13 @@ docs/BE_INTEGRATION.md 백엔드(MAC-BE) 연동 체크리스트. 백엔드 연�
 
 ## 색상과 다크 모드
 
-- 색은 `bg-[color:var(--c-bg-ffffff)]`처럼 **`--c-<역할>-<hex>` 토큰**으로 씁니다. 라이트/다크 값은
-  `app/globals.css` 한 곳에 있습니다.
-- **새 색을 쓰면 `globals.css`의 `:root`와 `.dark` 양쪽에 토큰을 추가**하세요. 안 하면 색이 안 나옵니다.
-- 차트·사이트 공용 색은 `lib/chart-palette.ts`의 `PALETTE`(8색)입니다. 임의의 색 대신 이걸 쓰세요.
-- 사이트 글꼴은 Pretendard, **차트 안의 글꼴은 별개**입니다(`lib/chart-fonts.ts`, 이미지로 내보내야 해서 시스템 글꼴).
+- 토큰은 `app/globals.css` 한 곳에 있습니다(원시 색 `--color-violet-500` 등 → 역할 토큰 `--color-text-primary`, `--color-bg-primary`,
+  `--color-border-default`, `--color-status-error`, `--color-bg-danger` …). 화면에서는 역할 클래스(`text-text-primary`, `bg-bg-primary`)만 씁니다.
+  위험 버튼(탈퇴·삭제 확인)은 `bg-bg-danger`(흰 글자 5.26:1), 오류 글자·테두리는 `status-error`입니다.
+  글자 크기는 `text-title-lg` · `text-body-md` 같은 글자 스타일, 둥글기는 `rounded-md`(12) 같은 단계만 씁니다. hex·px 값을 직접 쓰지 마세요.
+- 다크 모드는 `<html data-theme="dark">`이고 선택은 localStorage `mac-theme`에 남습니다(`components/ui/ThemeToggle.tsx`, 기본은 밝은 모드).
+  다크 값은 `globals.css`의 `[data-theme="dark"]` 블록에 역할 토큰별로 있습니다. 새 역할 토큰을 만들면 양쪽에 다 넣습니다.
+- 사이트 글꼴은 Pretendard. 자세한 규칙과 이유는 docs/design-system/DESIGN.md.
 
 ## Next.js 16에서 이미 겪은 함정
 
