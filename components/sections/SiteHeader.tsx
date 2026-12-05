@@ -105,7 +105,7 @@ export function SiteHeader() {
           <ul className="nav-menu absolute left-1/2 top-1/2 hidden h-full -translate-x-1/2 -translate-y-1/2 items-stretch gap-8 lg:flex">
             {nav.map((n) => (
               <li key={n.label} className="flex">
-                <Link href={n.href} aria-current={isCurrent(n.href) ? "page" : undefined} className="nav-item flex h-full items-center text-body-md font-medium">
+                <Link href={n.href} aria-label={n.label} aria-current={isCurrent(n.href) ? "page" : undefined} className="nav-item flex h-full items-center text-body-md font-medium">
                   <span className="nav-label" data-text={n.label}>
                     {n.label}
                   </span>

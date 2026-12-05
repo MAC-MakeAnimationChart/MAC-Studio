@@ -863,7 +863,23 @@ function Pie({
     const t = tone(i);
     return t.op >= 1 ? t.color : mix(t.color, (1 - t.op * 0.88) * 100, bg);
   };
-  const legend: Legend[] = list.map((d, i) => ({ name: d.l, color: seen(i), value: `${Math.round((d.v / total) * 100)}%` }));
+  // 반올림하면 합이 101%가 될 수 있어(QA #13) 가장 큰 나머지를 가진 조각부터 1씩 나눠 합을 100%로 맞춰요
+  const pcts = (() => {
+    const raw = list.map((d) => (d.v / total) * 100);
+    const out = raw.map(Math.floor);
+    let left = 100 - out.reduce((a, b) => a + b, 0);
+    raw
+      .map((v, i) => [v - Math.floor(v), i] as const)
+      .sort((a, b) => b[0] - a[0])
+      .forEach(([, i]) => {
+        if (left > 0) {
+          out[i]++;
+          left--;
+        }
+      });
+    return out;
+  })();
+  const legend: Legend[] = list.map((d, i) => ({ name: d.l, color: seen(i), value: `${pcts[i]}%` }));
   const ls = o.legendSize;
   const pw = (l: Legend) => Math.min(280, pillWidth(l, pillH, ls));
   const lines = o.legend && !side ? legendLines(legend, pw).length : 0;
@@ -902,7 +918,7 @@ function Pie({
             <path d={sector(cx, cy, r, a0, a, inner)} fill={`url(#${id(`p${i}`)})`} stroke={bg} strokeWidth={6} strokeLinejoin="round" />
             {o.values && d.v / total > 0.07 && (
               <text x={f(cx + lr * Math.cos(mid))} y={f(cy + lr * Math.sin(mid) + 10)} fontSize={d.v / total > 0.2 && !donut ? 30 : 24} fontWeight={700} textAnchor="middle" fill={ink(i)}>
-                {Math.round((d.v / total) * 100)}%
+                {pcts[i]}%
               </text>
             )}
           </g>

@@ -14,6 +14,7 @@ import { inferCols, toCsv, type Table } from "@/lib/readTable";
 import { byFamily, isBarType, isRound, LIVE, NEEDS, type ChartType } from "@/lib/chartCatalog";
 import { isPlus, isScaleKind, kindDefaults, noLegend, PLUS_UI, unknownCountries } from "./DataChartPlus";
 import { canDraw, colKinds, lackOf, NO_COLS, plusData, plusDefaults, type Lack, type PlusCols, type PlusData } from "@/lib/chartColumns";
+import { CHART_W, PAD_X } from "./chartKit";
 import { startPage } from "@/content/pages";
 import { holdPending, saveChart, useSession } from "@/lib/session";
 
@@ -72,6 +73,8 @@ const LIMIT = (t: ChartType) => (isRound(t) ? 400 : t === "line" || t === "area"
 
 /* ── 설정 칸 부품(토스 입력 문법: 회색 면 · 모서리 12 · 높이 44) ── */
 const CONTROL = "h-11 w-full rounded-md bg-(--color-canvas) px-3.5 text-body-md text-text-primary outline-none transition-colors placeholder:text-text-tertiary hover:bg-(--color-canvas-strong) focus-visible:ring-2 focus-visible:ring-violet-400";
+// 글자 폭이 차트 가로(960)를 넘어 말줄임되지 않도록 글자 크기에 맞춰 입력 글자 수를 제한(한글 한 글자 ≈ 글자 크기 px)
+const textMax = (size: number) => Math.max(1, Math.floor((CHART_W - PAD_X * 2) / size));
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="block">
@@ -717,6 +720,16 @@ export function EditorTool({
               </li>
             </ul>
           </div>
+          {/* 1024 미만: 데이터셋 목록이 숨겨지므로 파일 이름 + 파일 변경 버튼을 한 줄로(QA #6) */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <span className="min-w-0 flex-1 truncate rounded-md bg-violet-50 px-3 py-2.5 text-body-md font-semibold text-text-brand" title={data.name}>
+              {data.name}
+            </span>
+            <button type="button" onClick={onNewFile} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md bg-(--color-canvas) px-3.5 text-body-md text-text-secondary transition-colors hover:bg-(--color-canvas-strong) hover:text-text-primary">
+              <Icon name="plus" size={20} className="shrink-0" />
+              {c.newFile}
+            </button>
+          </div>
           {/* 1024 미만: 차트 종류를 한 줄 가로 스크롤로(차트가 바로 보이게) */}
           <div className="flex flex-col gap-4">
             <p className="px-2 text-body-sm font-semibold text-text-tertiary">{c.kinds}</p>
@@ -802,7 +815,7 @@ export function EditorTool({
                   ].map((s, si) => (
                     <div key={s.k} style={build(3 + si).style} className="tool-build flex min-w-0 flex-1 flex-col justify-center rounded-xl bg-bg-primary px-4 py-4 sm:px-6 sm:py-5">
                       <p className="text-body-sm text-text-secondary">{s.k}</p>
-                      <p className="mt-1.5 truncate text-title-md font-bold tabular-nums sm:text-title-lg">{s.v}</p>
+                      <p title={s.v} className="mt-1.5 text-title-md font-bold tabular-nums [overflow-wrap:anywhere] sm:text-title-lg">{s.v}</p>
                     </div>
                   ))}
                 </div>
@@ -1003,22 +1016,22 @@ export function EditorTool({
 
           <Group title={c.groups.title} open={!!open.title} onToggle={() => toggle("title")}>
             <Field label={c.titleText}>
-              <input value={title} placeholder={defaultTitle} maxLength={40} onChange={(e) => setTitle(e.target.value)} className={CONTROL} />
+              <input value={title} placeholder={defaultTitle} maxLength={textMax(opts.titleSize)} onChange={(e) => setTitle(e.target.value.slice(0, textMax(opts.titleSize)))} className={CONTROL} />
             </Field>
             <Switch label={c.showTitle} on={opts.showTitle} onChange={(v) => set("showTitle", v)} />
             {opts.showTitle && (
               <>
-                <Slider label={c.size} value={opts.titleSize} min={24} max={56} unit="px" onChange={(v) => set("titleSize", v)} />
+                <Slider label={c.size} value={opts.titleSize} min={24} max={56} unit="px" onChange={(v) => { set("titleSize", v); setTitle((t) => t.slice(0, textMax(v))); }} />
                 <Switch label={c.bold} on={opts.titleBold} onChange={(v) => set("titleBold", v)} />
                 <Segmented label={c.align.label} value={opts.titleAlign} onChange={(v) => set("titleAlign", v)} options={ALIGNS.map((a, i) => ({ value: a, label: c.align.options[i] }))} />
               </>
             )}
             <Field label={c.subText}>
-              <input value={opts.subtitle} placeholder={c.subPlaceholder} maxLength={60} onChange={(e) => set("subtitle", e.target.value)} className={CONTROL} />
+              <input value={opts.subtitle} placeholder={c.subPlaceholder} maxLength={textMax(opts.subSize)} onChange={(e) => set("subtitle", e.target.value.slice(0, textMax(opts.subSize)))} className={CONTROL} />
             </Field>
             {opts.subtitle.trim() && (
               <>
-                <Slider label={c.size} value={opts.subSize} min={16} max={36} unit="px" onChange={(v) => set("subSize", v)} />
+                <Slider label={c.size} value={opts.subSize} min={16} max={36} unit="px" onChange={(v) => { set("subSize", v); set("subtitle", opts.subtitle.slice(0, textMax(v))); }} />
                 <Switch label={c.bold} on={opts.subBold} onChange={(v) => set("subBold", v)} />
                 <Segmented label={c.align.label} value={opts.subAlign} onChange={(v) => set("subAlign", v)} options={ALIGNS.map((a, i) => ({ value: a, label: c.align.options[i] }))} />
               </>
