@@ -17,3 +17,6 @@ export const SOCIAL_PENDING_PREFIX = "mac-studio:social:";
 // sessionStorage: a chart a guest tried to save, held while they log in or sign up (lib/session.ts).
 // Tab-scoped, so it needs no cleanup rule.
 export const PENDING_SAVE_KEY = "mac-studio:pending-save";
+// sessionStorage: the file and step of an unfinished /start flow, so a refresh does not send the user back to upload.
+// Tab-scoped, so it needs no cleanup rule.
+export const START_DRAFT_KEY = "mac-studio:start-draft";

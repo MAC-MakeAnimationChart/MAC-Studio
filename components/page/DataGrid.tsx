@@ -51,7 +51,7 @@ export function DataGrid({
   const addCol = () => onChange([...names, `${c.newCol} ${names.length + 1}`], data.rows.map((r) => [...r, ""]));
   const addRow = () => onChange(names, [...data.rows, names.map(() => "")]);
   const delRow = (r: number) => onChange(names, data.rows.filter((_, i) => i !== r));
-  const cell = "h-11 w-full min-w-24 rounded-sm bg-transparent px-3 text-body-md tabular-nums text-text-primary outline-none transition-colors hover:bg-(--color-canvas) focus-visible:bg-(--color-canvas) focus-visible:ring-2 focus-visible:ring-violet-400";
+  const cell = "h-11 w-full min-w-20 rounded-sm bg-transparent px-3 text-body-md tabular-nums text-text-primary outline-none transition-colors hover:bg-(--color-canvas) focus-visible:bg-(--color-canvas) focus-visible:ring-2 focus-visible:ring-violet-400";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-xl bg-bg-primary">
@@ -76,7 +76,7 @@ export function DataGrid({
         <table className="w-max min-w-full border-separate border-spacing-0 text-left">
           <thead className="sticky top-0 z-10 bg-bg-primary">
             <tr>
-              <th className="w-14 border-b border-(--color-canvas-strong) bg-bg-primary" />
+              <th className="w-12 border-b border-(--color-canvas-strong) bg-bg-primary" />
               {data.cols.map((col, ci) => {
                 const role = ci === labelCol ? "label" : valueCols.includes(ci) ? "value" : "";
                 return (
@@ -95,7 +95,7 @@ export function DataGrid({
                   </th>
                 );
               })}
-              <th className="w-12 border-b border-(--color-canvas-strong) bg-bg-primary" />
+              <th className="w-10 border-b border-(--color-canvas-strong) bg-bg-primary" />
             </tr>
           </thead>
           <tbody>
@@ -109,7 +109,7 @@ export function DataGrid({
                       aria-pressed={on}
                       onClick={(e) => onRowClick(r, e.shiftKey)}
                       title={mode === "range" ? c.rowTip(r + 1) : `${r + 1}행`}
-                      className={`flex h-9 w-12 items-center justify-center rounded-sm text-body-sm font-semibold tabular-nums transition-colors ${
+                      className={`flex h-9 w-10 items-center justify-center rounded-sm text-body-sm font-semibold tabular-nums transition-colors ${
                         on ? "bg-violet-50 text-text-brand" : "text-text-tertiary hover:bg-(--color-canvas) hover:text-text-primary"
                       }`}
                     >

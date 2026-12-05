@@ -134,7 +134,7 @@ export function Dropdown({ value, options, onChange, label, placement = "auto" }
         <span className="min-w-0 truncate" title={current?.label}>
           {current?.label}
         </span>
-        <Icon name="chevronDown" size={20} className={`shrink-0 text-icon-secondary transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        <Icon name="chevronDown" size={20} className={`shrink-0 text-icon-secondary ${open ? "rotate-180" : ""}`} />
       </button>
       {open &&
         pos &&
