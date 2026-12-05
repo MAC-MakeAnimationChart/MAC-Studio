@@ -1,3 +1,4 @@
+import { isMock } from "./api-client";
 import type { AuthUser, Provider } from "./auth-api";
 import { SOCIAL_PENDING_PREFIX } from "./storage-keys";
 
@@ -105,8 +106,9 @@ function authorizeUrl(
   },
 ) {
   const clientId = CLIENT_IDS[provider];
-  if (!clientId) {
-    // no real provider configured: a stand-in page that behaves like one
+  if (isMock || !clientId) {
+    // mock mode (the mock backend only understands the stand-in's codes), or no client ID yet:
+    // a stand-in page that behaves like the provider
     const q = new URLSearchParams({
       state: p.state,
       redirect_uri: p.redirectUri,
@@ -163,6 +165,16 @@ export async function startSocialLogin(
   returnTo: string,
   purpose: SocialPurpose = "login",
 ): Promise<SocialOutcome | null> {
+  // With the real backend a missing client ID must not fall back to the stand-in page: the backend
+  // would reject its fake code and the user would see a confusing error after a pointless popup.
+  if (!isMock && !CLIENT_IDS[provider]) {
+    const name = PROVIDERS.find((p) => p.id === provider)?.name ?? provider;
+    return {
+      ok: false,
+      code: "PROVIDER_NOT_READY",
+      message: `${name} 로그인은 아직 준비 중이에요. 다른 방법으로 로그인해 주세요.`,
+    };
+  }
   // open the window right now, inside the click, so popup blockers allow it
   const left = window.screenX + (window.outerWidth - POPUP.width) / 2;
   const top = window.screenY + (window.outerHeight - POPUP.height) / 2;

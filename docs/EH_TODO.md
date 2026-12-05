@@ -84,6 +84,7 @@
 - [x] **공식 SNS·채널 주소**: 인스타그램 `@make_a_chart_studio`를 Organization `sameAs`에 넣었어요(`lib/seo.ts`의 `INSTAGRAM_URL`). 다른 채널이 생기면 같은 곳에 추가.
 - [ ] 🟢 **디자인 팀에서 받을 것**(나중에 한꺼번에): 192×192·512×512 아이콘, 공유 이미지(OG) 1200×630, 정사각형 로고.
 - [ ] 🟢 **카카오·구글·네이버 개발자 콘솔 키** (나중에): 앱을 만들고 클라이언트 ID를 `NEXT_PUBLIC_*_CLIENT_ID`에, 콜백 주소 `https://www.studiomac.co.kr/auth/callback/{google|kakao|naver}`를 콘솔과 BE의 `*_OAUTH_REDIRECT_URIS`에 등록해요. 카카오는 이메일 동의항목에 비즈앱 전환이 필요할 수 있어요.
+  - **카카오 콘솔 체크리스트**(코드는 준비됨, 콘솔 작업만 남음): ① 앱 만들기 → 앱 키의 **REST API 키**를 `NEXT_PUBLIC_KAKAO_CLIENT_ID`에 ② 카카오 로그인 **활성화** ③ **Redirect URI**에 `http://localhost:3000/auth/callback/kakao`와 `https://www.studiomac.co.kr/auth/callback/kakao` 등록(글자 하나라도 다르면 KOE006) ④ 동의항목: 닉네임, 이메일(이메일은 비즈앱 전환 필요. 코드가 `scope`를 보내지 않으니 콘솔에서 켠 항목만 동의 화면에 떠요) ⑤ **Client Secret**은 BE 설정에만(프론트에 두지 않아요) ⑥ PKCE는 FE가 보내고(`code_challenge`), BE가 토큰 교환 때 `code_verifier`를 써요. BE에 확인 요청.
 - [ ] 🟡 **이메일 발송(SMTP)**: BE 문서를 보면 발송은 BE 설정(`MAIL_HOST`·`MAIL_PORT`·`MAIL_USERNAME`·`MAIL_PASSWORD`·`MAIL_FROM`)이라 FE는 할 일이 없어요. 어떤 발송 서비스(Gmail·Brevo·네이버 등)를 쓸지, `MAIL_FROM` 주소(예: `@studiomac.co.kr`)는 BE 담당과 정하세요. 가입 인증코드는 6자리·5분 유효·재전송 60초 뒤·시간당 5회가 BE 기본값이에요.
 
 ---
@@ -127,7 +128,7 @@
   - [x] 탈퇴: BE는 탈퇴 즉시 `WITHDRAWN`, **3개월 뒤 삭제**, 탈퇴한 이메일은 재가입 불가(탈퇴 화면에서 안내). 약관 문구에 반영했어요.
   - [x] 약관·개인정보 버전: BE 기본값 `v1` = FE `NEXT_PUBLIC_TERMS_VERSION=v1`로 일치. 약관을 고치면 두 곳의 버전을 같이 올려요.
   - [x] 토큰·비밀번호: BE 기본값을 따라요(Access 10분, Refresh 7일, 묶음 30일, 비밀번호 8자 이상 = FE 검증과 같음). BE 문서가 "운영 확정 전"이라고 적어 둔 값이라, BE가 바꾸면 같이 따라가요.
-  - [x] **쿠키·도메인**: **API를 같은 상위 도메인(`api.studiomac.co.kr`)에 둬요**(2026-12-03 결정). `SameSite=Lax` 쿠키가 FE 코드 변경 없이 동작해요. 남은 일(BE 담당과, 배포 전 필수): `CORS_ALLOWED_ORIGINS=https://www.studiomac.co.kr`, `AUTH_SECURE_COOKIE=true`, 소셜 콜백 허용 목록(`*_OAUTH_REDIRECT_URIS`)에 `https://www.studiomac.co.kr/auth/callback/{google|kakao|naver}` 등록, FE `NEXT_PUBLIC_API_BASE=https://api.studiomac.co.kr`.
+  - [x] **쿠키·도메인(2026-12-05 변경)**: 브라우저는 BE를 직접 부르지 않고 **FE 서버(Next.js `rewrites`)를 거쳐요**. `BE_ORIGIN`에 BE 주소를 넣으면 돼서, 아래 12-03 결정의 쿠키 때문에 `api.` 도메인을 맞출 필요는 없어졌어요(남은 BE 설정은 그대로). 12-03 결정 기록: **API를 같은 상위 도메인(`api.studiomac.co.kr`)에 둬요**(2026-12-03 결정). `SameSite=Lax` 쿠키가 FE 코드 변경 없이 동작해요. 남은 일(BE 담당과, 배포 전 필수): `CORS_ALLOWED_ORIGINS=https://www.studiomac.co.kr`, `AUTH_SECURE_COOKIE=true`, 소셜 콜백 허용 목록(`*_OAUTH_REDIRECT_URIS`)에 `https://www.studiomac.co.kr/auth/callback/{google|kakao|naver}` 등록, FE `NEXT_PUBLIC_API_BASE=https://api.studiomac.co.kr`.
   - [x] 기존 브라우저 저장 데이터(`saved:v3`): **서버로 옮기지 않고 버려요**(2026-12-03 결정). 데모 데이터라 옮길 가치가 없고 90일이 지나면 자동으로 정리돼요. 출시 후 실제 사용자 데이터가 생기면 이관을 다시 검토해요.
 - [ ] 🟢 **BE 팀에 질문 전달**: `docs/BE_INTEGRATION.md` §8의 질문 10개와 §7-5(목록·상세·삭제·차트 추가·한도 조회 API 일정)
 - [ ] 🟢 **BE 팀에 API 요청 (2026-12-03 비교 결과)**: 데이터셋·차트 **삭제**, 데이터셋 **표 데이터 조회**, 차트 **figure 조회** API가 BE에 없어요. 이게 있어야 마이페이지 열기·삭제·새로고침 복원을 서버로 옮길 수 있어요. 질문은 BE_INTEGRATION §8의 11·12번. FE 할 일은 TODO 6-9.

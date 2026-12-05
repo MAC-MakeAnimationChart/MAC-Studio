@@ -1,8 +1,11 @@
 // The one place that talks HTTP to the backend.
 //
-// NEXT_PUBLIC_API_BASE is the backend's origin (for example https://api.example.com). While it is
-// empty there is no backend yet, and the functions in lib/auth-api.ts answer from an in-browser mock
-// instead, so the screens can be built and tested before the API exists.
+// Where the browser sends backend calls. Normally EMPTY: calls go to this site's own /api/v1/*, and the
+// Next.js server forwards them to the backend (BE_ORIGIN in next.config.ts), so only account and save
+// work reaches the backend and always through the front-end server. NEXT_PUBLIC_API_BASE is an optional
+// override that makes the browser call a backend origin directly (then the backend needs CORS and a
+// shared cookie domain); leave it unset. With NEXT_PUBLIC_IS_MOCK on and no override there is no backend,
+// and lib/auth-api.ts answers from an in-browser mock instead.
 //
 // Session model (MAC-BE, see docs/BE_INTEGRATION.md): the short-lived access token lives only in this
 // module's memory and is sent as a Bearer header; the refresh token is an httpOnly cookie the backend
@@ -46,7 +49,7 @@ export type RefreshResult<T> =
   | { ok: false; offline: boolean };
 
 export async function refreshSession<T>(): Promise<RefreshResult<T>> {
-  if (!API_BASE) return { ok: false, offline: true };
+  if (isMock && !API_BASE) return { ok: false, offline: true };
   try {
     const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
       method: "POST",
@@ -97,11 +100,8 @@ export async function api<T>(
     headers?: Record<string, string>;
   } = {},
 ): Promise<T> {
-  if (!API_BASE)
-    throw new ApiError(
-      "API_BASE_MISSING",
-      "서버 주소(NEXT_PUBLIC_API_BASE)가 설정되지 않았어요.",
-    );
+  if (isMock && !API_BASE)
+    throw new ApiError("MOCK_MODE", "서버에 연결되지 않은 상태(예시 모드)예요.");
   const isAuth = path.startsWith("/auth/");
   // Public auth calls answer 401 for their own reasons (wrong password...), so a refresh cannot help;
   // everything else, including withdraw and social re-auth, may just have an expired access token.

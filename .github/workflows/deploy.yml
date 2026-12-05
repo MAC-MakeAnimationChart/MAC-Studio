@@ -25,6 +25,8 @@ jobs:
       # They are public (they end up in the browser), so they live in repository Variables, not Secrets.
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
       NEXT_PUBLIC_IS_MOCK: ${{ vars.NEXT_PUBLIC_IS_MOCK || 'true' }}
+      # BE_ORIGIN is NOT public: the Next.js server forwards /api/v1/* to it (next.config.ts rewrites), so the browser only talks to this site.
+      BE_ORIGIN: ${{ vars.BE_ORIGIN }}
       NEXT_PUBLIC_API_BASE: ${{ vars.NEXT_PUBLIC_API_BASE }}
       NEXT_PUBLIC_TERMS_VERSION: ${{ vars.NEXT_PUBLIC_TERMS_VERSION || 'v1' }}
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
@@ -46,7 +48,7 @@ jobs:
         run: |
           missing=0
           if [ -z "$NEXT_PUBLIC_SITE_URL" ]; then echo "::error::Repository variable NEXT_PUBLIC_SITE_URL is not set (https://www.studiomac.co.kr)"; missing=1; fi
-          if [ "$NEXT_PUBLIC_IS_MOCK" = "false" ] && [ -z "$NEXT_PUBLIC_API_BASE" ]; then echo "::error::NEXT_PUBLIC_IS_MOCK is false, so NEXT_PUBLIC_API_BASE must be set"; missing=1; fi
+          if [ "$NEXT_PUBLIC_IS_MOCK" = "false" ] && [ -z "$BE_ORIGIN" ] && [ -z "$NEXT_PUBLIC_API_BASE" ]; then echo "::error::NEXT_PUBLIC_IS_MOCK is false, so repository variable BE_ORIGIN (the backend origin) must be set"; missing=1; fi
           exit $missing
 
       - run: npm ci
