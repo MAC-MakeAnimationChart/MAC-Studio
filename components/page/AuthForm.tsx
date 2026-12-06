@@ -35,7 +35,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
-  const [agree, setAgree] = useState(false);
+  const [agree, setAgree] = useState({ age: false, terms: false, privacy: false });
   const [err, setErr] = useState<{ email?: string; pw?: string; pw2?: string; agree?: string }>({});
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -154,7 +154,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (!pw) next.pw = c.password.empty;
     else if (mode === "signup" && pw.length < 8) next.pw = c.password.short;
     if (mode === "signup" && !next.pw && pw2 !== pw) next.pw2 = c.confirm.mismatch;
-    if (mode === "signup" && !agree) next.agree = c.agree.error;
+    if (mode === "signup" && !(agree.age && agree.terms && agree.privacy)) next.agree = c.agree.error;
     setErr(next);
     if (Object.keys(next).length > 0) return;
     if (mode === "login") void doLogin();
@@ -274,31 +274,52 @@ export function AuthForm({ mode }: { mode: Mode }) {
           />
         )}
         {mode === "signup" && (
-          <div>
-            <label className="flex cursor-pointer items-center gap-3 text-body-md text-text-primary">
-              <input
-                type="checkbox"
-                checked={agree}
-                onChange={(e) => {
-                  setAgree(e.target.checked);
-                  recheck({ agree: e.target.checked });
-                }}
-                aria-invalid={!!err.agree}
-                aria-describedby={err.agree ? "signup-agree-error" : undefined}
-                className="size-5 shrink-0 cursor-pointer accent-(--color-bg-brand)"
-              />
-              <span>
-                <span className="font-semibold text-text-brand">{c.agree.required}</span>{" "}
-                <Link href="/terms" className="underline underline-offset-2 hover:text-text-brand">
-                  {c.agree.terms}
-                </Link>
-                {c.agree.and}
-                <Link href="/privacy" className="underline underline-offset-2 hover:text-text-brand">
-                  {c.agree.privacy}
-                </Link>
-                {c.agree.tail}
-              </span>
-            </label>
+          <div className="flex flex-col gap-2.5">
+            {(
+              [
+                { key: "age", body: <>{c.agree.age}</> },
+                {
+                  key: "terms",
+                  body: (
+                    <>
+                      <Link href="/terms" className="underline underline-offset-2 hover:text-text-brand">
+                        {c.agree.terms}
+                      </Link>
+                      {c.agree.tail}
+                    </>
+                  ),
+                },
+                {
+                  key: "privacy",
+                  body: (
+                    <>
+                      <Link href="/privacy" className="underline underline-offset-2 hover:text-text-brand">
+                        {c.agree.privacy}
+                      </Link>
+                      {c.agree.tail}
+                    </>
+                  ),
+                },
+              ] as const
+            ).map((item) => (
+              <label key={item.key} className="flex cursor-pointer items-center gap-3 text-body-md text-text-primary">
+                <input
+                  type="checkbox"
+                  checked={agree[item.key]}
+                  onChange={(e) => {
+                    setAgree({ ...agree, [item.key]: e.target.checked });
+                    const all = { ...agree, [item.key]: e.target.checked };
+                    recheck({ agree: all.age && all.terms && all.privacy });
+                  }}
+                  aria-invalid={!!err.agree}
+                  aria-describedby={err.agree ? "signup-agree-error" : undefined}
+                  className="size-5 shrink-0 cursor-pointer accent-(--color-bg-brand)"
+                />
+                <span>
+                  <span className="font-semibold text-text-brand">{c.agree.required}</span> {item.body}
+                </span>
+              </label>
+            ))}
             {err.agree && (
               <p id="signup-agree-error" className="mt-1.5 text-body-sm text-status-error">
                 {err.agree}
