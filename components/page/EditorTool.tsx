@@ -10,6 +10,7 @@ import { ChartGlyph } from "@/components/ui/ChartGlyph";
 import { chartSize, DataChart, DEFAULT_OPTS, type Align, type ChartOpts, type DataKind } from "./DataChart";
 import { colLetter, DataGrid } from "./DataGrid";
 import { exportChart, exportCsv, type ExportFormat } from "@/lib/exportChart";
+import { useServerSave } from "@/lib/saved-sync";
 import { inferCols, toCsv, type Table } from "@/lib/readTable";
 import { byFamily, isBarType, isRound, LIVE, NEEDS, type ChartType } from "@/lib/chartCatalog";
 import { isPlus, isScaleKind, kindDefaults, noLegend, PLUS_UI, duplicateCountries, sankeyDropped, unknownCountries } from "./DataChartPlus";
@@ -43,6 +44,8 @@ export type EditorSnapshot = {
   set: { name: string; head: string[]; rows: string[][] };
   chart: { kind: ChartType; title: string; value: number; values: number[]; label: number; cols?: PlusCols; state: Partial<SavedEditorState> };
   ids: { folderId?: string; chartId?: string };
+  /** 열 유형(숫자 · 텍스트) — 새로고침 뒤에도 숫자 열에 잘못 넣은 칸 때문에 열이 텍스트로 바뀌지 않게(QA D-09) */
+  types?: string[];
 };
 
 export type SavedEditorState = {
@@ -543,6 +546,7 @@ export function EditorTool({
   });
   // 12/05: 저장 공간이 넘치거나 브라우저에 못 쓰면 '저장했어요' 대신 이유를 보여 줘요
   const ids = useRef<{ folderId?: string; chartId?: string }>({ folderId, chartId });
+  const srv = useServerSave();
   const [saveFail, setSaveFail] = useState<"" | "full" | "failed">("");
   const keepChart = () => {
     const p = chartPayload();
@@ -556,7 +560,7 @@ export function EditorTool({
   const holdChart = () => holdPending(chartPayload());
   useEffect(() => {
     if (!onSnapshot) return;
-    const t = window.setTimeout(() => onSnapshot({ ...chartPayload(), ids: ids.current }), 500);
+    const t = window.setTimeout(() => onSnapshot({ ...chartPayload(), ids: ids.current, types: data.cols.map((col) => col.type) }), 500);
     return () => window.clearTimeout(t);
   });
   const stats = useMemo(() => {
@@ -664,10 +668,19 @@ export function EditorTool({
                 </p>
               ) : (
               <>
-                <p role="status" className="flex items-center gap-2 text-body-md font-semibold text-text-primary">
-                  <Icon name="checkCircle" size={20} className="shrink-0 text-icon-brand" />
-                  {c.saved}
-                </p>
+                {/* QA S-02: 서버에 저장되지 못했으면 '저장했어요'가 아니라 이유를 보여 줘요 */}
+                {srv.state === "local" ? (
+                  <p role="alert" className="flex items-start gap-2 text-body-md font-semibold text-status-error">
+                    <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
+                    {srv.message}
+                  </p>
+                ) : (
+                  <p role="status" className="flex items-center gap-2 text-body-md font-semibold text-text-primary">
+                    <Icon name="checkCircle" size={20} className="shrink-0 text-icon-brand" />
+                    {srv.state === "saving" ? c.savedLocal : c.saved}
+                  </p>
+                )}
+                {srv.state === "saving" && <p className="mt-1.5 text-body-sm text-text-secondary">{c.savingServer}</p>}
                 <Link href="/mypage" className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-md bg-(--color-canvas) text-body-md font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
                   {c.savedLink}
                 </Link>
@@ -1236,7 +1249,7 @@ export function EditorTool({
                   label={c.xDir.label}
                   value={opts.xDir}
                   onChange={(v) => set("xDir", v)}
-                  options={(["h", "diag", "v"] as const).map((d, i) => ({ value: d, label: c.xDir.options[i] }))}
+                  options={(["auto", "h", "diag", "v"] as const).map((d, i) => ({ value: d, label: c.xDir.options[i] }))}
                 />
               )}
             </Group>

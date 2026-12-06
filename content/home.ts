@@ -133,8 +133,8 @@ export const privacy = {
   eyebrow: "Privacy",
   title: ["데이터는 안전하게,", "파일은 브라우저에서 처리해요"],
   items: [
-    { icon: "shield", title: "서버로 전송하지 않아요", desc: "차트를 만드는 동안 업로드한 파일은 서버로 전송되지 않아요.\n브라우저에서 직접 처리해요." },
-    { icon: "folder", title: "원하는 데이터만 저장하세요", desc: `회원이 직접 저장한 데이터셋과 차트만 보관돼요.\n최대 ${limits.storageMb}MB의 저장 공간을 제공해요.` },
+    { icon: "shield", title: "파일은 브라우저에서 처리해요", desc: "차트를 만드는 동안 업로드한 파일은\n서버로 보내지 않고 브라우저에서 직접 처리해요." },
+    { icon: "folder", title: "원하는 데이터만 저장하세요", desc: `회원이 저장을 누른 데이터셋과 차트만 서버에 보관해요.\n최대 ${limits.storageMb}MB의 저장 공간을 제공해요.` },
     { icon: "trash", title: "필요 없는 데이터는 언제든 삭제하세요", desc: "저장한 데이터셋과 차트는 마이페이지에서 직접 삭제할 수 있어요." },
   ],
   // 패널 두 개에 놓일 3D 차트(막대 · 원형)

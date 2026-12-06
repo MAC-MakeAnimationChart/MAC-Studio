@@ -80,7 +80,7 @@
 
 - [x] **서비스 도메인**: `www.studiomac.co.kr`로 정해졌어요. 지금은 Vercel에 배포하고 나중에 AWS로 옮길 예정이에요. 남은 일: 호스팅(Vercel, 나중에 AWS) 환경변수에 `NEXT_PUBLIC_SITE_URL=https://www.studiomac.co.kr` 설정, 도메인 연결, 이전할 때도 같은 값 유지. (SEO.md 5번 A)
 - [ ] 🟢 **사업자 정보** (나중에 입력): 상호, 대표자, 사업자등록번호, 통신판매업 신고번호, 주소, 이메일, 전화번호 → `lib/company.ts` (푸터에 자동 표시). 상호·주소·전화번호는 다른 채널(네이버·SNS 등)과 **똑같이** 쓰세요. ([TODO 8-4](TODO.md))
-- [ ] 🟡 **이용약관·개인정보처리방침 본문**: 이용약관은 AI가 쓴 **임시본**을 올렸어요(`app/terms/page.tsx`, 버전 v1). 정식 출시 전에 법무 검토가 필요해요. 개인정보처리방침은 아직 안내 문구뿐이에요(`app/privacy/page.tsx`). 본문을 고치면 `lib/seo.ts`의 `lastModified`도 그날로. ([TODO 8-5](TODO.md))
+- [ ] 🟡 **이용약관·개인정보처리방침 본문**: 이용약관은 AI가 쓴 **임시본**을 올렸어요(`app/terms/page.tsx`, 버전 v1). 정식 출시 전에 법무 검토가 필요해요. 개인정보처리방침도 AI가 쓴 **임시본**을 올렸어요(`app/privacy/page.tsx`, 12/06 PM-2 "추천 항목대로"). **채워야 할 값**(본문에 `[임시: …]`로 표시): 서버 데이터 보관 기간(PM-5), 접속 기록 보관 기간, 처리 위탁 업체명(서버 호스팅·이메일 발송), 국외 이전 여부(호스팅 위치), 개인정보 보호책임자 이름·연락처(`lib/company.ts`의 `email`), 시행일. 법무 검토 필요. 본문을 고치면 `lib/seo.ts`의 `lastModified`도 그날로. ([TODO 8-5](TODO.md))
 - [x] **공식 SNS·채널 주소**: 인스타그램 `@make_a_chart_studio`를 Organization `sameAs`에 넣었어요(`lib/seo.ts`의 `INSTAGRAM_URL`). 다른 채널이 생기면 같은 곳에 추가.
 - [ ] 🟢 **디자인 팀에서 받을 것**(나중에 한꺼번에): 192×192·512×512 아이콘, 공유 이미지(OG) 1200×630, 정사각형 로고.
 - [ ] 🟢 **카카오·구글·네이버 개발자 콘솔 키** (나중에): 앱을 만들고 클라이언트 ID를 `NEXT_PUBLIC_*_CLIENT_ID`에, 콜백 주소 `https://www.studiomac.co.kr/auth/callback/{google|kakao|naver}`를 콘솔과 BE의 `*_OAUTH_REDIRECT_URIS`에 등록해요. 카카오는 이메일 동의항목에 비즈앱 전환이 필요할 수 있어요.

@@ -12,6 +12,8 @@ import { EditorTool } from "./EditorTool";
 import { inferCols, type Table } from "@/lib/readTable";
 import { isRound, NEEDS, typeName } from "@/lib/chartCatalog";
 import { deleteSaved, signOut, useSavedSets, useSession } from "@/lib/session";
+import { refreshFromServer, usePullState } from "@/lib/saved-pull";
+import { Spinner } from "@/components/ui/Spinner";
 import { START_DRAFT_KEY } from "@/lib/storage-keys";
 import { storageText } from "@/content/common";
 import { myPage as c, startPage, type MyChart, type MyDataset } from "@/content/pages";
@@ -132,6 +134,12 @@ export function MyPage() {
   const { session, ready } = useSession();
   // 12/05 MAC-Studio 이식: 예시 데이터셋 없이 실제로 저장한 것만 보여 줘요(팀 원칙 '화면에 거짓 없애기') — 가장 최근 폴더가 먼저 열려요
   const sets = useSavedSets();
+  // QA S-03: 서버가 원본이에요 — 들어올 때 서버 목록을 가져와 이 브라우저 사본을 맞춰요
+  const pull = usePullState();
+  const email = session?.email;
+  useEffect(() => {
+    if (email) void refreshFromServer(email);
+  }, [email]);
   const [sel, setSel] = useState("");
   const [q, setQ] = useState("");
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -141,7 +149,7 @@ export function MyPage() {
   // 검색으로 고른 폴더가 목록에서 빠지면 남은 첫 폴더를 보여 줘요
   const current = shown.find((d) => d.id === sel) ?? shown[0] ?? null;
   const chartCount = sets.reduce((n, d) => n + d.charts.length, 0);
-  const usedBytes = sets.reduce((n, d) => n + bytes(d), 0);
+  const usedBytes = pull.summary?.storageUsedBytes ?? sets.reduce((n, d) => n + bytes(d), 0);
   const usedMb = usedBytes / 1024 / 1024;
 
   // QA S-05: 서버에 저장된 것은 서버에서 먼저 지우고, 실패하면 목록에 그대로 둬요
@@ -249,7 +257,21 @@ export function MyPage() {
           </div>
         </div>
 
-        {sets.length === 0 ? (
+        {pull.state === "error" && (
+          <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-bg-error-subtle px-5 py-4">
+            <p className="text-body-md text-status-error">{pull.message}</p>
+            <button type="button" onClick={() => email && void refreshFromServer(email)} className="h-10 rounded-md bg-bg-primary px-4 text-body-sm font-semibold text-text-primary hover:bg-(--color-canvas)">
+              {c.sync.retry}
+            </button>
+          </div>
+        )}
+
+        {sets.length === 0 && pull.state === "loading" ? (
+          <div className="mt-8 flex flex-col items-center rounded-xl border border-border-default bg-bg-primary px-6 py-20 text-center">
+            <Spinner size="lg" label={c.sync.loading} />
+            <p className="mt-4 text-body-md text-text-secondary">{c.sync.loading}</p>
+          </div>
+        ) : sets.length === 0 && pull.state === "error" ? null : sets.length === 0 ? (
           /* 빈 상태 */
           <div className="start-in mt-8 flex flex-col items-center rounded-xl border border-border-default bg-bg-primary px-6 py-20 text-center">
             <Icon name="folder" size={24} className="size-12 text-grey-400" />

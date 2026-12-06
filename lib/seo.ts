@@ -28,7 +28,7 @@ export const IS_INDEXABLE_DEPLOYMENT =
   !process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production";
 
 export const SITE_DESCRIPTION =
-  "CSV·엑셀 파일을 올리고 차트를 선택하면 기본 차트가 만들어져요. 색상, 제목, 축, 범례를 직접 바꾸고 결과를 바로 확인해 보세요. MAC Studio에서는 회원가입 없이 무료로 차트를 만들고 JPG·PNG·TIFF 이미지로 다운로드할 수 있어요.";
+  "CSV·엑셀 파일을 올리면 막대·선·원형부터 히트맵·생키까지 28종의 차트를 만들 수 있어요. 색상, 제목, 축, 범례를 직접 바꾸고 결과를 바로 확인한 뒤 JPG·PNG·TIFF 이미지로 다운로드하세요. 회원가입 없이 무료예요.";
 
 export type SitePage = {
   path: string;
@@ -53,7 +53,7 @@ export const SITE_PAGES: SitePage[] = [
     title: "MAC Studio – 무료 차트 만들기 및 편집",
     description: SITE_DESCRIPTION,
     index: true,
-    lastModified: "2026-12-05",
+    lastModified: "2026-12-06",
     changeFrequency: "weekly",
     priority: 1,
   },
@@ -111,9 +111,9 @@ export const SITE_PAGES: SitePage[] = [
     path: "/privacy",
     title: "개인정보처리방침",
     description:
-      "MAC Studio가 어떤 개인정보를 어떻게 모으고 쓰고 보관하는지 안내하는 개인정보처리방침이에요. 업로드한 파일은 서버로 보내지 않고 내 브라우저 안에서만 처리돼요. 정식 공개 전에 내용이 확정되면 이 페이지에 게시해요.",
+      "MAC Studio가 어떤 개인정보를 모으고 어떻게 쓰고 보관하는지 안내해요. 차트를 만드는 동안 파일은 브라우저에서 처리하고, 회원이 저장을 누른 데이터셋과 차트만 서버에 보관해요. 수집 항목과 이용자의 권리도 확인하세요.",
     index: true,
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-06",
     changeFrequency: "yearly",
     priority: 0.2,
   },
