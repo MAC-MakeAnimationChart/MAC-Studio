@@ -310,7 +310,6 @@ export const authPage = {
     { key: "naver" as const, label: "네이버로 계속하기" },
   ],
   findPassword: "비밀번호 찾기",
-  agree: { required: "[필수]", age: "만 14세 이상이에요", terms: "이용약관", privacy: "개인정보처리방침", tail: " 동의", error: "필수 항목에 모두 동의해 주세요." },
   /** 12/05 MAC-Studio 이식: 비밀번호 찾기 = 팀 서비스 /reset-password · 가입 2단계 이메일 인증(팀 서비스 문구 그대로) */
   findHref: "/reset-password",
   failed: { login: "로그인하지 못했어요.", signup: "가입하지 못했어요." },
@@ -347,6 +346,8 @@ export const startPage = {
     button: "파일 선택",
     over: "파일을 여기에 놓아 주세요",
   },
+  /** 법무 확정본: 업로드 버튼 근처 안내 */
+  notice: "올린 파일은 서버로 보내지 않고 이 브라우저에서만 처리해요. 로그인하고 [저장]을 누르면 그때 서버에 보관돼요.\n이름, 연락처, 진료기록 등 개인을 알아볼 수 있는 정보는 빼고 올려 주세요.",
   upload: { label: "업로드한 파일", reading: "파일을 불러오는 중이에요", remove: "파일 제거", done: "파일을 불러왔어요" },
   errors: {
     type: `${fileTypes.upload} 파일만 지원해요.\n엑셀 파일은 XLSX나 CSV로 저장한 뒤 올려 주세요.`,
@@ -402,6 +403,9 @@ export const startPage = {
     title: ["만들고 싶은 차트를", "선택해 주세요"],
     soon: "준비 중",
     needPair: "하나 이상의 숫자 열이 필요해요.",
+    // QA ③: 연도가 열로 나열된 표로 바 차트 레이스를 고르면
+    raceWide: "연도가 가로로 나열되어 있어요. 행과 열을 바꾸면 연도별로 재생돼요.",
+    raceWideFix: "행과 열 바꾸기",
     needPositive: "0보다 큰 값이 필요해요.",
     // 12/04 새 16종(산점도 · 버블 · 상관 행렬 · 간트 · 생키)이 더 필요로 하는 열
     needTwo: "두 개 이상의 숫자 열이 필요해요.",
@@ -462,8 +466,9 @@ export const startPage = {
     totalRow: { title: "합계 행이 있어요", detail: "맨 아래의 합계 행을 차트에 넣으면 값이 두 번 더해져 가장 큰 항목으로 그려져요.\n차트에 필요하지 않으면 삭제해 주세요.", fix: "합계 행 빼기" },
     missingMarks: {
       title: (n: number) => `'-', 'N/A' 같은 빈 값 표시가 ${n}칸 있어요`,
-      detail: "숫자 열에 있는 이 표시는 빈 값으로 처리돼요.\n실제로 0이라는 뜻이면 파일에서 0으로 고쳐 주세요.",
+      detail: "숫자 열에 있는 이 표시는 빈 값으로 처리돼요.\n실제로 0이라는 뜻이면 '0으로 바꾸기'를 눌러 주세요.",
       fix: "빈 값으로 바꾸기",
+      fixZero: "0으로 바꾸기",
     },
     blanks: {
       title: (n: number) => `숫자 값이 비어 있는 행이 ${n}개 있어요`,
@@ -483,6 +488,8 @@ export const startPage = {
     saved: "차트를 저장했어요.",
     /** QA S-02: 서버 저장 결과가 오기 전 */
     savedLocal: "차트를 저장하고 있어요.",
+    saveAsNew: "새 차트로 저장",
+    saveAsNewHint: "저장은 이 차트를 고쳐 저장해요. 원래 차트를 남기려면 '새 차트로 저장'을 눌러 주세요.",
     savingServer: "서버에도 저장하는 중이에요. 잠시만 기다려 주세요.",
     savedLink: "마이페이지에서 보기",
     /** 12/05 MAC-Studio 이식: 저장이 안 됐을 때(팀 서비스 문구 그대로) */
@@ -580,6 +587,7 @@ export const startPage = {
       countryNames: "국가 이름 표시(값이 큰 60개까지)",
       /** 메모 332: 이름 목록은 다음 줄에서 시작 */
       unknown: (n: number) => `지도에서 찾지 못한 이름 ${n}개는 칠하지 않았어요:`,
+      unitMix: "단위가 다른 열을 함께 그리면 작은 값이 보이지 않아요. 한 번에 한 가지 단위의 열만 고르는 것을 추천해요.",
       dupes: "같은 나라가 여러 행이라 합계로 합쳤어요:",
       dropped: (n: number) => `순환하거나 자기 자신으로 가는 흐름 ${n}개는 그릴 수 없어 뺐어요:`,
       pointNames: "점 이름 표시(점이 100개 이하일 때)",
@@ -636,7 +644,7 @@ export const startPage = {
 /** label: 항목 열(없으면 첫 열) · value: 첫 값 열 · values: 여러 값 열(그룹·누적 차트) */
 /** cols: 12/04 새 16종 차트가 고른 가로축 · 크기 · 도착 · 날짜 · 묶음 열(-1 = 고르지 않음) */
 export type MyChart = { id: string; kind: ChartType; title: string; value: number; values?: number[]; label?: number; cols?: { x: number; size: number; target: number; start: number; end: number; group: number }; state?: Partial<SavedEditorState> };
-export type MyDataset = { id: string; name: string; saved: string; head: string[]; rows: string[][]; charts: MyChart[] };
+export type MyDataset = { id: string; name: string; saved: string; head: string[]; rows: string[][]; charts: MyChart[]; /** QA ①: 서버에 저장되지 못해 이 브라우저에만 있는 폴더(서버 연결 모드에서만) */ localOnly?: boolean };
 
 export const myPage = {
   title: "마이페이지",
@@ -646,6 +654,7 @@ export const myPage = {
   search: "데이터셋 이름으로 검색",
   /** QA S-03: 서버에서 목록을 가져오는 동안 · 실패했을 때(빈 목록처럼 보이지 않게) */
   sync: { loading: "저장한 목록을 불러오고 있어요.", retry: "다시 불러오기" },
+  localOnly: { badge: "이 기기에만 저장됨", detail: "서버에 저장되지 못해 이 브라우저에만 있어요. 다른 기기에서는 보이지 않아요.", count: (n: number) => `이 기기에만 저장된 데이터셋 ${n}개는 따로 세요` },
   noResult: { title: "검색 결과가 없어요", lead: "다른 검색어로 다시 검색해 보세요." },
   newChart: "새 차트 만들기",
   edit: "편집하기",

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { allAgreed, ConsentChecks, NO_CONSENT, type Consent } from "@/components/page/ConsentChecks";
 import { Button } from "@/components/ui/Button";
 import { PasswordField, TextField } from "@/components/ui/Field";
 import { SocialButton } from "@/components/ui/SocialButton";
+import { agree as legalAgree } from "@/content/legal";
 import { authPage as c } from "@/content/pages";
 import { isMock } from "@/lib/api-client";
 import { emailLogin, emailSignup, restoreSession, userKey } from "@/lib/auth-api";
@@ -21,7 +23,7 @@ import { startSocialLogin } from "@/lib/social-auth";
  *  - 회원가입은 팀 서버 규칙대로 2단계: 정보 입력 → 이메일 인증코드 확인 → 가입(같은 카드 안에서 바뀌어요).
  *  - 소셜 = 팀 lib/social-auth 팝업, 비밀번호 찾기 = /reset-password. 서버 오류는 아래 안내 칸(role=status)에 보여 줘요.
  *  - 끝나면 편집 툴에서 맡겨 둔 차트를 저장하고 마이페이지(또는 ?next=)로 가요.
- * 12/01(팀 서비스): 회원가입은 '[필수] 이용약관 및 개인정보처리방침 동의' 체크가 있어야 가입할 수 있어요.
+ * 12/01(팀 서비스): 회원가입은 전체 동의·만 14세 이상·이용약관·개인정보 수집·이용 체크(ConsentChecks)가 모두 있어야 가입할 수 있어요.
  */
 type Mode = "login" | "signup";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,7 +37,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
-  const [agree, setAgree] = useState({ age: false, terms: false, privacy: false });
+  const [agree, setAgree] = useState<Consent>(NO_CONSENT);
   const [err, setErr] = useState<{ email?: string; pw?: string; pw2?: string; agree?: string }>({});
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -154,7 +156,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (!pw) next.pw = c.password.empty;
     else if (mode === "signup" && pw.length < 8) next.pw = c.password.short;
     if (mode === "signup" && !next.pw && pw2 !== pw) next.pw2 = c.confirm.mismatch;
-    if (mode === "signup" && !(agree.age && agree.terms && agree.privacy)) next.agree = c.agree.error;
+    if (mode === "signup" && !allAgreed(agree)) next.agree = legalAgree.error;
     setErr(next);
     if (Object.keys(next).length > 0) return;
     if (mode === "login") void doLogin();
@@ -274,58 +276,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
           />
         )}
         {mode === "signup" && (
-          <div className="flex flex-col gap-2.5">
-            {(
-              [
-                { key: "age", body: <>{c.agree.age}</> },
-                {
-                  key: "terms",
-                  body: (
-                    <>
-                      <Link href="/terms" className="underline underline-offset-2 hover:text-text-brand">
-                        {c.agree.terms}
-                      </Link>
-                      {c.agree.tail}
-                    </>
-                  ),
-                },
-                {
-                  key: "privacy",
-                  body: (
-                    <>
-                      <Link href="/privacy" className="underline underline-offset-2 hover:text-text-brand">
-                        {c.agree.privacy}
-                      </Link>
-                      {c.agree.tail}
-                    </>
-                  ),
-                },
-              ] as const
-            ).map((item) => (
-              <label key={item.key} className="flex cursor-pointer items-center gap-3 text-body-md text-text-primary">
-                <input
-                  type="checkbox"
-                  checked={agree[item.key]}
-                  onChange={(e) => {
-                    setAgree({ ...agree, [item.key]: e.target.checked });
-                    const all = { ...agree, [item.key]: e.target.checked };
-                    recheck({ agree: all.age && all.terms && all.privacy });
-                  }}
-                  aria-invalid={!!err.agree}
-                  aria-describedby={err.agree ? "signup-agree-error" : undefined}
-                  className="size-5 shrink-0 cursor-pointer accent-(--color-bg-brand)"
-                />
-                <span>
-                  <span className="font-semibold text-text-brand">{c.agree.required}</span> {item.body}
-                </span>
-              </label>
-            ))}
-            {err.agree && (
-              <p id="signup-agree-error" className="mt-1.5 text-body-sm text-status-error">
-                {err.agree}
-              </p>
-            )}
-          </div>
+          <ConsentChecks
+            value={agree}
+            onChange={(v) => {
+              setAgree(v);
+              recheck({ agree: allAgreed(v) });
+            }}
+            error={err.agree}
+            errorId="signup-agree-error"
+          />
         )}
         <Button type="submit" size="lg" className="mt-1 w-full" disabled={busy}>
           {t.submit}

@@ -1,5 +1,6 @@
 "use client";
 
+import { originalChartData } from "@/lib/chartRows";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
@@ -81,7 +82,6 @@ const chartHex = (color: string) => {
 };
 const noSubscribe = () => () => {};
 
-const LIMIT = (t: ChartType) => (isRound(t) ? 400 : t === "line" || t === "area" || t === "stackArea" ? 5000 : 30);
 
 /* ── 설정 칸 부품(토스 입력 문법: 회색 면 · 모서리 12 · 높이 44) ── */
 const CONTROL = "h-11 w-full rounded-md bg-(--color-canvas) px-3.5 text-body-md text-text-primary outline-none transition-colors placeholder:text-text-tertiary hover:bg-(--color-canvas-strong) focus-visible:ring-2 focus-visible:ring-violet-400";
@@ -438,45 +438,7 @@ export function EditorTool({
     const vcs = vcsKey === "" ? [] : vcsKey.split(",").map(Number);
     // 12/04 새 16종: 팀 서비스와 같은 규칙으로 정리(lib/chartColumns) — 기존 12종은 아래 원래 코드 그대로
     if (isPlus(kind)) return plusData(data, kind, data.rows.filter((_, i) => inChart(i)), labelCol, vcs, cols, sort, Number(count) > 0 ? Number(count) : 0);
-    let rows = data.rows.map((r, i) => ({ r, i })).filter(({ i }) => inChart(i));
-    const v0 = (x: { r: string[] }) => (need.multi ? vcs.reduce((s, ci) => s + (Number.isFinite(cell(x.r, ci)) ? cell(x.r, ci) : 0), 0) : num(x.r[vc]));
-    // QA C-01: 빈 칸은 0이 아니라 값 없음(NaN) — 그리지 않고 요약에서도 빼요. 정렬 합계에서만 0으로 쳐요
-    const cell = (r: string[], ci: number) => ((r[ci] ?? "").trim() === "" || !Number.isFinite(num(r[ci])) ? NaN : num(r[ci]));
-    // QA C-09: 순서가 뜻을 갖는 선 · 영역은 빈 값 행을 빼지 않고 NaN으로 넘겨 선을 끊어요
-    if (!need.multi && kind !== "line" && kind !== "area") rows = rows.filter(({ r }) => r[vc] !== "" && Number.isFinite(num(r[vc])));
-    // QA D-06: 같은 항목 이름이 여러 줄이면 합계(기본) · 평균으로 합쳐요 — 순서가 뜻을 갖는 선 · 폭포 · 오차 막대는 제외
-    if (merge < 2 && (kind === "bar" || kind === "pie" || kind === "donut" || kind === "pareto")) {
-      const groups = new Map<string, { x: (typeof rows)[number]; sum: number; n: number }>();
-      for (const x of rows) {
-        const key = x.r[labelCol] ?? "";
-        const g = groups.get(key);
-        if (g) {
-          g.sum += num(x.r[vc]);
-          g.n += 1;
-        } else groups.set(key, { x, sum: num(x.r[vc]), n: 1 });
-      }
-      if (groups.size < rows.length)
-        rows = [...groups.values()].map(({ x, sum, n }) => ({ i: x.i, r: x.r.map((v, ci) => (ci === vc ? String(merge === 1 ? sum / n : sum) : v)) }));
-    }
-    const name = (x: { r: string[] }) => x.r[labelCol] ?? "";
-    if (need.autoSort) rows = [...rows].sort((a, b) => v0(b) - v0(a));
-    else if (need.sort) {
-      if (sort === 1) rows = [...rows].sort((a, b) => v0(b) - v0(a));
-      if (sort === 2) rows = [...rows].sort((a, b) => v0(a) - v0(b));
-      if (sort === 3) rows = [...rows].sort((a, b) => name(a).localeCompare(name(b), "ko", { numeric: true }));
-      if (sort === 4) rows = [...rows].sort((a, b) => name(b).localeCompare(name(a), "ko", { numeric: true }));
-    }
-    const top = Number(count) > 0 ? Number(count) : rows.length;
-    rows = rows.slice(0, top);
-    const limit = LIMIT(kind);
-    const cut = rows.length > limit;
-    rows = rows.slice(0, limit);
-    return {
-      labels: rows.map((x) => x.r[labelCol] || "—"),
-      series: vcs.map((ci) => ({ name: data.cols[ci]?.name ?? "", values: rows.map((x) => cell(x.r, ci)) })),
-      errors: kind === "errorBar" && ec >= 0 ? rows.map((x) => num(x.r[ec]) || 0) : undefined,
-      cut,
-    };
+    return originalChartData({ kind, rows: data.rows, names: data.cols.map((col) => col.name), labelCol, vc, vcs, ec, sort, count, merge, inChart });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, vcsKey, vc, ec, labelCol, sort, count, merge, kind, rowMode, from, to, picked, cols]);
 
@@ -548,9 +510,10 @@ export function EditorTool({
   const ids = useRef<{ folderId?: string; chartId?: string }>({ folderId, chartId });
   const srv = useServerSave();
   const [saveFail, setSaveFail] = useState<"" | "full" | "failed">("");
-  const keepChart = () => {
+  // asNew: keep the folder but drop the chart id, so this adds a chart instead of editing the saved one
+  const keepChart = (asNew = false) => {
     const p = chartPayload();
-    const r = saveChart(p.set, p.chart, ids.current);
+    const r = saveChart(p.set, p.chart, asNew ? { folderId: ids.current.folderId } : ids.current);
     if (r.ok) {
       if (!ids.current.folderId) onFolder?.(r.folderId);
       ids.current = { folderId: r.folderId, chartId: r.chartId };
@@ -599,6 +562,16 @@ export function EditorTool({
   const labelTitle = !ui ? c.label : need.flow ? pc.label.flow : need.dates ? pc.label.dates : need.map ? pc.label.map : need.race ? pc.label.race : need.obs === "grouped" ? pc.label.grouped : need.obs === "points" ? pc.label.points : c.label;
   const plusReady = !need.dates || (cols.start >= 0 && cols.end >= 0);
   const unknown = need.map ? unknownCountries(chartData.labels) : [];
+  // QA ②: 값 열을 여러 개 고른 차트에서 열마다 크기(중앙값)가 10배 넘게 다르면 작은 쪽이 보이지 않아요
+  const unitMix = useMemo(() => {
+    if (!need.multi || ["stack100", "heatmap", "corr"].includes(kind) || chartData.series.length < 2) return false;
+    const mids = chartData.series
+      .map((s) => s.values.filter(Number.isFinite).map(Math.abs).sort((a, b) => a - b))
+      .filter((v) => v.length > 0)
+      .map((v) => v[Math.floor(v.length / 2)]);
+    const lo = Math.min(...mids);
+    return mids.length >= 2 && lo > 0 && Math.max(...mids) / lo > 10;
+  }, [chartData, kind, need.multi]);
   const dupes = need.map ? duplicateCountries(chartData.labels) : [];
   // QA C-10: 생키에서 그릴 수 없어 뺀 흐름을 알려 줘요
   const dropped = kind === "sankey" ? sankeyDropped(chartData.labels, chartData.targets ?? [], chartData.series[0]?.values ?? []) : [];
@@ -681,9 +654,15 @@ export function EditorTool({
                   </p>
                 )}
                 {srv.state === "saving" && <p className="mt-1.5 text-body-sm text-text-secondary">{c.savingServer}</p>}
-                <Link href="/mypage" className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-md bg-(--color-canvas) text-body-md font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
-                  {c.savedLink}
-                </Link>
+                <div className="mt-5 flex flex-col gap-2">
+                  <button type="button" onClick={() => keepChart(true)} className="inline-flex h-11 w-full items-center justify-center rounded-md bg-(--color-canvas) text-body-md font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
+                    {c.saveAsNew}
+                  </button>
+                  <Link href="/mypage" className="inline-flex h-11 w-full items-center justify-center rounded-md bg-(--color-canvas) text-body-md font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
+                    {c.savedLink}
+                  </Link>
+                </div>
+                <p className="mt-2 text-body-sm text-text-secondary">{c.saveAsNewHint}</p>
               </>
               )
             ) : (
@@ -984,6 +963,7 @@ export function EditorTool({
                     );
                   })}
                 </div>
+                {unitMix && <p role="note" className="mt-2 text-caption text-status-error">{pc.unitMix}</p>}
               </div>
             ) : (
               <Field label={ui && need.xy ? pc.y : ui && need.flow ? pc.flowValue : c.value}>
