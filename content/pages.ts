@@ -6,6 +6,7 @@
  */
 import type { SavedEditorState } from "@/components/page/EditorTool";
 import type { ChartType } from "@/lib/chartCatalog";
+import { CHART_FONTS } from "@/lib/chart-fonts";
 import { actions, brand, fileTypes, hasBatchim, limits, policy, sharedFaq } from "./common";
 
 /** 첫 번째 · 두 번째 … (행 순서를 말로) */
@@ -421,6 +422,8 @@ export const startPage = {
     fixed: (label: string) => `수정했어요 · ${label}`,
     fixedN: (n: number) => `${n}개 항목을 수정했어요.`,
     undone: "수정 전 상태로 되돌렸어요.",
+    sheet: "시트 선택",
+    sheetLoaded: (name: string) => `'${name}' 시트를 불러왔어요.`,
     needFix: "표시된 항목을 먼저 수정해 주세요.\n자동으로 수정할 수 없다면 원본 파일을 수정한 뒤 다시 올려 주세요.",
     types: { label: "항목", number: "숫자", text: "텍스트" },
     encoding: { title: "한글 인코딩(CP949)으로 불러왔어요", detail: "엑셀에서 저장한 한글 CSV 파일에 주로 사용되는 형식이에요.\n한글이 정상적으로 표시된다면 그대로 진행해 주세요." },
@@ -515,6 +518,7 @@ export const startPage = {
     },
     sort: { label: "정렬", options: ["원본 데이터 순서", "값 내림차순", "값 오름차순", "이름 오름차순", "이름 내림차순"] },
     count: { label: "표시할 항목 수", placeholder: "전체" },
+    merge: { label: "같은 항목 합치기", options: ["합계", "평균", "그대로"] },
     groupRest: "6번째 항목부터 ‘기타’로 묶기",
     titleText: "제목",
     subText: "부제목",
@@ -541,7 +545,7 @@ export const startPage = {
     palette: { label: "계열별 색상", options: ["단일 색상 계열", "여러 색상"] },
     tone: "명암",
     toneEnds: ["어둡게", "밝게"],
-    font: { label: "차트 전체 글꼴", options: ["Pretendard", "Apple SD 산돌고딕 Neo", "맑은 고딕", "나눔고딕", "Noto Sans KR"] },
+    font: { label: "차트 전체 글꼴", options: CHART_FONTS.map((fo) => fo.label) },
     margin: { sides: ["위", "아래", "왼쪽", "오른쪽"] },
     source: { placeholder: "예: 통계청, 2025" },
     bg: { label: "배경 색상", options: [{ key: "white", label: "기본" }, { key: "grey", label: "회색" }, { key: "violet", label: "연보라" }] },
@@ -573,6 +577,8 @@ export const startPage = {
       countryNames: "국가 이름 표시(값이 큰 60개까지)",
       /** 메모 332: 이름 목록은 다음 줄에서 시작 */
       unknown: (n: number) => `지도에서 찾지 못한 이름 ${n}개는 칠하지 않았어요:`,
+      dupes: "같은 나라가 여러 행이라 합계로 합쳤어요:",
+      dropped: (n: number) => `순환하거나 자기 자신으로 가는 흐름 ${n}개는 그릴 수 없어 뺐어요:`,
       pointNames: "점 이름 표시(점이 100개 이하일 때)",
       play: "재생",
       pause: "멈춤",
