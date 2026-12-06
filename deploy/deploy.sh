@@ -11,8 +11,13 @@ SERVICE=mac-studio
 HEALTH_URL="http://127.0.0.1:3000/robots.txt"
 KEEP=5
 
-mkdir -p "$RELEASE"
-tar -xzf "$TARBALL" -C "$RELEASE"
+# Re-running the same commit (e.g. after changing a NEXT_PUBLIC_* variable) reuses this folder name.
+# Unpack into a fresh folder and swap it in, so files of the old build never mix with the new one.
+rm -rf "$RELEASE.new"
+mkdir -p "$RELEASE.new"
+tar -xzf "$TARBALL" -C "$RELEASE.new"
+rm -rf "$RELEASE"
+mv -T "$RELEASE.new" "$RELEASE"
 rm -f "$TARBALL"
 
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
