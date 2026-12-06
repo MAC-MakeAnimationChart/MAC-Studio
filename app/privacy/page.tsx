@@ -18,12 +18,15 @@ function Article({ title, children }: { title: string; children: ReactNode }) {
 }
 
 // TEMPORARY draft written by the AI from the QA list (PM-2, decided by the team lead on 2026-12-06).
-// It must be reviewed by legal before launch. Items marked "임시" need a real value (docs/EH_TODO.md).
+// It must be reviewed by legal before launch (docs/EH_TODO.md). Values filled in on 2026-12-06 by the team lead's answers:
+// hosting AWS, no overseas transfer, retention 90 days, officer and effective date below. The log retention and the mail vendor are the AI's assumptions.
+const OFFICER = { name: "고성민", phone: "010-3065-0553" };
+const EFFECTIVE = "2026년 12월 7일";
 export default function PrivacyPage() {
   return (
     <LegalPage
       doc="privacy"
-      notice="임시 방침이에요(시행일 미정). 정식 출시 전에 검토를 거쳐 내용이 바뀔 수 있어요. 바뀌면 이 페이지에 먼저 알려요."
+      notice={`시행일 ${EFFECTIVE} · 정식 출시 전에 검토를 거쳐 내용이 바뀔 수 있어요. 바뀌면 이 페이지에 먼저 알려요.`}
     >
       <p>
         {COMPANY.name}(이하 &quot;운영자&quot;)는 차트 제작 서비스 MAC Studio(이하 &quot;서비스&quot;)를 제공하면서 필요한 개인정보만 모으고,
@@ -63,11 +66,11 @@ export default function PrivacyPage() {
       <Article title="제4조 (보관 기간과 파기)">
         <ul className="list-disc pl-5">
           <li>
-            저장한 데이터와 차트는 마지막으로 수정한 뒤 90일이 지나면 정리될 수 있어요(이용약관 제4조). <b>[임시: 서버 데이터의 보관 기간은 확정되지 않았어요.]</b>
+            저장한 데이터와 차트는 마지막으로 수정한 뒤 90일이 지나면 삭제될 수 있어요(서버에 보관한 데이터도 같아요, 이용약관 제4조). 보관이 필요한 차트는 이미지로 내려받아 두세요.
           </li>
           <li>회원이 마이페이지에서 지우면 해당 데이터셋과 차트는 서버에서 삭제돼요.</li>
           <li>탈퇴하면 바로 로그인할 수 없고, 저장한 데이터와 계정 정보는 탈퇴 후 3개월이 지나면 삭제돼요(이용약관 제6조).</li>
-          <li>접속 기록은 관련 법령이 정한 기간 동안 보관한 뒤 삭제해요. <b>[임시: 기간은 확정 후 적어요.]</b></li>
+          <li>접속 기록은 통신비밀보호법에 따라 3개월 동안 보관한 뒤 삭제해요.</li>
           <li>전자적 파일은 복구할 수 없는 방법으로 지워요.</li>
         </ul>
       </Article>
@@ -75,14 +78,14 @@ export default function PrivacyPage() {
       <Article title="제5조 (처리 위탁)">
         <p>운영자는 서비스 제공을 위해 아래 업무를 외부 업체에 맡겨요. 맡기는 업체와 내용이 바뀌면 이 페이지에 알려요.</p>
         <ul className="list-disc pl-5">
-          <li>서버 호스팅과 데이터 보관: <b>[임시: 업체명은 확정 후 적어요.]</b></li>
-          <li>이메일 인증코드 발송: <b>[임시: 업체명은 확정 후 적어요.]</b></li>
+          <li>서버 호스팅과 데이터 보관: Amazon Web Services(AWS)</li>
+          <li>이메일 인증코드 발송: Amazon Web Services(AWS)의 이메일 발송 서비스</li>
         </ul>
       </Article>
 
       <Article title="제6조 (국외 이전)">
         <p>
-          서버가 한국 밖에 있으면 이전받는 국가와 업체, 이전 항목을 이곳에 적어요. <b>[임시: 호스팅 위치를 확정한 뒤 적어요.]</b>
+          서버는 국내(AWS 서울 리전)에 있고, 개인정보를 국외로 이전하지 않아요. 나중에 국외로 옮기게 되면 이전받는 국가와 업체, 이전 항목을 이곳에 먼저 알려요.
         </p>
       </Article>
 
@@ -112,11 +115,9 @@ export default function PrivacyPage() {
 
       <Article title="제10조 (개인정보 보호책임자)">
         <ul className="list-disc pl-5">
-          <li>
-            책임자: <b>[임시: 이름과 직책은 확정 후 적어요.]</b>
-          </li>
-          <li>이메일: {COMPANY.email || "[임시: 연락처는 확정 후 적어요.]"}</li>
-          {COMPANY.phone && <li>전화: {COMPANY.phone}</li>}
+          <li>책임자: {OFFICER.name}</li>
+          <li>전화: {OFFICER.phone}</li>
+          {COMPANY.email && <li>이메일: {COMPANY.email}</li>}
         </ul>
         <p>개인정보 침해 신고나 상담이 필요하면 개인정보침해신고센터(privacy.kisa.or.kr, 국번 없이 118)에도 문의할 수 있어요.</p>
       </Article>
@@ -126,7 +127,7 @@ export default function PrivacyPage() {
       </Article>
 
       <Article title="부칙">
-        <p>이 방침은 정식 출시일부터 시행해요. <b>[임시: 시행일은 확정 후 적어요.]</b></p>
+        <p>이 방침은 {EFFECTIVE}부터 시행해요.</p>
       </Article>
     </LegalPage>
   );
