@@ -62,7 +62,9 @@ jobs:
           cp -r .next/standalone/. release/
           mkdir -p release/.next
           cp -r .next/static release/.next/static
-          cp -r public release/public
+          # `/.` copies the contents: standalone may already hold a public/, and a plain `cp -r public release/public` then nests it as public/public (every /cta, /samples file 404s)
+          mkdir -p release/public
+          cp -r public/. release/public/
           tar -czf "release-${GITHUB_SHA}.tar.gz" -C release .
 
       - name: Set up SSH

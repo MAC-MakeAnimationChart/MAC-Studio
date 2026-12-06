@@ -123,7 +123,7 @@ export function DataGrid({
                         aria-invalid={data.cols[ci]?.type === "number" && !isNumberCell(v) ? true : undefined}
                         value={v}
                         onChange={(e) => setCell(r, ci, e.target.value)}
-                        className={`${cell} ${data.cols[ci]?.type === "number" && !isNumberCell(v) ? "text-status-error ring-2 ring-status-error" : ""}`}
+                        className={`${cell} ${data.cols[ci]?.type === "number" && !isNumberCell(v) ? "!text-status-error ring-2 ring-status-error" : ""}`}
                       />
                     </td>
                   ))}

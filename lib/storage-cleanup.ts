@@ -1,3 +1,4 @@
+import { isMock } from "./api-client";
 import { notifyStorage } from "./external-store";
 import {
   ACCOUNTS_SEEN_KEY,
@@ -102,13 +103,14 @@ export function sweepStorage(now = Date.now()): string[] {
       drop(USER_SEEN_KEY);
     }
 
-    // 4. saved data of accounts that have not been used for a long time
+    // 4. saved data of accounts that have not been used for a long time (QA S-03: with a backend the server is the
+    //    original and sign-out clears this copy, so the 90-day delete is the demo (mock) behavior only)
     const current = read(USER_KEY);
     const seen = readSeen();
     const before = JSON.stringify(seen);
     const withData = new Set<string>();
     for (const key of keys) {
-      if (!key.startsWith(SAVED_PREFIX)) continue;
+      if (!isMock || !key.startsWith(SAVED_PREFIX)) continue;
       const email = key.slice(SAVED_PREFIX.length);
       withData.add(email);
       if (email === current)

@@ -3,7 +3,7 @@ import { normalizeChart, type ChartSpec } from './chart-spec'
 import type { Dataset } from './csv'
 import { useStoredString, writeStored } from './external-store'
 import { MEMBER_STORAGE_MB } from './limits'
-import { SAVED_PREFIX } from './storage-keys'
+import { PENDING_SAVE_KEY, SAVED_PREFIX, START_DRAFT_KEY } from './storage-keys'
 
 export type { ChartSpec }
 
@@ -17,6 +17,8 @@ export type SavedDataset = {
   // Where this folder lives on the backend (ids and revisions), once it has been synced
   // (lib/saved-sync.ts). Absent in mock mode and until the first successful sync.
   sync?: FolderSync
+  // Idempotency-Key for the first upload of a folder that only exists here (QA S-03): a retry cannot create it twice
+  uploadKey?: string
 }
 
 export type FolderSync = {
@@ -63,6 +65,21 @@ export function readSaved(email: string): SavedDataset[] {
 
 export function writeSaved(email: string, list: SavedDataset[]): boolean {
   return writeStored(keyFor(email), JSON.stringify(list))
+}
+
+// QA S-11: on sign-out / withdrawal this browser keeps no copy of the account's saved work (shared PCs); signing in
+// again pulls it from the server (lib/saved-pull.ts). A folder the server does not have yet is kept so work is never lost.
+export function clearLocalCopy(email: string | null) {
+  if (email) {
+    const keep = readSaved(email).filter((f) => !f.sync)
+    writeStored(keyFor(email), keep.length ? JSON.stringify(keep) : null)
+  }
+  try {
+    sessionStorage.removeItem(PENDING_SAVE_KEY)
+    sessionStorage.removeItem(START_DRAFT_KEY)
+  } catch {
+    // storage blocked: nothing to clear
+  }
 }
 
 export function sizeOf(list: SavedDataset[]): number {

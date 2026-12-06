@@ -88,10 +88,10 @@ function In({ i = 0, className = "", children }: { i?: number; className?: strin
 // 편집 단계에서 새로고침해도 편집 상태가 남게 표 + 설정까지 함께 보관해요(QA E-01). 저장소가 모자라면 raw는 editor 표로 대신해요
 type Draft = { raw?: Raw; step: Step; kind: ChartType | null; folder?: string; editor?: EditorSnapshot };
 const rawOf = (d: Draft): Raw | null => d.raw ?? (d.editor ? { name: d.editor.set.name, size: 0, headers: d.editor.set.head, rows: d.editor.set.rows } : null);
-const tableOf = (s: EditorSnapshot["set"]): Table => ({
+const tableOf = (s: EditorSnapshot["set"], types?: string[]): Table => ({
   name: s.name,
   size: 0,
-  cols: inferCols(s.head, s.rows).map((col, i) => ({ ...col, name: s.head[i] ?? col.name })),
+  cols: inferCols(s.head, s.rows).map((col, i) => ({ ...col, name: s.head[i] ?? col.name, type: types?.[i] === "number" ? ("number" as const) : col.type })),
   rows: s.rows,
   total: s.rows.length,
 });
@@ -336,7 +336,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
     const k = resume?.chart.kind ?? kind!;
     return (
       <EditorTool
-        table={resume ? tableOf(resume.set) : table!}
+        table={resume ? tableOf(resume.set, resume.types) : table!}
         initialKind={k}
         {...(resume
           ? {

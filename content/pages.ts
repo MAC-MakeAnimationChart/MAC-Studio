@@ -25,7 +25,7 @@ export const studioPage = {
       key: "upload",
       step: "01 · 파일 올리기",
       title: "가지고 있는 데이터로 시작하세요",
-      desc: `${fileTypes.upload} 파일을 최대 ${limits.guestMb}MB까지, 회원은 ${limits.memberMb}MB까지 올릴 수 있어요.\n파일은 서버로 전송되지 않고 브라우저에서 처리해요.`, // 메모 302
+      desc: `${fileTypes.upload} 파일을 최대 ${limits.guestMb}MB까지, 회원은 ${limits.memberMb}MB까지 올릴 수 있어요.\n${policy.processing}`, // 메모 302
       link: { label: actions.guideMore, href: "/guide/data" },
     },
     {
@@ -256,7 +256,7 @@ export const usagePage = {
       { icon: "chartBar", title: `차트 ${limits.liveCharts}종 만들기`, desc: "막대 · 선 · 원형 · 폭포 등" },
       { icon: "download", title: "이미지 다운로드", desc: fileTypes.image },
       { icon: "table", title: "데이터 다운로드", desc: `${fileTypes.data} 파일` },
-      { icon: "shield", title: "브라우저에서 파일 처리", desc: "올린 파일은 서버로 보내지 않아요" },
+      { icon: "shield", title: "브라우저에서 파일 처리", desc: "차트를 만드는 동안 서버로 보내지 않아요" },
     ],
   },
   /** ② 가입하면 달라지는 것 */
@@ -481,6 +481,9 @@ export const startPage = {
     saveTitle: "차트를 저장하려면 로그인해 주세요",
     saveNotice: "회원가입하면 만든 차트를 저장하고,\n언제든 다시 편집할 수 있어요.",
     saved: "차트를 저장했어요.",
+    /** QA S-02: 서버 저장 결과가 오기 전 */
+    savedLocal: "차트를 저장하고 있어요.",
+    savingServer: "서버에도 저장하는 중이에요. 잠시만 기다려 주세요.",
     savedLink: "마이페이지에서 보기",
     /** 12/05 MAC-Studio 이식: 저장이 안 됐을 때(팀 서비스 문구 그대로) */
     saveFull: { title: `저장 공간(${limits.storageMb}MB)이 부족해요.`, detail: "마이페이지에서 사용하지 않는 데이터셋을 삭제해 주세요." },
@@ -536,7 +539,7 @@ export const startPage = {
     grid: "격자선",
     ticks: "축 눈금",
     axisTitle: "축 제목",
-    xDir: { label: "X축 글자 방향", options: ["가로", "대각선", "세로"] },
+    xDir: { label: "X축 글자 방향", options: ["자동", "가로", "대각선", "세로"] },
     legend: "범례 표시",
     legendPos: { label: "범례 위치", options: ["위", "아래", "오른쪽"] },
     color: "기본 색상",
@@ -641,6 +644,8 @@ export const myPage = {
   lead: "데이터셋별로 저장한 차트를 모아 보고 다시 편집할 수 있어요.",
   stats: { datasets: "데이터셋", charts: "차트", storage: "저장 공간", limitMb: limits.storageMb },
   search: "데이터셋 이름으로 검색",
+  /** QA S-03: 서버에서 목록을 가져오는 동안 · 실패했을 때(빈 목록처럼 보이지 않게) */
+  sync: { loading: "저장한 목록을 불러오고 있어요.", retry: "다시 불러오기" },
   noResult: { title: "검색 결과가 없어요", lead: "다른 검색어로 다시 검색해 보세요." },
   newChart: "새 차트 만들기",
   edit: "편집하기",
@@ -727,8 +732,8 @@ export const legalPages = {
   privacy: {
     eyebrow: "Privacy",
     title: ["개인정보처리방침"],
-    heading: "개인정보처리방침을 준비하고 있어요",
-    body: ["개인정보처리방침은 정식 서비스 공개 전에 게시될 예정이에요.", `현재 버전에서는 ${policy.processing}\n${policy.storage}`],
+    heading: "개인정보처리방침",
+    body: [`${policy.processing}\n${policy.storage}`],
   },
   updated: "임시 안내 · 2026년 12월",
   back: { label: actions.home, href: "/" },

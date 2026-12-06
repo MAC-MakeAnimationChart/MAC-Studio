@@ -35,7 +35,7 @@ export type ChartOpts = {
   axisTitle: boolean;
   axisSize: number;
   axisBold: boolean;
-  xDir: "h" | "diag" | "v";
+  xDir: "auto" | "h" | "diag" | "v";
   legend: boolean;
   legendPos: "top" | "bottom" | "right";
   legendSize: number;
@@ -73,7 +73,7 @@ export const DEFAULT_OPTS: ChartOpts = {
   axisTitle: false,
   axisSize: 20,
   axisBold: false,
-  xDir: "h",
+  xDir: "auto",
   legend: false,
   legendPos: "top",
   legendSize: 20,
@@ -95,7 +95,7 @@ export const DEFAULT_OPTS: ChartOpts = {
   smoothing: 100,
   raceBars: 10,
 };
-import { CHART_W, CHART_H, SOURCE_H, EDGE_TOP, LEGEND_GAP, W, H, PAD_X, INK, MUTED, LABEL, STRONG, ON, ON_TINT, TOTAL, w, f, chartVar, mix, toned, seriesColors, lightIdx, tw, fit, fmt, signed, shortenLabels, sector, topRound, scale, highlightIndex, Pill, pillWidth, textW, legendLines, LegendRow, LegendCol, Axis, XLabels } from "./chartKit";
+import { CHART_W, CHART_H, SOURCE_H, EDGE_TOP, LEGEND_GAP, W, H, PAD_X, INK, MUTED, LABEL, STRONG, ON, ON_TINT, TOTAL, w, f, chartVar, mix, toned, seriesColors, lightIdx, tw, fit, fmt, signed, shortenLabels, sector, topRound, scale, highlightIndex, Pill, pillWidth, textW, legendLines, LegendRow, LegendCol, Axis, XLabels, resolveXDir } from "./chartKit";
 import type { Legend, Box } from "./chartKit";
 export { CHART_W, CHART_H, MAX_ITEMS } from "./chartKit";
 export const chartSize = (o: ChartOpts) => ({ w: CHART_W + o.margin[1] + o.margin[3], h: CHART_H + o.margin[0] + o.margin[2] + (o.source.trim() ? SOURCE_H : 0) });
@@ -124,11 +124,13 @@ export const DataChart = forwardRef<SVGSVGElement, Props>(function DataChart(
 ) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const id = (n: string) => `dc${uid}${n}`;
-  const o = opts;
+  const oIn = opts;
   const series: Series[] = rawSeries && rawSeries.length ? rawSeries : [{ name: valueName, values }];
   // 12/04 새 16종: 이름이 곧 연결 키(생키 출발 · 도착, 국가 이름)라 줄이지 않아요
   const plus = isPlus(kind);
   const labels = plus ? rawLabels : shortenLabels(rawLabels);
+  // QA C-15: 자동이면 여기서 가로 · 대각선을 정해 아래 여백 · 라벨이 같은 방향을 쓰게 해요(범례 자리 · 눈금 폭은 어림)
+  const o = oIn.xDir === "auto" ? { ...oIn, xDir: resolveXDir(labels, W - PAD_X * 2 - 70 - (oIn.legend && oIn.legendPos === "right" ? 292 : 0) - (kind === "pareto" ? 64 : 0), kind === "line" || kind === "area" || kind === "stackArea", oIn) } : oIn;
   const round = kind === "pie" || kind === "donut";
   const colors = seriesColors(o, Math.max(series.length, 1));
   const base = colors[0];
