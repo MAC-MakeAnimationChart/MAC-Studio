@@ -3,16 +3,16 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui/Primitives";
-import { EditorTool } from "./EditorTool";
+import { EditorTool, type EditorSnapshot } from "./EditorTool";
 import { StartTutorial } from "./StartTutorial";
 import { DataChart, DEFAULT_OPTS } from "./DataChart";
 import Link from "next/link";
-import { formatBytes, parseCsv, parseXlsx } from "@/lib/readTable";
+import { formatBytes, inferCols, parseCsv, parseXlsx, type Table } from "@/lib/readTable";
 import { uploadLimitMb, useSession } from "@/lib/session";
 import { autoFix, checkData, decodeText, rawToTable, toRaw, type Issue, type Raw } from "@/lib/dataCheck";
 import { LIVE, NEEDS, samplePreview, type ChartType } from "@/lib/chartCatalog";
 import { isPlus, kindDefaults } from "./DataChartPlus";
-import { canDraw, colKinds, lackOf } from "@/lib/chartColumns";
+import { canDraw, colKinds, lackOf, NO_COLS } from "@/lib/chartColumns";
 import { startPage as c } from "@/content/pages";
 import { START_DRAFT_KEY } from "@/lib/storage-keys";
 
@@ -37,6 +37,8 @@ const LEVEL: Record<Issue["level"], { icon: "alert" | "info"; tone: string; bg: 
   info: { icon: "info", tone: "text-text-brand", bg: "bg-bg-brand-subtle" },
 };
 const UPLOAD_MS = 1400;
+/** 백엔드가 저장하는 행 수 한도(MAC-BE DatasetCommandValidator MAX_ROWS) — QA D-04 */
+const MAX_ROWS = 100_000;
 const num = (v: string) => Number((v ?? "").replace(/,/g, ""));
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -82,7 +84,16 @@ function In({ i = 0, className = "", children }: { i?: number; className?: strin
   );
 }
 
-type Draft = { raw: Raw; step: Step; kind: ChartType | null };
+// 편집 단계에서 새로고침해도 편집 상태가 남게 표 + 설정까지 함께 보관해요(QA E-01). 저장소가 모자라면 raw는 editor 표로 대신해요
+type Draft = { raw?: Raw; step: Step; kind: ChartType | null; folder?: string; editor?: EditorSnapshot };
+const rawOf = (d: Draft): Raw | null => d.raw ?? (d.editor ? { name: d.editor.set.name, size: 0, headers: d.editor.set.head, rows: d.editor.set.rows } : null);
+const tableOf = (s: EditorSnapshot["set"]): Table => ({
+  name: s.name,
+  size: 0,
+  cols: inferCols(s.head, s.rows).map((col, i) => ({ ...col, name: s.head[i] ?? col.name })),
+  rows: s.rows,
+  total: s.rows.length,
+});
 const noSubscribe = () => () => {};
 const readDraft = () => {
   try {
@@ -98,7 +109,8 @@ export function StartFlow() {
   const draft = useMemo<Draft | null>(() => {
     try {
       const d = stored ? (JSON.parse(stored) as Draft) : null;
-      return d && Array.isArray(d.raw?.headers) && Array.isArray(d.raw?.rows) ? d : null;
+      const r = d && rawOf(d);
+      return d && r && Array.isArray(r.headers) && Array.isArray(r.rows) ? d : null;
     } catch {
       return null;
     }
@@ -110,13 +122,17 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   const input = useRef<HTMLInputElement>(null);
   const job = useRef(0);
   const timers = useRef<number[]>([]);
-  const [step, setStep] = useState<Step>(draft ? (draft.step === "editor" ? 2 : draft.step) : 0);
+  const [step, setStep] = useState<Step>(draft ? (draft.step === "editor" && !draft.editor ? 2 : draft.step) : 0);
+  // 새로고침으로 돌아온 편집 상태(편집 단계에서 만든 표 · 설정) — 다른 단계로 가거나 새 파일을 올리면 버려요
+  const [folder, setFolder] = useState<string | undefined>(draft?.folder);
+  const [resume, setResume] = useState<EditorSnapshot | null>(draft?.step === "editor" ? (draft.editor ?? null) : null);
+  const snap = useRef<EditorSnapshot | null>(draft?.step === "editor" ? (draft.editor ?? null) : null);
   const [leaving, setLeaving] = useState(false);
   const [over, setOver] = useState(false);
   const [upload, setUpload] = useState<Upload | null>(() =>
-    draft ? { name: draft.raw.name, ext: (draft.raw.name.toLowerCase().split(".").pop() ?? "").slice(0, 4), size: draft.raw.size, progress: 1, state: "done" } : null,
+    draft && rawOf(draft) ? { name: rawOf(draft)!.name, ext: (rawOf(draft)!.name.toLowerCase().split(".").pop() ?? "").slice(0, 4), size: rawOf(draft)!.size, progress: 1, state: "done" } : null,
   );
-  const [raw, setRaw] = useState<Raw | null>(draft?.raw ?? null);
+  const [raw, setRaw] = useState<Raw | null>(draft ? rawOf(draft) : null);
   const [history, setHistory] = useState<Raw[]>([]);
   const [fixNote, setFixNote] = useState("");
   // 로그인하면 10MB, 아니면 5MB(lib/session 예시 로그인)
@@ -126,16 +142,27 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   const table = useMemo(() => (raw ? rawToTable(raw) : null), [raw]);
   const issues = useMemo(() => (raw ? checkData(raw) : []), [raw]);
   const [kind, setKind] = useState<ChartType | null>(draft?.kind ?? null);
+  // 이 파일을 처음 저장해 만들어진 폴더 id — 차트를 바꿔 다시 저장해도 같은 폴더에 쌓여요(QA S-06)
   const [tutorial, setTutorial] = useState(false);
 
-  useEffect(() => {
+  const persist = (editor: EditorSnapshot | null) => {
     if (!raw) return;
+    const base = { step, kind, folder, ...(step === "editor" && editor ? { editor } : {}) };
     try {
-      sessionStorage.setItem(START_DRAFT_KEY, JSON.stringify({ raw, step, kind } satisfies Draft));
+      sessionStorage.setItem(START_DRAFT_KEY, JSON.stringify({ raw, ...base } satisfies Draft));
     } catch {
-      /* 저장소가 막혔거나 가득 찼으면 새로고침 복원만 포기 */
+      try {
+        // 표를 두 벌 담기에 모자라면 편집 표로 대신해요
+        if (base.editor) sessionStorage.setItem(START_DRAFT_KEY, JSON.stringify(base satisfies Draft));
+      } catch {
+        /* 저장소가 막혔거나 가득 찼으면 새로고침 복원만 포기 */
+      }
     }
-  }, [raw, step, kind]);
+  };
+  useEffect(() => {
+    persist(step === "editor" ? snap.current : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raw, step, kind, folder]);
   useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
 
@@ -169,6 +196,9 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
 
   const read = async (file: File) => {
     const id = ++job.current;
+    setFolder(undefined);
+    setResume(null);
+    snap.current = null;
     const ext = (file.name.toLowerCase().split(".").pop() ?? "").slice(0, 4);
     setRaw(null);
     setHistory([]);
@@ -185,10 +215,10 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
         if (ext === "csv") {
           const { text, encoding } = decodeText(await file.arrayBuffer());
           const grid = parseCsv(text);
-          return grid.length < 2 ? c.errors.empty : toRaw(file.name, file.size, grid, encoding);
+          return grid.length - 1 > MAX_ROWS ? c.errors.rows(grid.length - 1, MAX_ROWS) : grid.length < 2 ? c.errors.empty : toRaw(file.name, file.size, grid, encoding);
         }
         const grid = await parseXlsx(await file.arrayBuffer());
-        return grid.length < 2 ? c.errors.empty : toRaw(file.name, file.size, grid);
+        return grid.length - 1 > MAX_ROWS ? c.errors.rows(grid.length - 1, MAX_ROWS) : grid.length < 2 ? c.errors.empty : toRaw(file.name, file.size, grid);
       } catch {
         return c.errors.read;
       }
@@ -228,6 +258,9 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
 
   const reset = () => {
     job.current++;
+    setFolder(undefined);
+    setResume(null);
+    snap.current = null;
     setUpload(null);
     setRaw(null);
     setHistory([]);
@@ -242,6 +275,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   /* 툴로 넘어가기(메모 280): 예전 빛 번짐 전환은 빼고, 시작하기 화면이 살짝 사라진 뒤 툴이 판마다 하나씩 쌓이며 나타나요(EditorTool .tool-build) */
   const toTool = () => {
     if (!kind) return;
+    snap.current = null;
     if (reduced()) {
       setStep("editor");
       return;
@@ -263,19 +297,43 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   // 12/04 새 16종은 날짜 · 출발/도착 · 숫자 열 두세 개처럼 더 필요한 열이 있어요(lib/chartColumns) — 기존 12종은 원래 규칙 그대로
   const kinds = useMemo(() => (table ? colKinds(table) : null), [table]);
   const can = (k: ChartType) => (isPlus(k) ? !!kinds && canDraw(k, kinds) : NEEDS[k].positive ? cols.positive.length > 0 : cols.nums.length > 0);
-  const lackText = { "": "", pair: c.pick.needPair, positive: c.pick.needPositive, two: c.pick.needTwo, three: c.pick.needThree, dates: c.pick.needDates, flow: c.pick.needFlow };
+  const lackText = { "": "", pair: c.pick.needPair, positive: c.pick.needPositive, two: c.pick.needTwo, three: c.pick.needThree, dates: c.pick.needDates, flow: c.pick.needFlow, map: c.pick.needMap };
   const reason = (k: ChartType) => (isPlus(k) ? (kinds ? lackText[lackOf(k, kinds)] : "") : cols.nums.length === 0 ? c.pick.needPair : NEEDS[k].positive ? c.pick.needPositive : "");
   const blocking = issues.some((i) => i.level === "error");
   const shown = issues.filter((i) => i.level !== "info" || i.fix);
   const notes = issues.filter((i) => i.level === "info" && !i.fix);
   const canAuto = issues.some((i) => i.fix?.auto);
 
-  if (step === "editor" && table && kind) {
+  if (step === "editor" && (resume || (table && kind))) {
+    const back = () => {
+      setResume(null);
+      snap.current = null;
+    };
+    const k = resume?.chart.kind ?? kind!;
     return (
       <EditorTool
-        table={table}
-        initialKind={kind}
-        onRepick={() => go(2)}
+        table={resume ? tableOf(resume.set) : table!}
+        initialKind={k}
+        {...(resume
+          ? {
+              initialValueCol: resume.chart.value,
+              initialCols: isPlus(k) ? { labelCol: resume.chart.label, valueCols: resume.chart.values, cols: resume.chart.cols ?? NO_COLS } : undefined,
+              initialTitle: resume.chart.title,
+              initialState: { ...resume.chart.state, labelCol: resume.chart.label, valueCols: resume.chart.values },
+              chartId: resume.ids.chartId,
+            }
+          : {})}
+        folderId={folder}
+        onFolder={setFolder}
+        onSnapshot={(s) => {
+          snap.current = s;
+          setKind(s.chart.kind);
+          persist(s);
+        }}
+        onRepick={() => {
+          back();
+          go(2);
+        }}
         onNewFile={() => {
           reset();
           go(0);

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
@@ -10,7 +11,8 @@ import { NO_COLS, plusData } from "@/lib/chartColumns";
 import { EditorTool } from "./EditorTool";
 import { inferCols, type Table } from "@/lib/readTable";
 import { typeName } from "@/lib/chartCatalog";
-import { setSaved as storeSaved, signOut, useSavedSets, useSession } from "@/lib/session";
+import { deleteSaved, signOut, useSavedSets, useSession } from "@/lib/session";
+import { START_DRAFT_KEY } from "@/lib/storage-keys";
 import { storageText } from "@/content/common";
 import { myPage as c, startPage, type MyChart, type MyDataset } from "@/content/pages";
 
@@ -27,6 +29,14 @@ import { myPage as c, startPage, type MyChart, type MyDataset } from "@/content/
  */
 type Confirm = { type: "chart"; setId: string; chartId: string } | { type: "set"; setId: string } | null;
 
+/** QA S-13: 폴더의 '새 차트 만들기' — 같은 데이터로 /start의 차트 선택 단계부터 시작해요(파일을 다시 올리지 않음). 저장하면 같은 폴더에 차트가 쌓여요 */
+const startFrom = (d: MyDataset) => {
+  try {
+    sessionStorage.setItem(START_DRAFT_KEY, JSON.stringify({ raw: { name: d.name, size: bytes(d), headers: d.head, rows: d.rows }, step: 2, kind: null, folder: d.id }));
+  } catch {
+    /* 저장소가 막혔으면 /start 업로드 단계로 가요 */
+  }
+};
 const toTable = (d: MyDataset): Table => ({
   name: d.name,
   size: bytes(d),
@@ -112,17 +122,15 @@ export function MyPage() {
   const usedBytes = sets.reduce((n, d) => n + bytes(d), 0);
   const usedMb = usedBytes / 1024 / 1024;
 
-  const doDelete = () => {
+  // QA S-05: 서버에 저장된 것은 서버에서 먼저 지우고, 실패하면 목록에 그대로 둬요
+  const doDelete = async () => {
     if (!confirm) return;
-    const next =
-      confirm.type === "set"
-        ? sets.filter((d) => d.id !== confirm.setId)
-        : sets.map((d) => (d.id === confirm.setId ? { ...d, charts: d.charts.filter((ch) => ch.id !== confirm.chartId) } : d));
-    // 저장 목록을 다시 쓰면 위 sets가 따라 바뀌어요
-    if (confirm.type === "set") setSel(next[0]?.id ?? "");
-    // 저장한 차트는 브라우저에서도 지워요
-    storeSaved(next);
+    const target = confirm;
+    const ok = await deleteSaved(target.type === "set" ? { type: "set", setId: target.setId } : { type: "chart", setId: target.setId, chartId: target.chartId });
     setConfirm(null);
+    if (!ok) return void toast.error("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    // 저장 목록이 바뀌면 위 sets가 따라 바뀌어요
+    if (target.type === "set") setSel(sets.find((d) => d.id !== target.setId)?.id ?? "");
   };
 
   // 로그인 상태를 읽기 전에는 비워 둬요(로그인 안내가 잠깐 보였다 사라지지 않게)
@@ -159,6 +167,8 @@ export function MyPage() {
         initialValueCol={editing.chart.value}
         initialCols={isPlus(editing.chart.kind) ? { labelCol: editing.chart.label ?? 0, valueCols: editing.chart.values?.length ? editing.chart.values : [editing.chart.value], cols: editing.chart.cols ?? NO_COLS } : undefined}
         initialTitle={editing.chart.title}
+        folderId={editing.set.id}
+        chartId={editing.chart.id}
         initialState={{ ...editing.chart.state, labelCol: editing.chart.label ?? 0, valueCols: editing.chart.values?.length ? editing.chart.values : [editing.chart.value] }}
         backLabel={c.back}
         onRepick={() => setEditing(null)}
@@ -177,9 +187,15 @@ export function MyPage() {
         {/* 로그인한 상태: 오른쪽 끝에 로그아웃 */}
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-title-xl text-text-primary">{c.title}</h1>
-          <button type="button" onClick={signOut} className="h-10 rounded-md px-4 text-body-sm font-semibold text-text-secondary transition-colors hover:bg-(--color-canvas) hover:text-text-primary">
-            {c.logout}
-          </button>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={signOut} className="h-10 rounded-md px-4 text-body-sm font-semibold text-text-secondary transition-colors hover:bg-(--color-canvas) hover:text-text-primary">
+              {c.logout}
+            </button>
+            {/* QA S-07: 탈퇴 화면으로 가는 길 */}
+            <Link href="/withdraw" className="inline-flex h-10 items-center rounded-md px-4 text-body-sm text-text-tertiary transition-colors hover:bg-(--color-canvas) hover:text-text-primary">
+              회원 탈퇴
+            </Link>
+          </div>
         </div>
 
         {/* 요약 3칸 */}
@@ -272,7 +288,7 @@ export function MyPage() {
                     <p className="truncate text-title-md font-bold text-text-primary">{current.name}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Link href="/start" className="inline-flex h-10 items-center gap-1.5 rounded-md bg-gradient-brand px-4 text-body-sm font-semibold text-text-on-brand hover:bg-right">
+                    <Link href="/start" onClick={() => startFrom(current)} className="inline-flex h-10 items-center gap-1.5 rounded-md bg-gradient-brand px-4 text-body-sm font-semibold text-text-on-brand hover:bg-right">
                       {/* 메모 323: 버튼 안 + 아이콘 삭제 */}
                       {c.newChart}
                     </Link>
@@ -292,7 +308,7 @@ export function MyPage() {
                   <div className="mt-6 flex flex-col items-center rounded-lg bg-(--color-canvas) px-6 py-12 text-center">
                     <p className="text-body-md font-semibold text-text-primary">{c.emptySet.title}</p>
                     <p className="mt-1 text-body-md text-text-secondary">{c.emptySet.lead}</p>
-                    <Link href="/start" className="mt-5 inline-flex h-10 items-center rounded-md bg-bg-primary px-4 text-body-sm font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
+                    <Link href="/start" onClick={() => startFrom(current)} className="mt-5 inline-flex h-10 items-center rounded-md bg-bg-primary px-4 text-body-sm font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
                       {c.emptySet.action}
                     </Link>
                   </div>

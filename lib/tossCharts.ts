@@ -19,19 +19,26 @@ export const TOSS_DATA: Record<
   dots: { label: "월별 변화", alt: "월별 변화를 나타낸 점 차트", value: "+24%", data: [0.34, 0.4, 0.38, 0.5, 0.58, 0.66] },
 };
 
-/** 부드러운 곡선(카디널 스플라인 → 3차 베지어) 경로 */
+/** 부드러운 곡선 경로 — 단조 3차 보간: 극값에서 기울기 0이라 이웃 점 사이 값을 넘지 않아요(QA C-06) */
 export function smoothPath(pts: [number, number][]) {
   if (pts.length < 2) return "";
   const f = (v: number) => v.toFixed(2);
+  const n = pts.length;
+  if (n === 2) return `M${f(pts[0][0])} ${f(pts[0][1])} L${f(pts[1][0])} ${f(pts[1][1])}`;
+  const dx: number[] = [];
+  const s: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = pts[i + 1][0] - pts[i][0] || 1e-6;
+    s[i] = (pts[i + 1][1] - pts[i][1]) / dx[i];
+  }
+  m[0] = s[0];
+  m[n - 1] = s[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = s[i - 1] * s[i] <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / s[i - 1] + (dx[i] + 2 * dx[i - 1]) / s[i]);
   let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[Math.min(pts.length - 1, i + 2)];
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += ` C${f(pts[i][0] + h)} ${f(pts[i][1] + m[i] * h)} ${f(pts[i + 1][0] - h)} ${f(pts[i + 1][1] - m[i + 1] * h)} ${f(pts[i + 1][0])} ${f(pts[i + 1][1])}`;
   }
   return d;
 }

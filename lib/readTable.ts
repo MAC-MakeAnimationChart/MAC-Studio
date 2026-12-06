@@ -8,7 +8,12 @@ export type ColType = "number" | "text";
 export type Table = { name: string; size: number; cols: { name: string; type: ColType }[]; rows: string[][]; total: number };
 
 export const MAX_BYTES = 5 * 1024 * 1024;
-const NUM = /^[-+]?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
+// '.5' · '5.' · '1e3'도 숫자로 봐요(QA D-05: 데이터 확인의 isNum과 같은 판정이 되게) — 숫자가 하나는 있어야 해요
+const NUM_SHAPE = /^[-+]?(\d+|\d{1,3}(,\d{3})+)?(\.\d*)?([eE][-+]?\d+)?$/;
+const NUM = { test: (v: string) => /\d/.test(v) && NUM_SHAPE.test(v) };
+/** 빈 값을 뜻하는 표시('-', 'N/A' …) — 숫자 열 판정과 데이터 확인에서 빈 칸으로 봐요(QA D-02) */
+const MISSING = new Set(["-", "–", "—", ".", "..", "n/a", "na", "#n/a", "null", "nan", "없음", "해당없음"]);
+export const isMissing = (v: string) => MISSING.has((v ?? "").trim().toLowerCase());
 
 export function parseCsv(input: string): string[][] {
   const text = input.replace(/^﻿/, "");
@@ -96,8 +101,49 @@ function colIndex(ref: string) {
   return n - 1;
 }
 
+/** 엑셀 셀 서식 → 날짜 · 시간 · 퍼센트 구분(QA D-01: 서식을 안 보면 날짜가 46027, 12%가 0.12로 읽혀요) */
+type CellKind = "date" | "datetime" | "time" | "percent" | "";
+const DATE_IDS = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 36, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
+const TIME_IDS = new Set([18, 19, 20, 21, 32, 33, 34, 35, 45, 46, 47]);
+function kindOfFormat(code: string): CellKind {
+  // 따옴표 · 대괄호([Red], [$-412]) · 이스케이프 글자는 서식 글자가 아니에요
+  const f = code.replace(/"[^"]*"/g, "").replace(/\[[^\]]*\]/g, "").replace(/\\./g, "").toLowerCase();
+  if (/[ymd]/.test(f.replace(/[eg]/g, "")) && !/^[#0,.?\s_*()%-]*$/.test(f)) return /h|s/.test(f) ? "datetime" : "date";
+  if (/h|s/.test(f)) return "time";
+  return f.includes("%") ? "percent" : "";
+}
+/** 셀 번호 s → 서식 종류 목록(styles.xml의 cellXfs 순서) */
+function cellKinds(stylesXml: string | undefined): CellKind[] {
+  if (!stylesXml) return [];
+  const doc = xml(stylesXml);
+  const custom = new Map<number, string>();
+  for (const n of Array.from(doc.getElementsByTagName("numFmt"))) custom.set(Number(n.getAttribute("numFmtId")), n.getAttribute("formatCode") ?? "");
+  const xfs = doc.getElementsByTagName("cellXfs")[0];
+  return Array.from(xfs?.getElementsByTagName("xf") ?? []).map((x) => {
+    const id = Number(x.getAttribute("numFmtId") ?? 0);
+    if (custom.has(id)) return kindOfFormat(custom.get(id)!);
+    if (id === 9 || id === 10) return "percent";
+    if (DATE_IDS.has(id)) return "date";
+    if (TIME_IDS.has(id)) return "time";
+    return "";
+  });
+}
+const p2 = (n: number) => String(n).padStart(2, "0");
+/** 엑셀 일련번호 → 'YYYY-MM-DD' · 'YYYY-MM-DD HH:mm' · 'HH:mm' */
+function serialText(v: string, kind: CellKind, date1904: boolean) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return v;
+  const day = Math.floor(n);
+  const secs = Math.round((n - day) * 86400);
+  const hm = `${p2(Math.floor(secs / 3600) % 24)}:${p2(Math.floor((secs % 3600) / 60))}`;
+  if (kind === "time") return hm;
+  const d = new Date(Date.UTC(date1904 ? 1904 : 1899, date1904 ? 0 : 11, date1904 ? 1 : 30) + day * 86400000);
+  const ymd = `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
+  return kind === "datetime" && secs > 0 ? `${ymd} ${hm}` : ymd;
+}
+
 export async function parseXlsx(buf: ArrayBuffer): Promise<string[][]> {
-  const files = await unzip(buf, (n) => n === "xl/workbook.xml" || n === "xl/_rels/workbook.xml.rels" || n === "xl/sharedStrings.xml" || n.startsWith("xl/worksheets/sheet"));
+  const files = await unzip(buf, (n) => n === "xl/workbook.xml" || n === "xl/styles.xml" || n === "xl/_rels/workbook.xml.rels" || n === "xl/sharedStrings.xml" || n.startsWith("xl/worksheets/sheet"));
   // 첫 번째 시트 경로: workbook.xml의 첫 <sheet r:id> → rels의 Target
   let sheetPath = "xl/worksheets/sheet1.xml";
   const wb = files.get("xl/workbook.xml");
@@ -109,6 +155,8 @@ export async function parseXlsx(buf: ArrayBuffer): Promise<string[][]> {
     const target = rel?.getAttribute("Target");
     if (target) sheetPath = target.startsWith("/") ? target.slice(1) : `xl/${target}`;
   }
+  const kinds = cellKinds(files.get("xl/styles.xml"));
+  const date1904 = /date1904=["'](1|true)["']/i.test(wb ?? "");
   const shared: string[] = [];
   const ss = files.get("xl/sharedStrings.xml");
   if (ss) {
@@ -135,6 +183,11 @@ export async function parseXlsx(buf: ArrayBuffer): Promise<string[][]> {
       if (t === "s") val = shared[Number(v)] ?? "";
       else if (t === "inlineStr") val = c.getElementsByTagName("t")[0]?.textContent ?? "";
       else if (t === "b") val = v === "1" ? "TRUE" : "FALSE";
+      else if ((t === null || t === "n") && v !== "") {
+        const kind = kinds[Number(c.getAttribute("s") ?? 0)] ?? "";
+        if (kind === "percent") val = `${Number((Number(v) * 100).toFixed(10))}%`;
+        else if (kind) val = serialText(v, kind, date1904);
+      }
       while (row.length < i) row.push("");
       row[i] = val;
     }
@@ -145,9 +198,9 @@ export async function parseXlsx(buf: ArrayBuffer): Promise<string[][]> {
 
 /** 열 이름 + 값 줄 → 열 종류(빈 칸을 뺀 값이 모두 숫자면 '숫자') */
 export function inferCols(names: string[], body: string[][]) {
-  const width = Math.max(names.length, ...body.map((r) => r.length));
+  const width = body.reduce((m, r) => Math.max(m, r.length), names.length);
   return Array.from({ length: width }, (_, i) => {
-    const vals = body.map((r) => (r[i] ?? "").trim()).filter((v) => v !== "");
+    const vals = body.map((r) => (r[i] ?? "").trim()).filter((v) => v !== "" && !isMissing(v));
     const type: ColType = vals.length > 0 && vals.every((v) => NUM.test(v)) ? "number" : "text";
     return { name: (names[i] ?? "").trim() || `열 ${i + 1}`, type };
   });
@@ -156,7 +209,7 @@ export function inferCols(names: string[], body: string[][]) {
 /** 2차원 배열 → 표(첫 줄 = 항목 이름). 값 줄이 없으면 null */
 export function toTable(name: string, size: number, grid: string[][]): Table | null {
   if (grid.length < 2) return null;
-  const width = Math.max(...grid.map((r) => r.length));
+  const width = grid.reduce((m, r) => Math.max(m, r.length), 0);
   const head = grid[0];
   const body = grid.slice(1).map((r) => Array.from({ length: width }, (_, i) => (r[i] ?? "").trim()));
   return { name, size, cols: inferCols(head, body), rows: body, total: body.length };

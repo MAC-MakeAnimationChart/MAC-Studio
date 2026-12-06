@@ -6,6 +6,12 @@
 export const DAY_MS = 86_400_000;
 
 export function parseDate(text: string | undefined): number | null {
+  // QA D-08: 일이 없는 연-월('2026-01' · '2026/1' · '2026년 1월' · '2026.05')은 그 달 1일로 봐요('.'은 소수와 헷갈려 월을 두 자리로 쓸 때만)
+  const ym = /^\s*(\d{4})\s*(?:[-/]\s*(\d{1,2})|년\s*(\d{1,2})\s*월?|\.(\d{2}))\s*$/.exec(text ?? "");
+  if (ym) {
+    const mo = Number(ym[2] ?? ym[3] ?? ym[4]);
+    if (mo >= 1 && mo <= 12) return Date.UTC(Number(ym[1]), mo - 1, 1);
+  }
   const m = /^\s*(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(text ?? "");
   if (!m) return null;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];

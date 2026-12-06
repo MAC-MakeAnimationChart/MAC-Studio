@@ -64,7 +64,7 @@ export const DEFAULT_OPTS: ChartOpts = {
   tone: 0,
   corner: "round",
   highlight: "max",
-  curve: "smooth",
+  curve: "straight", // QA C-06: 기본은 직선(곡선은 값 범위를 넘을 수 있어 선택 시 단조 보간)
   points: false,
   values: true,
   grid: false,
@@ -192,7 +192,11 @@ export const DataChart = forwardRef<SVGSVGElement, Props>(function DataChart(
   const stacked = kind === "stackBar" || kind === "stack100" || kind === "stackArea";
   const pct = kind === "stack100";
   const sums = labels.map((_, i) => series.reduce((s, se) => s + nonneg(se.values[i]), 0));
-  const stackVal = (si: number, i: number) => (pct ? (sums[i] ? (nonneg(series[si].values[i]) / sums[i]) * 100 : 0) : nonneg(series[si].values[i]));
+  // QA C-03: 누적 막대는 음수 조각을 0 아래로 쌓아요(100% 누적 · 누적 영역은 음수 열을 고를 수 없어요)
+  const signedStack = kind === "stackBar";
+  const negSums = labels.map((_, i) => series.reduce((s, se) => s + (Number.isFinite(se.values[i]) && se.values[i] < 0 ? se.values[i] : 0), 0));
+  const nets = labels.map((_, i) => series.reduce((s, se) => s + (Number.isFinite(se.values[i]) ? se.values[i] : 0), 0));
+  const stackVal = (si: number, i: number) => (signedStack ? (Number.isFinite(series[si].values[i]) ? series[si].values[i] : 0) : pct ? (sums[i] ? (nonneg(series[si].values[i]) / sums[i]) * 100 : 0) : nonneg(series[si].values[i]));
   let lo = 0;
   let hi = 0;
   const run: number[] = [];
@@ -205,7 +209,10 @@ export const DataChart = forwardRef<SVGSVGElement, Props>(function DataChart(
       lo = Math.min(lo, prev, acc);
       hi = Math.max(hi, prev, acc);
     }
-  } else if (stacked) hi = pct ? 100 : Math.max(0, ...sums);
+  } else if (stacked) {
+    hi = pct ? 100 : Math.max(0, ...sums);
+    if (signedStack) lo = Math.min(0, ...negSums);
+  }
   else if (!round) {
     const all = series.flatMap((s) => s.values).filter(Number.isFinite);
     lo = Math.min(0, ...all);
@@ -328,7 +335,7 @@ export const DataChart = forwardRef<SVGSVGElement, Props>(function DataChart(
       )}
       {pareto && <ParetoLine part="line" values={series[0].values} box={box} o={o} anim={anim} />}
       {kind === "groupBar" && <GroupBars series={series} sc={sc} box={box} o={o} colors={colors} id={id} anim={anim} bg={bg} />}
-      {(kind === "stackBar" || kind === "stack100") && <StackBars series={series} n={n} val={stackVal} sums={sums} pct={pct} sc={sc} box={box} o={o} colors={colors} bg={bg} anim={anim} id={id} />}
+      {(kind === "stackBar" || kind === "stack100") && <StackBars series={series} n={n} val={stackVal} sums={sums} nets={nets} pct={pct} sc={sc} box={box} o={o} colors={colors} bg={bg} anim={anim} id={id} />}
       {kind === "waterfall" && <Waterfall values={series[0].values} run={run} sc={sc} box={box} o={o} gid={id("g0")} decId={id("dec")} totId={id("tot")} anim={anim} bg={bg} />}
       {(kind === "line" || kind === "area") && <Line values={series[0].values} sc={sc} box={box} o={o} color={base} areaId={id("area")} strokeId={id("stroke")} anim={anim} legendTop={inlineTop ? titleY - o.titleSize * 0.36 + pillH / 2 : 0} bg={bg} />}
       {kind === "stackArea" && <StackArea series={series} n={n} val={stackVal} sc={sc} box={box} o={o} colors={colors} bg={bg} anim={anim} id={id} />}
@@ -509,6 +516,7 @@ function GroupBars({ series, sc, box, o, colors, id, anim, bg }: { series: Serie
       {Array.from({ length: n }, (_, i) =>
         series.map((s, si) => {
           const v = s.values[i] ?? 0;
+          if (!Number.isFinite(v)) return null; // 빈 값은 막대를 그리지 않아요(QA C-01)
           const x = box.left + step * i + (step - gw) / 2 + si * (bw + gap);
           const y0 = sc.y(0);
           const top = Math.min(sc.y(v), y0);
@@ -536,12 +544,21 @@ function GroupBars({ series, sc, box, o, colors, id, anim, bg }: { series: Serie
   );
 }
 
+/** QA C-16: 조각이 좁으면 라벨을 줄여서라도 넣어요(10px 밑으로는 숨김 → 0) */
+const fitSize = (label: string, size: number, room: number) => {
+  const need = tw(label, 1);
+  if (need * size < room) return size;
+  const small = Math.floor(room / need);
+  return small >= 10 ? small : 0;
+};
+
 /* ── 누적 막대 · 100% 누적 ── */
 function StackBars({
   series,
   n,
   val,
   sums,
+  nets,
   pct,
   sc,
   box,
@@ -554,6 +571,7 @@ function StackBars({
   n: number;
   val: (si: number, i: number) => number;
   sums: number[];
+  nets: number[];
   pct: boolean;
   sc: ReturnType<typeof scale>;
   box: Box;
@@ -571,12 +589,32 @@ function StackBars({
       {Array.from({ length: n }, (_, i) => {
         const x = box.left + step * i + (step - bw) / 2;
         let acc = 0;
+        let neg = 0;
         const lastSi = series.map((_, si) => si).filter((si) => val(si, i) > 0).pop() ?? -1;
         return (
           <g key={i} className={anim("dc-bar")} style={{ animationDelay: `${i * 45}ms` }}>
             {series.map((_, si) => {
               const v = val(si, i);
-              if (v <= 0) return null;
+              if (v === 0) return null;
+              if (v < 0) {
+                // 음수 조각: 0에서 아래로 쌓아요
+                const top = sc.y(neg);
+                neg += v;
+                const h = Math.max(1, sc.y(neg) - top);
+                const label = fmt(v);
+                const light = lightIdx(o, si, series.length);
+                return (
+                  <g key={si}>
+                    <path d={topRound(x, top, bw, h, 0)} fill={bg} />
+                    <path d={topRound(x, top, bw, h, 0)} fill={`url(#${id(`s${si}`)})`} stroke={bg} strokeWidth={3} strokeLinejoin="round" />
+                    {o.values && h > vs * 1.5 && fitSize(label, vs, bw - 8) > 0 && (
+                      <text x={f(x + bw / 2)} y={f(top + h / 2 + fitSize(label, vs, bw - 8) * 0.36)} fontSize={fitSize(label, vs, bw - 8)} fontWeight={700} textAnchor="middle" fill={light ? ON_TINT : ON}>
+                        {label}
+                      </text>
+                    )}
+                  </g>
+                );
+              }
               const y1 = sc.y(acc);
               acc += v;
               const y2 = sc.y(acc);
@@ -585,22 +623,23 @@ function StackBars({
               const r = o.corner === "round" && isTop ? Math.min(16, bw * 0.24, h) : isTop ? 3 : 0;
               const label = pct ? `${Math.round(v)}%` : fmt(v);
               const light = lightIdx(o, si, series.length);
-              const showVal = o.values && h > vs * 1.5 && tw(label, vs) < bw - 8;
+              const lv = fitSize(label, vs, bw - 8);
+              const showVal = o.values && h > vs * 1.5 && lv > 0;
               return (
                 <g key={si}>
                   <path d={topRound(x, y2, bw, h, r)} fill={bg} />
                   <path d={topRound(x, y2, bw, h, r)} fill={`url(#${id(`s${si}`)})`} stroke={bg} strokeWidth={3} strokeLinejoin="round" />
                   {showVal && (
-                    <text x={f(x + bw / 2)} y={f(y2 + h / 2 + vs * 0.36)} fontSize={vs} fontWeight={700} textAnchor="middle" fill={light ? ON_TINT : ON}>
+                    <text x={f(x + bw / 2)} y={f(y2 + h / 2 + lv * 0.36)} fontSize={lv} fontWeight={700} textAnchor="middle" fill={light ? ON_TINT : ON}>
                       {label}
                     </text>
                   )}
                 </g>
               );
             })}
-            {!pct && o.values && sums[i] > 0 && (
-              <text x={f(x + bw / 2)} y={f(sc.y(sums[i]) - 12)} fontSize={vs} fontWeight={700} textAnchor="middle" fill={LABEL}>
-                {fmt(sums[i])}
+            {!pct && o.values && (sums[i] > 0 || nets[i] !== 0) && (
+              <text x={f(x + bw / 2)} y={f(sc.y(Math.max(sums[i], 0)) - 12)} fontSize={vs} fontWeight={700} textAnchor="middle" fill={LABEL}>
+                {fmt(nets[i])}
               </text>
             )}
           </g>
@@ -877,7 +916,9 @@ function Pie({
           left--;
         }
       });
-    return out;
+    // QA C-17: 합을 맞추느라 같은 값이 다른 %로 나오면 소수 첫째 자리로(같은 값은 늘 같은 라벨)
+    const same = raw.some((v, i) => raw.some((w, j) => i !== j && v === w && out[i] !== out[j]));
+    return same ? raw.map((v) => Math.round(v * 10) / 10) : out;
   })();
   const legend: Legend[] = list.map((d, i) => ({ name: d.l, color: seen(i), value: `${pcts[i]}%` }));
   const ls = o.legendSize;

@@ -15,6 +15,7 @@ import {
   type Provider,
 } from "@/lib/auth-api";
 import { login } from "@/lib/auth";
+import { flushPending } from "@/lib/session";
 import {
   PROVIDERS,
   SOCIAL_MESSAGE,
@@ -72,6 +73,7 @@ export function SocialCallback({ provider }: { provider: Provider }) {
     }
     if (outcome.ok) {
       if ("user" in outcome) login(userKey(outcome.user));
+      flushPending(); // QA S-10: 로그인하러 오기 전에 만들던 차트를 이 경로에서도 저장해요
       router.replace(pending.returnTo || "/mypage");
     } else setStep({ kind: "error", message: outcome.message });
   };
