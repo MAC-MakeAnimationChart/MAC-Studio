@@ -15,6 +15,7 @@ import {
   type Provider,
 } from "@/lib/auth-api";
 import { login } from "@/lib/auth";
+import { flushPending } from "@/lib/session";
 import {
   PROVIDERS,
   SOCIAL_MESSAGE,
@@ -72,6 +73,7 @@ export function SocialCallback({ provider }: { provider: Provider }) {
     }
     if (outcome.ok) {
       if ("user" in outcome) login(userKey(outcome.user));
+      flushPending(); // QA S-10: 로그인하러 오기 전에 만들던 차트를 이 경로에서도 저장해요
       router.replace(pending.returnTo || "/mypage");
     } else setStep({ kind: "error", message: outcome.message });
   };
@@ -181,8 +183,7 @@ export function SocialCallback({ provider }: { provider: Provider }) {
               약관에 동의해 주세요
             </h1>
             <p className="mt-3 text-body-md text-text-secondary">
-              {name} 계정으로 처음 오셨네요. 서비스를 쓰려면 아래 내용에 동의가
-              필요해요.
+              {name} 계정으로 가입하려면 아래 약관에 동의해 주세요.
             </p>
             <div className="mt-10 flex flex-col gap-4">
               <label className={checkRow}>
@@ -251,7 +252,7 @@ export function SocialCallback({ provider }: { provider: Provider }) {
                 window.opener ? window.close() : router.replace("/")
               }
             >
-              {window.opener ? "창 닫기" : "처음으로"}
+              {window.opener ? "창 닫기" : "홈으로"}
             </Button>
           </div>
         )}

@@ -126,7 +126,7 @@ export function scale(lo0: number, hi0: number, top: number, bot: number, fixed?
   else {
     const lo = Math.min(0, lo0);
     const hi = Math.max(0, hi0);
-    const step = niceStep((hi - lo || 1) / 3);
+    const step = niceStep((hi - lo || 1) / 5);
     const min = Math.floor(lo / step) * step;
     const max = Math.ceil(hi / step) * step || step;
     ticks = [];
@@ -143,7 +143,8 @@ export type Box = { left: number; right: number; top: number; bot: number };
 
 export function highlightIndex(values: number[], o: ChartOpts) {
   if (o.highlight === "none" || values.length === 0) return -1;
-  return values.indexOf(o.highlight === "max" ? Math.max(...values) : Math.min(...values));
+  const top = values.reduce((a, b) => (o.highlight === "max" ? (b > a ? b : a) : b < a ? b : a));
+  return values.indexOf(top);
 }
 
 /* ── 범례 ── */
@@ -240,17 +241,28 @@ export function Axis({ sc, box, o, text }: { sc: ReturnType<typeof scale>; box: 
     </g>
   );
 }
+/** QA C-15: '자동'이면 가로로 들어가는지 먼저 보고, 겹치면 대각선으로 — 회전해도 겹칠 때만 XLabels가 건너뛰어요 */
+export function resolveXDir(labels: string[], width: number, line: boolean, o: ChartOpts): "h" | "diag" | "v" {
+  if (o.xDir !== "auto") return o.xDir;
+  const n = labels.length;
+  if (n < 2) return "h";
+  const slot = line ? (width - 40) / (n - 1) : width / n;
+  const widths = labels.map((l) => Math.min(tw(l, o.axisSize), o.axisSize * 4)).sort((a, b) => a - b);
+  return Math.ceil((widths[Math.floor(widths.length / 2)] + 12) / Math.max(slot, 1)) <= 1 ? "h" : "diag";
+}
+
 export function XLabels({ labels, box, o, line, strongIdx, keepLast = false }: { labels: string[]; box: Box; o: ChartOpts; line: boolean; strongIdx: number; keepLast?: boolean }) {
   const n = labels.length;
   if (!n) return null;
   const slot = line ? (n > 1 ? (box.right - box.left - 40) / (n - 1) : 0) : (box.right - box.left) / n;
   const xAt = (i: number) => (line ? box.left + 24 + slot * i : box.left + slot * i + slot / 2);
   const s = o.axisSize;
+  const dir = resolveXDir(labels, box.right - box.left, line, o);
   // 간격은 '가운데 길이' 글자 기준(12/02 QA: 폭포의 짧은 '합계' 하나 때문에 모든 이름이 '서…'처럼 잘리던 문제)
   const widths = labels.map((l) => Math.min(tw(l, s), s * 4)).sort((a, b) => a - b);
   const typical = widths[Math.floor(widths.length / 2)];
-  const every = o.xDir === "h" ? Math.max(1, Math.ceil((typical + 12) / Math.max(slot, 1))) : Math.max(1, Math.ceil((s * 1.3) / Math.max(slot, 1)));
-  const maxW = o.xDir === "h" ? Math.max(s * 2, slot * every - 8) : s * 6;
+  const every = dir === "h" ? Math.max(1, Math.ceil((typical + 12) / Math.max(slot, 1))) : Math.max(1, Math.ceil((s * 1.3) / Math.max(slot, 1)));
+  const maxW = dir === "h" ? Math.max(s * 2, slot * every - 8) : s * 6;
   return (
     <g>
       {labels.map((l, i) => {
@@ -261,15 +273,15 @@ export function XLabels({ labels, box, o, line, strongIdx, keepLast = false }: {
         const x = xAt(i);
         const strong = i === strongIdx;
         const common = { fontSize: s, fontWeight: strong || o.axisBold ? 700 : 400, fill: strong ? INK : MUTED };
-        if (o.xDir === "h")
+        if (dir === "h")
           return (
             <text key={i} x={f(x)} y={box.bot + 44} textAnchor="middle" {...common}>
               {fitAxis(l, s, maxW, common.fontWeight === 700)}
             </text>
           );
-        const rot = o.xDir === "diag" ? -40 : -90;
+        const rot = dir === "diag" ? -40 : -90;
         return (
-          <text key={i} transform={`translate(${f(x)} ${f(box.bot + 30)}) rotate(${rot})`} textAnchor="end" dy={o.xDir === "v" ? s * 0.36 : 0} {...common}>
+          <text key={i} transform={`translate(${f(x)} ${f(box.bot + 30)}) rotate(${rot})`} textAnchor="end" dy={dir === "v" ? s * 0.36 : 0} {...common}>
             {fitAxis(l, s, maxW, common.fontWeight === 700)}
           </text>
         );

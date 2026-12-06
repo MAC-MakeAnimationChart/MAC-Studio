@@ -1,5 +1,6 @@
 import { pageMetadata } from "@/lib/seo";
 import { PlanCta } from "@/components/page/PlanCta";
+import { StartTutorial } from "@/components/page/StartTutorial";
 import { BlockTitle, PageHero, PageShell } from "@/components/page/PageParts";
 import { Accordion } from "@/components/ui/Accordion";
 import { Icon } from "@/components/ui/Icon";
@@ -14,7 +15,8 @@ export const metadata = pageMetadata("/usage");
  *     오른쪽 공통 4가지(제목은 메모 326으로 삭제). 무료라는 점과 공통 기능을 먼저 보여 줘요.
  *  ② 비교 표(데이터 형식 안내의 '차트마다 필요한 표'와 같은 토스페이먼츠 표 문법): 파일 업로드 용량 · 다운로드 해상도 · 차트 저장,
  *     표 맨 아래 줄에 칸별 버튼. Studio 회원 칸 값은 보라 글자로 — 가입하면 달라지는 쪽이 눈에 먼저 들어오게.
- *  ③ 자주 묻는 질문.
+ *  ③ 이용 방법 알아보기(12/05): 시작하기 1단계 '튜토리얼 보기'와 같은 화면을 창 없이 페이지 안에 — 화면에 보일 때만 자동 재생.
+ *  ④ 자주 묻는 질문.
  */
 export default function UsagePage() {
   const { compare: t } = c;
@@ -132,7 +134,15 @@ export default function UsagePage() {
         </Reveal>
       </section>
 
-      {/* ③ 자주 묻는 질문 */}
+      {/* ③ 이용 방법 알아보기 */}
+      <section data-section="HowTo" className="container-layout pt-(--split-gap)">
+        <BlockTitle lines={c.howTo.title} />
+        <Reveal className="mt-10">
+          <StartTutorial inline />
+        </Reveal>
+      </section>
+
+      {/* ④ 자주 묻는 질문 */}
       <section data-section="UsageFaq" className="container-layout grid gap-12 py-(--split-gap) lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <BlockTitle lines={c.faqTitle} />
         <Accordion items={c.faq} />

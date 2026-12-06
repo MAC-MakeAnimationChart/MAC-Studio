@@ -37,6 +37,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return BE_ORIGIN ? [{ source: "/api/v1/:path*", destination: `${BE_ORIGIN}/api/v1/:path*` }] : [];
   },
+  // The rewrite above buffers the request body (default 10MB) before forwarding. A saved dataset is the whole table as JSON
+  // (a 10MB CSV is about 14MB), so raise it to the backend's request limit (20MB). Without this the proxy cuts the body and answers 500.
+  experimental: { proxyClientMaxBodySize: "20mb" },
   turbopack: {
     rules: {
       "*.css": {

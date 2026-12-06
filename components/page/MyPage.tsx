@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
@@ -9,8 +10,11 @@ import { isPlus, kindDefaults } from "./DataChartPlus";
 import { NO_COLS, plusData } from "@/lib/chartColumns";
 import { EditorTool } from "./EditorTool";
 import { inferCols, type Table } from "@/lib/readTable";
-import { typeName } from "@/lib/chartCatalog";
-import { setSaved as storeSaved, signOut, useSavedSets, useSession } from "@/lib/session";
+import { isRound, NEEDS, typeName } from "@/lib/chartCatalog";
+import { deleteSaved, signOut, useSavedSets, useSession } from "@/lib/session";
+import { refreshFromServer, usePullState } from "@/lib/saved-pull";
+import { Spinner } from "@/components/ui/Spinner";
+import { START_DRAFT_KEY } from "@/lib/storage-keys";
 import { storageText } from "@/content/common";
 import { myPage as c, startPage, type MyChart, type MyDataset } from "@/content/pages";
 
@@ -27,6 +31,14 @@ import { myPage as c, startPage, type MyChart, type MyDataset } from "@/content/
  */
 type Confirm = { type: "chart"; setId: string; chartId: string } | { type: "set"; setId: string } | null;
 
+/** QA S-13: 폴더의 '새 차트 만들기' — 같은 데이터로 /start의 차트 선택 단계부터 시작해요(파일을 다시 올리지 않음). 저장하면 같은 폴더에 차트가 쌓여요 */
+const startFrom = (d: MyDataset) => {
+  try {
+    sessionStorage.setItem(START_DRAFT_KEY, JSON.stringify({ raw: { name: d.name, size: bytes(d), headers: d.head, rows: d.rows }, step: 2, kind: null, folder: d.id }));
+  } catch {
+    /* 저장소가 막혔으면 /start 업로드 단계로 가요 */
+  }
+};
 const toTable = (d: MyDataset): Table => ({
   name: d.name,
   size: bytes(d),
@@ -40,25 +52,47 @@ function bytes(d: MyDataset) {
 }
 
 function ChartPreview({ set, chart }: { set: MyDataset; chart: MyChart }) {
+  // QA S-12: 저장한 행 범위 · 정렬 · 표시 개수를 편집 화면과 같은 규칙으로 적용해요
+  const st = chart.state ?? {};
+  const inChart = (r: number) => (st.rowMode === "pick" ? (st.picked ?? []).includes(r) : r >= (st.rowFrom ?? 1) - 1 && r <= (st.rowTo ?? set.rows.length) - 1);
+  const sort = st.sort ?? 0;
+  const count = Number(st.count) > 0 ? Number(st.count) : 0;
+  const opts0 = { ...DEFAULT_OPTS, ...(st.opts ?? {}), showTitle: false, values: false };
   // 12/04 새 16종: 편집 툴과 같은 정리(lib/chartColumns)로 저장한 열 그대로 그려요
   if (isPlus(chart.kind)) {
-    const d = plusData(toTable(set), chart.kind, set.rows, chart.label ?? 0, chart.values?.length ? chart.values : [chart.value], chart.cols ?? NO_COLS, 0, 0);
-    return <DataChart kind={chart.kind} {...d} title={chart.title} valueName={set.head[chart.value] ?? ""} bg="var(--color-bg-primary)" opts={{ ...DEFAULT_OPTS, ...kindDefaults(chart.kind), showTitle: false, values: false }} crop />;
+    const d = plusData(toTable(set), chart.kind, set.rows.filter((_, i) => inChart(i)), chart.label ?? 0, chart.values?.length ? chart.values : [chart.value], chart.cols ?? NO_COLS, sort, count);
+    return <DataChart kind={chart.kind} {...d} title={chart.title} valueName={set.head[chart.value] ?? ""} bg="var(--color-bg-primary)" opts={{ ...opts0, ...kindDefaults(chart.kind) }} crop />;
   }
-  const num = (v?: string) => Number((v ?? "").replace(/,/g, "")) || 0;
-  const vals = set.rows.map((r) => num(r[chart.value]));
-  const multi = (chart.values?.length ?? 0) > 1;
+  const need = NEEDS[chart.kind];
+  const vcs = chart.values?.length ? chart.values : [chart.value];
+  const multi = !!need.multi && vcs.length > 1;
+  const num = (v?: string) => Number((v ?? "").replace(/,/g, ""));
+  const cell = (r: string[], ci: number) => ((r[ci] ?? "").trim() === "" || !Number.isFinite(num(r[ci])) ? NaN : num(r[ci]));
+  const lc = chart.label ?? 0;
+  let rows = set.rows.map((r, i) => ({ r, i })).filter(({ i }) => inChart(i));
+  const v0 = (x: { r: string[] }) => (need.multi ? vcs.reduce((n, ci) => n + (Number.isFinite(cell(x.r, ci)) ? cell(x.r, ci) : 0), 0) : num(x.r[chart.value]));
+  if (!need.multi) rows = rows.filter(({ r }) => Number.isFinite(cell(r, chart.value)));
+  if (need.autoSort || (need.sort && sort === 1)) rows = [...rows].sort((a, b) => v0(b) - v0(a));
+  else if (need.sort) {
+    if (sort === 2) rows = [...rows].sort((a, b) => v0(a) - v0(b));
+    if (sort === 3) rows = [...rows].sort((a, b) => (a.r[lc] ?? "").localeCompare(b.r[lc] ?? "", "ko", { numeric: true }));
+    if (sort === 4) rows = [...rows].sort((a, b) => (b.r[lc] ?? "").localeCompare(a.r[lc] ?? "", "ko", { numeric: true }));
+  }
+  if (count > 0) rows = rows.slice(0, count);
+  rows = rows.slice(0, isRound(chart.kind) ? 400 : chart.kind === "line" || chart.kind === "area" || chart.kind === "stackArea" ? 5000 : 30);
+  const ec = st.errorCol ?? -1;
   return (
     <DataChart
       kind={chart.kind}
-      labels={set.rows.map((r) => r[chart.label ?? 0])}
-      values={vals}
-      series={multi ? chart.values!.map((ci) => ({ name: set.head[ci], values: set.rows.map((r) => num(r[ci])) })) : undefined}
+      labels={rows.map(({ r }) => r[lc] || "—")}
+      values={rows.map(({ r }) => cell(r, chart.value))}
+      series={multi ? vcs.map((ci) => ({ name: set.head[ci], values: rows.map(({ r }) => cell(r, ci)) })) : undefined}
+      errors={chart.kind === "errorBar" && ec >= 0 ? rows.map(({ r }) => num(r[ec]) || 0) : undefined}
       title={chart.title}
       valueName={set.head[chart.value]}
       bg="var(--color-bg-primary)"
       otherLabel={startPage.editor.other}
-      opts={{ ...DEFAULT_OPTS, legend: chart.kind === "pie" || chart.kind === "donut" || multi, showTitle: false }}
+      opts={{ ...opts0, legend: chart.kind === "pie" || chart.kind === "donut" || multi }}
       crop
     />
   );
@@ -100,6 +134,12 @@ export function MyPage() {
   const { session, ready } = useSession();
   // 12/05 MAC-Studio 이식: 예시 데이터셋 없이 실제로 저장한 것만 보여 줘요(팀 원칙 '화면에 거짓 없애기') — 가장 최근 폴더가 먼저 열려요
   const sets = useSavedSets();
+  // QA S-03: 서버가 원본이에요 — 들어올 때 서버 목록을 가져와 이 브라우저 사본을 맞춰요
+  const pull = usePullState();
+  const email = session?.email;
+  useEffect(() => {
+    if (email) void refreshFromServer(email);
+  }, [email]);
   const [sel, setSel] = useState("");
   const [q, setQ] = useState("");
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -109,20 +149,18 @@ export function MyPage() {
   // 검색으로 고른 폴더가 목록에서 빠지면 남은 첫 폴더를 보여 줘요
   const current = shown.find((d) => d.id === sel) ?? shown[0] ?? null;
   const chartCount = sets.reduce((n, d) => n + d.charts.length, 0);
-  const usedBytes = sets.reduce((n, d) => n + bytes(d), 0);
+  const usedBytes = pull.summary?.storageUsedBytes ?? sets.reduce((n, d) => n + bytes(d), 0);
   const usedMb = usedBytes / 1024 / 1024;
 
-  const doDelete = () => {
+  // QA S-05: 서버에 저장된 것은 서버에서 먼저 지우고, 실패하면 목록에 그대로 둬요
+  const doDelete = async () => {
     if (!confirm) return;
-    const next =
-      confirm.type === "set"
-        ? sets.filter((d) => d.id !== confirm.setId)
-        : sets.map((d) => (d.id === confirm.setId ? { ...d, charts: d.charts.filter((ch) => ch.id !== confirm.chartId) } : d));
-    // 저장 목록을 다시 쓰면 위 sets가 따라 바뀌어요
-    if (confirm.type === "set") setSel(next[0]?.id ?? "");
-    // 저장한 차트는 브라우저에서도 지워요
-    storeSaved(next);
+    const target = confirm;
+    const ok = await deleteSaved(target.type === "set" ? { type: "set", setId: target.setId } : { type: "chart", setId: target.setId, chartId: target.chartId });
     setConfirm(null);
+    if (!ok) return void toast.error("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    // 저장 목록이 바뀌면 위 sets가 따라 바뀌어요
+    if (target.type === "set") setSel(sets.find((d) => d.id !== target.setId)?.id ?? "");
   };
 
   // 로그인 상태를 읽기 전에는 비워 둬요(로그인 안내가 잠깐 보였다 사라지지 않게)
@@ -159,6 +197,8 @@ export function MyPage() {
         initialValueCol={editing.chart.value}
         initialCols={isPlus(editing.chart.kind) ? { labelCol: editing.chart.label ?? 0, valueCols: editing.chart.values?.length ? editing.chart.values : [editing.chart.value], cols: editing.chart.cols ?? NO_COLS } : undefined}
         initialTitle={editing.chart.title}
+        folderId={editing.set.id}
+        chartId={editing.chart.id}
         initialState={{ ...editing.chart.state, labelCol: editing.chart.label ?? 0, valueCols: editing.chart.values?.length ? editing.chart.values : [editing.chart.value] }}
         backLabel={c.back}
         onRepick={() => setEditing(null)}
@@ -177,9 +217,15 @@ export function MyPage() {
         {/* 로그인한 상태: 오른쪽 끝에 로그아웃 */}
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-title-xl text-text-primary">{c.title}</h1>
-          <button type="button" onClick={signOut} className="h-10 rounded-md px-4 text-body-sm font-semibold text-text-secondary transition-colors hover:bg-(--color-canvas) hover:text-text-primary">
-            {c.logout}
-          </button>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={signOut} className="h-10 rounded-md px-4 text-body-sm font-semibold text-text-secondary transition-colors hover:bg-(--color-canvas) hover:text-text-primary">
+              {c.logout}
+            </button>
+            {/* QA S-07: 탈퇴 화면으로 가는 길 */}
+            <Link href="/withdraw" className="inline-flex h-10 items-center rounded-md px-4 text-body-sm text-text-tertiary transition-colors hover:bg-(--color-canvas) hover:text-text-primary">
+              회원 탈퇴
+            </Link>
+          </div>
         </div>
 
         {/* 요약 3칸 */}
@@ -211,7 +257,21 @@ export function MyPage() {
           </div>
         </div>
 
-        {sets.length === 0 ? (
+        {pull.state === "error" && (
+          <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-bg-error-subtle px-5 py-4">
+            <p className="text-body-md text-status-error">{pull.message}</p>
+            <button type="button" onClick={() => email && void refreshFromServer(email)} className="h-10 rounded-md bg-bg-primary px-4 text-body-sm font-semibold text-text-primary hover:bg-(--color-canvas)">
+              {c.sync.retry}
+            </button>
+          </div>
+        )}
+
+        {sets.length === 0 && pull.state === "loading" ? (
+          <div className="mt-8 flex flex-col items-center rounded-xl border border-border-default bg-bg-primary px-6 py-20 text-center">
+            <Spinner size="lg" label={c.sync.loading} />
+            <p className="mt-4 text-body-md text-text-secondary">{c.sync.loading}</p>
+          </div>
+        ) : sets.length === 0 && pull.state === "error" ? null : sets.length === 0 ? (
           /* 빈 상태 */
           <div className="start-in mt-8 flex flex-col items-center rounded-xl border border-border-default bg-bg-primary px-6 py-20 text-center">
             <Icon name="folder" size={24} className="size-12 text-grey-400" />
@@ -272,7 +332,7 @@ export function MyPage() {
                     <p className="truncate text-title-md font-bold text-text-primary">{current.name}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Link href="/start" className="inline-flex h-10 items-center gap-1.5 rounded-md bg-gradient-brand px-4 text-body-sm font-semibold text-text-on-brand hover:bg-right">
+                    <Link href="/start" onClick={() => startFrom(current)} className="inline-flex h-10 items-center gap-1.5 rounded-md bg-gradient-brand px-4 text-body-sm font-semibold text-text-on-brand hover:bg-right">
                       {/* 메모 323: 버튼 안 + 아이콘 삭제 */}
                       {c.newChart}
                     </Link>
@@ -292,7 +352,7 @@ export function MyPage() {
                   <div className="mt-6 flex flex-col items-center rounded-lg bg-(--color-canvas) px-6 py-12 text-center">
                     <p className="text-body-md font-semibold text-text-primary">{c.emptySet.title}</p>
                     <p className="mt-1 text-body-md text-text-secondary">{c.emptySet.lead}</p>
-                    <Link href="/start" className="mt-5 inline-flex h-10 items-center rounded-md bg-bg-primary px-4 text-body-sm font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
+                    <Link href="/start" onClick={() => startFrom(current)} className="mt-5 inline-flex h-10 items-center rounded-md bg-bg-primary px-4 text-body-sm font-semibold text-text-primary hover:bg-(--color-canvas-strong)">
                       {c.emptySet.action}
                     </Link>
                   </div>

@@ -124,7 +124,7 @@ export async function verifyEmailCode(
     if (code !== MOCK_RESET_CODE)
       throw new ApiError(
         "INVALID_VERIFICATION",
-        "인증 코드가 올바르지 않아요.",
+        "인증코드가 맞지 않아요. 다시 확인해 주세요.",
         400,
       );
     return { verificationToken: "mock", expiresIn: 600 };

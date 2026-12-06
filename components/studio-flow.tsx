@@ -236,7 +236,7 @@ export function StudioFlow({ previews }: { previews: PreviewNodes }) {
             </div>
             <p className="mt-5 flex items-center justify-center gap-2 text-[13px] text-[color:var(--c-text-7b8497)]">
               <ShieldCheck size={14} className="shrink-0" aria-hidden />
-              파일은 서버로 전송되지 않고, 내 브라우저 안에서만 처리돼요.
+              차트를 만드는 동안 파일은 브라우저에서 처리해요.
               <Link
                 href="/guide"
                 className="font-semibold text-[color:var(--violet-500)] hover:underline"

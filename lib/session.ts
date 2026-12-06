@@ -26,7 +26,7 @@ import { isMock } from "@/lib/api-client";
 import { login, logout, useUser } from "@/lib/auth";
 import { CATALOG, type ChartType } from "@/lib/chartCatalog";
 import { createChartSpec, type ChartSpec, type LabelDir, type RowSort } from "@/lib/chart-spec";
-import { mirrorToServer } from "@/lib/saved-sync";
+import { deleteOnServer, mirrorToServer } from "@/lib/saved-sync";
 import { newId, overStorageLimit, readSaved, today, upsertSaved, useSaved, writeSaved, type SavedDataset } from "@/lib/saved";
 import { PENDING_SAVE_KEY, USER_KEY } from "@/lib/storage-keys";
 
@@ -189,24 +189,37 @@ export function useSavedSets(): MyDataset[] {
   return useMemo(() => list.map(toMy), [list]);
 }
 
-export type SaveResult = { ok: true } | { ok: false; reason: "signed-out" | "storage-full" | "write-failed" };
+export type SaveResult = { ok: true; folderId: string; chartId: string } | { ok: false; reason: "signed-out" | "storage-full" | "write-failed" };
 
-/** saves (or replaces) a chart in the dataset folder of the same name, then mirrors it to the backend */
-export function saveChart(set: { name: string; head: string[]; rows: string[][] }, chart: Omit<MyChart, "id">): SaveResult {
+/** 'a.csv' → 'a (2).csv' (QA S-06: a different file with the same name gets its own folder) */
+const uniqueName = (list: SavedDataset[], name: string) => {
+  if (!list.some((f) => f.name === name)) return name;
+  const dot = name.lastIndexOf(".");
+  const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ""];
+  for (let n = 2; ; n++) {
+    const next = `${stem} (${n})${ext}`;
+    if (!list.some((f) => f.name === next)) return next;
+  }
+};
+
+/**
+ * saves a chart, then mirrors it to the backend. Folders and charts are told apart by id (QA S-06 · S-09):
+ * `target` names the folder / chart the editor was opened from (or created by an earlier save in the same
+ * editing session); without it a new folder and a new chart are made, never overwriting one that has the same name.
+ */
+export function saveChart(set: { name: string; head: string[]; rows: string[][] }, chart: Omit<MyChart, "id">, target?: { folderId?: string; chartId?: string }): SaveResult {
   const user = currentUser();
   if (!user) return { ok: false, reason: "signed-out" };
   const list = readSaved(user);
-  const prev = list.find((f) => f.name === set.name);
-  const dataset = { name: set.name, headers: set.head, rows: set.rows };
-  const kindName = NAME_OF.get(chart.kind) ?? "";
-  // the same title and type in the same folder is the same chart: saving again replaces it
-  const same = prev?.charts.find((c) => c.type === kindName && (c.title ?? "") === chart.title);
-  const chartId = same?.id ?? newId();
-  const spec = toSpec(chartId, chart, set.head, set.rows, set.name);
+  const prev = target?.folderId ? list.find((f) => f.id === target.folderId) : undefined;
+  const name = prev ? prev.name : uniqueName(list, set.name);
+  const dataset = { name, headers: set.head, rows: set.rows };
+  const chartId = target?.chartId ?? newId();
+  const spec = toSpec(chartId, chart, set.head, set.rows, name);
   const datasetChanged = !prev || JSON.stringify(prev.dataset) !== JSON.stringify(dataset);
   const folder: SavedDataset = {
-    id: prev?.id ?? newId(),
-    name: set.name,
+    id: prev?.id ?? target?.folderId ?? newId(),
+    name,
     date: today(),
     dataset,
     charts: [...(prev?.charts ?? []).filter((c) => c.id !== chartId), spec],
@@ -216,7 +229,7 @@ export function saveChart(set: { name: string; head: string[]; rows: string[][] 
   if (overStorageLimit(next)) return { ok: false, reason: "storage-full" };
   if (!writeSaved(user, next)) return { ok: false, reason: "write-failed" };
   if (!isMock) mirrorToServer(user, folder.id, dataset, spec, datasetChanged, true, false);
-  return { ok: true };
+  return { ok: true, folderId: folder.id, chartId };
 }
 
 /**
@@ -260,4 +273,31 @@ export function flushPending() {
   } catch {
     return false;
   }
+}
+
+/**
+ * deletes a chart or a whole folder (QA S-05). What the backend holds is deleted first; if that fails nothing is
+ * removed here, so the list never claims something is gone that the server still has. Returns false on failure.
+ */
+export async function deleteSaved(target: { type: "set"; setId: string } | { type: "chart"; setId: string; chartId: string }): Promise<boolean> {
+  const user = currentUser();
+  if (!user) return false;
+  const list = readSaved(user);
+  const folder = list.find((f) => f.id === target.setId);
+  if (!folder) return true;
+  if (target.type === "set") {
+    if (folder.sync?.datasetId && !(await deleteOnServer("dataset", folder.sync.datasetId))) return false;
+    return writeSaved(user, readSaved(user).filter((f) => f.id !== target.setId));
+  }
+  const serverId = folder.sync?.charts[target.chartId]?.id;
+  if (serverId && !(await deleteOnServer("chart", serverId))) return false;
+  return writeSaved(
+    user,
+    readSaved(user).map((f) => {
+      if (f.id !== target.setId) return f;
+      const charts = { ...(f.sync?.charts ?? {}) };
+      delete charts[target.chartId];
+      return { ...f, charts: f.charts.filter((c) => c.id !== target.chartId), sync: f.sync ? { ...f.sync, charts } : f.sync };
+    }),
+  );
 }

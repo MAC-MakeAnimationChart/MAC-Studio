@@ -1,4 +1,4 @@
-import { countryKey } from "@/lib/countries";
+import { countryKey, koreanName } from "@/lib/countries";
 import { WorldShapes } from "./WorldShapes";
 import { smoothPath } from "@/lib/tossCharts";
 import type { PlusType } from "@/lib/chartCatalog";
@@ -227,7 +227,9 @@ function bins(values: number[], binWidth: number) {
   let width = binWidth > 0 ? binWidth : niceStep(span / (Math.ceil(Math.log2(Math.max(values.length, 2))) + 1));
   if (span / width > 99) width = niceStep(span / 99);
   const start = clean(Math.floor(clean(lo / width)) * width);
-  const count = Math.max(1, Math.ceil(clean((hi - start) / width)) || 1);
+  // 최댓값이 구간 경계에 딱 맞으면 구간을 하나 더 만들어요(QA C-04: 리커트 5점이 4점 구간에 합쳐지던 문제)
+  const rawCount = clean((hi - start) / width);
+  const count = Math.max(1, (Number.isInteger(rawCount) ? rawCount + 1 : Math.ceil(rawCount)) || 1);
   const counts = Array.from({ length: count }, () => 0);
   for (const v of values) counts[Math.min(count - 1, Math.max(0, Math.floor(clean((v - start) / width))))] += 1;
   return { counts, edges: Array.from({ length: count + 1 }, (_, i) => clean(start + i * width)) };
@@ -754,14 +756,21 @@ function Heatmap({ c }: { c: Ctx }) {
   const cols = c.series.map((s) => s.name);
   const all = finite(c.series.flatMap((s) => s.values));
   const [lo, hi] = extent(all);
-  const level = (v: number) => (hi > lo ? (v - lo) / (hi - lo) : 1);
+  // QA C-11: 열마다 크기가 10배 넘게 다르면(단위가 다른 열) 열마다 색 척도를 따로 써요
+  const mags = c.series.map((s) => finite(s.values).reduce((m, v) => Math.max(m, Math.abs(v)), 0)).filter((m) => m > 0);
+  const perCol = mags.length > 1 && Math.max(...mags) / Math.min(...mags) > 10;
+  const ext = c.series.map((s) => extent(finite(s.values)));
+  const level = (v: number, k: number) => {
+    const [a, b] = perCol ? ext[k] : [lo, hi];
+    return b > a ? (v - a) / (b - a) : 1;
+  };
   const rowW = Math.min(160, Math.max(0, ...rows.map((l) => tw(l, c.o.axisSize)))) + 20;
   const x0 = area.left + rowW;
   const cw = (area.right - x0) / Math.max(1, cols.length);
   const ch = (area.bot - 6 - area.top) / Math.max(1, rows.length);
   return (
     <g>
-      <ScaleLegend c={c} low={fmt(lo)} high={fmt(hi)} from={mix(base, 90, bg)} to={base} />
+      <ScaleLegend c={c} low={perCol ? "열별 낮음" : fmt(lo)} high={perCol ? "열별 높음" : fmt(hi)} from={mix(base, 90, bg)} to={base} />
       <Cells
         c={c}
         rows={rows}
@@ -773,7 +782,7 @@ function Heatmap({ c }: { c: Ctx }) {
         cell={(r, k) => {
           const v = c.series[k]?.values[r];
           if (!Number.isFinite(v)) return null;
-          const t = level(v);
+          const t = level(v, k);
           return { fill: mix(base, 90 * (1 - t), bg), text: fmt(v), dark: t > 0.55 };
         }}
       />
@@ -1080,7 +1089,7 @@ type SLink = { from: number; to: number; value: number; sy: number; ty: number }
  * 12/04 다듬기: 두 칸 이상 건너는 흐름은 사이 칸마다 보이지 않는 마디(pass)를 넣어 자리를 함께 잡아요 —
  * 가운데 마디 위를 겹쳐 지나가며 혹처럼 보이던 것을 없애요. 흐름 하나 = chain(이어진 조각들)
  */
-function sankeyLayout(labels: string[], targets: string[], values: number[], plotH: number, GAP: number) {
+function sankeyPrep(labels: string[], targets: string[], values: number[]) {
   const merged = new Map<string, number>();
   labels.forEach((label, i) => {
     const from = (label ?? "").trim();
@@ -1118,6 +1127,25 @@ function sankeyLayout(labels: string[], targets: string[], values: number[], plo
     finished.push(u);
   };
   names.forEach((_, u) => state[u] === 0 && visit(u));
+  return { names, all, loop, finished };
+}
+
+/** QA C-10: 그릴 수 없어 뺀 흐름(제자리 · 0 이하 · 되돌아가는 흐름) 목록 */
+export function sankeyDropped(labels: string[], targets: string[], values: number[]) {
+  const { names, all, loop } = sankeyPrep(labels, targets, values);
+  const out: { from: string; to: string; value: number }[] = [];
+  labels.forEach((label, i) => {
+    const from = (label ?? "").trim();
+    const to = (targets[i] ?? "").trim();
+    const v = values[i];
+    if (from && to && (from === to || (Number.isFinite(v) && v !== 0 && !(v > 0)))) out.push({ from, to, value: v });
+  });
+  for (const k of loop) out.push({ from: names[all[k].from], to: names[all[k].to], value: all[k].value });
+  return out;
+}
+
+function sankeyLayout(labels: string[], targets: string[], values: number[], plotH: number, GAP: number) {
+  const { names, all, loop, finished } = sankeyPrep(labels, targets, values);
   const kept = all.filter((_, k) => !loop.has(k));
   const nodes: SNode[] = names.map((name) => ({ name, col: 0, y: 0, h: 0, value: 0, inL: [], outL: [] }));
   const outs: number[][] = names.map(() => []);
@@ -1321,7 +1349,7 @@ function Race({ c }: { c: Ctx }) {
   // 시점마다 순위: 큰 값이 위, 같으면 앞 열이 위
   const rankAt = (at: number) =>
     series
-      .map((se, k) => ({ k, v: Math.max(0, se.values[at] ?? 0) }))
+      .map((se, k) => ({ k, v: Number.isFinite(se.values[at]) ? Math.max(0, se.values[at]) : 0 }))
       .sort((a, b) => b.v - a.v || a.k - b.k)
       .map((r, i) => ({ ...r, i }))
       .sort((a, b) => a.k - b.k);
@@ -1366,6 +1394,19 @@ function Race({ c }: { c: Ctx }) {
 
 /** 지도가 모르는 국가 이름(편집 툴에서 알려 줘요) */
 export const unknownCountries = (labels: string[]) => labels.filter((l) => l.trim() && countryKey(l) === null);
+
+/** QA C-18: 같은 나라가 여러 행이라 합쳐진 것(나라 이름 · 행 수) */
+export function duplicateCountries(labels: string[]) {
+  const seen = new Map<string, { name: string; rows: number }>();
+  for (const l of labels) {
+    const key = countryKey(l ?? "");
+    if (key === null) continue;
+    const g = seen.get(key);
+    if (g) g.rows += 1;
+    else seen.set(key, { name: koreanName(key) || l, rows: 1 });
+  }
+  return [...seen.values()].filter((g) => g.rows > 1);
+}
 
 /* 세계 지도: 칠할 색 · 이름은 여기서 계산하고, 나라 모양은 WorldShapes가 필요할 때 불러와 그려요 */
 function WorldMap({ c }: { c: Ctx }) {

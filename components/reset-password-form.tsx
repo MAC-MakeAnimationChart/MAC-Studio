@@ -84,10 +84,10 @@ export function ResetPasswordForm() {
       setToken("");
       setPassword("");
       setConfirm("");
-      toast.success("비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.");
+      toast.success("비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.");
       router.push("/login");
     } catch (err) {
-      fail(err, "비밀번호를 바꾸지 못했어요. 처음부터 다시 시도해 주세요.");
+      fail(err, "비밀번호를 변경하지 못했어요. 처음부터 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }
@@ -100,8 +100,9 @@ export function ResetPasswordForm() {
       {step === "email" && (
         <>
           <p className="mt-3 text-body-md text-text-secondary">
-            가입한 이메일을 입력하면 인증코드를 보내드려요. 소셜 계정은 비밀번호가
-            없어서 재설정할 수 없어요.
+            가입한 이메일 주소를 입력하면 인증코드를 보내 드려요.
+            <br />
+            소셜 로그인 계정은 비밀번호를 재설정할 수 없어요.
           </p>
           <form noValidate onSubmit={send} className="mt-10 flex flex-col gap-5">
             <TextField
@@ -112,7 +113,11 @@ export function ResetPasswordForm() {
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                // 형식이 맞아지면 경고와 빨간 테두리를 바로 지워요
+                if (error && /^\S+@\S+\.\S+$/.test(e.target.value.trim())) setError("");
+              }}
               error={error}
             />
             <Button type="submit" size="lg" className="mt-1 w-full" disabled={busy}>
@@ -125,8 +130,10 @@ export function ResetPasswordForm() {
       {step === "code" && (
         <>
           <p className="mt-3 text-body-md text-text-secondary">
+            {"입력한 이메일: "}
             <b className="font-semibold text-text-primary">{normalized}</b>
-            로 인증코드를 보냈어요. 가입된 이메일이면 곧 도착해요.
+            <br />
+            가입한 이메일 주소라면 인증코드가 도착해요.
           </p>
           {isMock && (
             <p
@@ -189,17 +196,23 @@ export function ResetPasswordForm() {
               autoComplete="new-password"
               placeholder="새 비밀번호 8자 이상 입력"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error && e.target.value.length >= 8 && e.target.value === confirm) setError("");
+              }}
             />
             <PasswordField
               id="reset-pw2"
               label="새 비밀번호 확인"
-              placeholder="새 비밀번호 재입력"
+              placeholder="새 비밀번호 다시 입력"
               showLabel={authPage.password.show}
               hideLabel={authPage.password.hide}
               autoComplete="new-password"
               value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
+              onChange={(e) => {
+                setConfirm(e.target.value);
+                if (error && password.length >= 8 && e.target.value === password) setError("");
+              }}
             />
             {/* covers both fields and server errors */}
             {error && (
@@ -208,7 +221,7 @@ export function ResetPasswordForm() {
               </p>
             )}
             <Button type="submit" size="lg" className="mt-1 w-full" disabled={busy}>
-              {busy ? "저장 중…" : "비밀번호 바꾸기"}
+              {busy ? "변경 중…" : "비밀번호 변경하기"}
             </Button>
           </form>
         </>

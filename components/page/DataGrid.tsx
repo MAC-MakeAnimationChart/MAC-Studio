@@ -2,7 +2,7 @@
 
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui/Primitives";
-import type { Table } from "@/lib/readTable";
+import { isNumberCell, type Table } from "@/lib/readTable";
 import { startPage } from "@/content/pages";
 
 /**
@@ -118,7 +118,13 @@ export function DataGrid({
                   </td>
                   {row.map((v, ci) => (
                     <td key={ci} className={`border-b border-(--color-canvas) px-1 py-1 ${on ? "" : "opacity-50"}`}>
-                      <input aria-label={`${r + 1}행, ${names[ci]}`} value={v} onChange={(e) => setCell(r, ci, e.target.value)} className={cell} />
+                      <input
+                        aria-label={`${r + 1}행, ${names[ci]}`}
+                        aria-invalid={data.cols[ci]?.type === "number" && !isNumberCell(v) ? true : undefined}
+                        value={v}
+                        onChange={(e) => setCell(r, ci, e.target.value)}
+                        className={`${cell} ${data.cols[ci]?.type === "number" && !isNumberCell(v) ? "!text-status-error ring-2 ring-status-error" : ""}`}
+                      />
                     </td>
                   ))}
                   <td className="border-b border-(--color-canvas) px-1 py-1">

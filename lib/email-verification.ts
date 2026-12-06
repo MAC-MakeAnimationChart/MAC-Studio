@@ -97,7 +97,7 @@ export async function sendVerificationCode(email: string): Promise<SendResult> {
     const retryInMs = RESEND_AFTER_MS - (now - current.sentAt);
     return {
       ok: false,
-      error: `잠시 후에 다시 보낼 수 있어요. (${Math.ceil(retryInMs / 1000)}초)`,
+      error: `${Math.ceil(retryInMs / 1000)}초 후에 다시 보낼 수 있어요.`,
       retryInMs,
     };
   }
@@ -112,7 +112,7 @@ export async function sendVerificationCode(email: string): Promise<SendResult> {
   if (!read())
     return {
       ok: false,
-      error: "브라우저 저장소를 쓸 수 없어 인증코드를 만들지 못했어요.",
+      error: "인증코드를 만들지 못했어요. 브라우저 설정을 확인한 뒤 다시 시도해 주세요.",
     };
   return {
     ok: true,
@@ -173,7 +173,7 @@ export async function verifyCode(
     return {
       ok: false,
       reason: "locked",
-      error: "너무 많이 틀렸어요. 새 코드를 받아 주세요.",
+      error: "인증코드 입력 횟수를 초과했어요. 새 코드를 받아 주세요.",
     };
   }
   if (input.trim() !== p.code) {
@@ -184,14 +184,14 @@ export async function verifyCode(
       return {
         ok: false,
         reason: "locked",
-        error: "5번 틀려서 코드를 폐기했어요. 새 코드를 받아 주세요.",
+        error: "인증코드를 5번 잘못 입력했어요. 새 코드를 받아 주세요.",
       };
     }
     write({ ...p, attempts });
     return {
       ok: false,
       reason: "wrong",
-      error: `코드가 맞지 않아요. (${attemptsLeft}번 남았어요)`,
+      error: `인증코드가 맞지 않아요. ${attemptsLeft}번 더 입력할 수 있어요.`,
       attemptsLeft,
     };
   }

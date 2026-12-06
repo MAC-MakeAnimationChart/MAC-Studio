@@ -44,7 +44,7 @@ export const themeWords = {
 
 /** 자주 쓰는 버튼 — 주요 버튼은 '무료로 시작하기', 차트 목록으로 가는 버튼은 '전체 차트 보기' */
 export const actions = {
-  start: "무료로 시작하기",
+  start: "무료로 차트 만들기",
   startShort: "시작하기",
   charts: "전체 차트 보기",
   studio: "Studio 둘러보기",
@@ -56,15 +56,15 @@ export const actions = {
 };
 
 /** 사이트 한 줄 소개(메모 313: 첫 화면 두 번째 문장 · 푸터 · 검색 설명이 같은 문장) */
-export const tagline = ["CSV·엑셀 파일을 차트로 만들고,", "원하는 곳에 활용해 보세요."];
+export const tagline = ["가지고 있는 데이터로 차트를 만들고,", "원하는 부분을 직접 편집해 보세요."];
 
 /**
  * 파일 처리 · 저장 위치 — 홈 FAQ · 이용 안내 FAQ · 개인정보 안내 · 개인정보처리방침이 같은 문장을 써요.
- * 지금 버전은 저장한 데이터셋과 차트를 브라우저에 보관해요. 회원 저장을 서버로 바꾸면 storage만 고치면 돼요.
+ * QA S-01(PM-1 확정, 2026-12-06): 만드는 동안은 브라우저에서 처리하고, 회원이 저장을 누른 것만 서버에 보관해요.
  */
 export const policy = {
-  processing: "업로드한 파일은 서버로 전송하지 않고 브라우저에서 처리해요.",
-  storage: "저장한 데이터셋과 차트는 지금 사용 중인 브라우저에 보관돼요.",
+  processing: "차트를 만드는 동안 파일은 브라우저에서 처리해요.",
+  storage: "회원이 저장을 누른 데이터셋과 차트만 서버에 보관해요.",
 };
 
 /** 다운로드 형식(이미지 · 데이터를 나눠 안내) */
@@ -77,7 +77,7 @@ export const downloadWords = {
 export const sharedFaq = {
   storage: {
     q: "업로드한 데이터는 서버에 저장되나요?",
-    a: `아니요. ${policy.processing}\n${policy.storage}`,
+    a: `${policy.processing}\n${policy.storage}`,
   },
   free: `네, ${brand.studio}는 무료예요.\n회원가입 없이도 차트를 만들고 다운로드할 수 있어요.`,
 };

@@ -70,7 +70,7 @@ export function WithdrawForm() {
       router.replace("/");
     } catch (e) {
       setBusy(false);
-      setError(e instanceof Error ? e.message : "탈퇴하지 못했어요.");
+      setError(e instanceof Error ? e.message : "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.");
     }
   };
 
@@ -92,8 +92,9 @@ export function WithdrawForm() {
       <h1 className="text-title-lg text-text-primary">회원 탈퇴</h1>
       <p className="mt-3 text-body-md text-text-secondary">{user}</p>
       <p className="mt-4 rounded-md bg-bg-secondary px-4 py-3 text-body-sm text-text-secondary">
-        탈퇴하면 이 계정으로 로그인할 수 없어요. 탈퇴 후 계정 정보는 3개월간
-        보관되며, 해당 기간 동안 같은 이메일로 다시 가입할 수 없어요.
+        탈퇴하면 이 계정으로 로그인할 수 없어요.
+        <br />
+        계정 정보는 3개월 동안 보관되며, 그동안 같은 이메일로 다시 가입할 수 없어요.
       </p>
 
       {!loaded ? (
@@ -161,7 +162,7 @@ export function WithdrawForm() {
               href="/mypage"
               className="font-semibold text-text-secondary hover:text-text-primary"
             >
-              그만두고 마이페이지로
+              마이페이지로 돌아가기
             </Link>
           </p>
         </>

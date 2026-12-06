@@ -28,7 +28,7 @@ export const IS_INDEXABLE_DEPLOYMENT =
   !process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production";
 
 export const SITE_DESCRIPTION =
-  "코딩 없이 CSV·엑셀 파일만 올리면 막대·선·원형 차트가 완성돼요. 제목·색상·범례를 다듬어 JPG·PNG·TIFF로 바로 내려받는 무료 차트 만들기 도구, MAC Studio예요. 파일은 서버로 보내지 않고 내 브라우저 안에서만 처리돼요.";
+  "CSV·엑셀 파일을 올리면 막대·선·원형부터 히트맵·생키까지 28종의 차트를 만들 수 있어요. 색상, 제목, 축, 범례를 직접 바꾸고 결과를 바로 확인한 뒤 JPG·PNG·TIFF 이미지로 다운로드하세요. 회원가입 없이 무료예요.";
 
 export type SitePage = {
   path: string;
@@ -50,10 +50,10 @@ export type SitePage = {
 export const SITE_PAGES: SitePage[] = [
   {
     path: "/",
-    title: "MAC Studio – 무료 차트 만들기, CSV·엑셀을 차트로",
+    title: "MAC Studio – 무료 차트 만들기 및 편집",
     description: SITE_DESCRIPTION,
     index: true,
-    lastModified: "2026-12-05",
+    lastModified: "2026-12-06",
     changeFrequency: "weekly",
     priority: 1,
   },
@@ -61,7 +61,7 @@ export const SITE_PAGES: SitePage[] = [
     path: "/studio",
     title: "무료 차트 만들기 스튜디오",
     description:
-      "CSV·엑셀 파일을 올리고 차트를 하나 고르면, 편집 화면에서 제목·색상·범례·글꼴·여백까지 다듬어 JPG·PNG·TIFF로 내려받을 수 있어요. 회원가입 없이 바로 시작하는 무료 차트 만들기 스튜디오이고, 파일은 내 브라우저 안에서만 처리돼요.",
+      "가지고 있는 데이터로 차트를 만들고 원하는 부분을 직접 편집해 보세요. 제목과 색상, 축과 범례부터 여백까지 바꿀 수 있고, 바꾼 내용은 차트에 바로 반영돼요. 회원가입 없이 무료로 시작하고 완성한 차트를 이미지로 다운로드할 수 있어요.",
     index: true,
     lastModified: "2026-12-05",
     changeFrequency: "weekly",
@@ -71,7 +71,7 @@ export const SITE_PAGES: SitePage[] = [
     path: "/charts",
     title: "차트 목록",
     description:
-      "막대·선·원형부터 폭포·파레토까지 MAC Studio에서 만들 수 있는 차트 28종을 분류별로 살펴보세요. 마우스를 올리면 예시 그림을 볼 수 있고, 데이터 모양에 맞는 차트를 골라 회원가입 없이 바로 만들 수 있어요.",
+      "막대 차트부터 히트맵, 간트 차트까지 MAC Studio에서 만들 수 있는 차트 28종을 살펴보세요. 차트별 예시 그림과 설명을 보고 설문 결과나 조사 자료에 맞는 차트를 선택할 수 있어요. 회원가입 없이 무료로 만들 수 있어요.",
     index: true,
     lastModified: "2026-12-05",
     changeFrequency: "monthly",
@@ -81,7 +81,7 @@ export const SITE_PAGES: SitePage[] = [
     path: "/guide/data",
     title: "차트용 데이터 표 만드는 법",
     description:
-      "차트가 잘 그려지는 표 모양과 자주 생기는 문제의 해결법, 차트별로 필요한 데이터, 내려받아 쓸 수 있는 샘플 CSV, AI에 표 정리를 맡기는 프롬프트까지 한곳에 모았어요. 엑셀 차트를 만들기 전에 확인해 보세요.",
+      "차트를 만들기 좋은 표의 형태와 데이터에 자주 생기는 문제의 해결 방법을 정리했어요. 차트별로 필요한 데이터, 샘플 CSV 파일, AI 챗봇에서 쓸 데이터 정리 프롬프트도 확인할 수 있어요. 설문 결과나 조사 자료를 정리할 때 참고해 보세요.",
     index: true,
     lastModified: "2026-12-05",
     changeFrequency: "monthly",
@@ -91,7 +91,7 @@ export const SITE_PAGES: SitePage[] = [
     path: "/usage",
     title: "이용 안내",
     description:
-      "비회원도 회원도 MAC Studio에서 무료로 차트를 만들고 다운로드할 수 있어요. 가입하면 더 큰 파일을 올리고, 600 DPI로 내려받고, 차트를 저장할 수 있어요. 달라지는 점을 한눈에 비교해 보세요. 업로드 용량과 해상도, 저장 공간 차이를 표로 정리했어요.",
+      "MAC Studio에서는 회원가입 없이도 무료로 차트를 만들고 다운로드할 수 있어요. 가입하면 최대 10MB의 파일을 올리고 600 DPI로 이미지를 다운로드할 수 있어요. 차트를 저장하고 다시 편집할 수도 있어요. 회원과 비회원의 이용 조건을 비교해 보세요.",
     index: true,
     lastModified: "2026-12-05",
     changeFrequency: "monthly",
@@ -111,9 +111,9 @@ export const SITE_PAGES: SitePage[] = [
     path: "/privacy",
     title: "개인정보처리방침",
     description:
-      "MAC Studio가 어떤 개인정보를 어떻게 모으고 쓰고 보관하는지 안내하는 개인정보처리방침이에요. 업로드한 파일은 서버로 보내지 않고 내 브라우저 안에서만 처리돼요. 정식 공개 전에 내용이 확정되면 이 페이지에 게시해요.",
+      "MAC Studio가 어떤 개인정보를 모으고 어떻게 쓰고 보관하는지 안내해요. 차트를 만드는 동안 파일은 브라우저에서 처리하고, 회원이 저장을 누른 데이터셋과 차트만 서버에 보관해요. 수집 항목과 이용자의 권리도 확인하세요.",
     index: true,
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-06",
     changeFrequency: "yearly",
     priority: 0.2,
   },
@@ -187,7 +187,7 @@ const SHARE_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "MAC Studio – 데이터를 올리면, 차트가 완성돼요",
+  alt: "MAC Studio – 차트는 쉽게 만들고, 편집은 원하는 대로",
 };
 
 const PAGE_BY_PATH = new Map(SITE_PAGES.map((p) => [p.path, p]));
