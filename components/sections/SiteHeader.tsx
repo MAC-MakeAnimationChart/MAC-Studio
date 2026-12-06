@@ -130,10 +130,19 @@ export function SiteHeader() {
             </Link>
           </div>
 
+          {/* QA L-01: 모바일 첫 화면에서도 바로 보이는 시작 버튼(히어로 안의 버튼은 스크롤해야 나타나요) */}
+          <Link
+            href={header.cta.href}
+            className={`ml-auto inline-flex h-(--control-nav) items-center self-center rounded-md px-3 text-body-sm font-semibold lg:hidden ${
+              dark ? "bg-bg-control-subtle-inverse" : "bg-bg-control-subtle"
+            }`}
+          >
+            {header.cta.label}
+          </Link>
           {/* 메모 225: 밤낮 바꾸기는 편집 툴 안에만 */}
           <button
             type="button"
-            className="-mr-3 ml-auto inline-flex size-(--control-md) items-center justify-center self-center rounded-sm lg:hidden"
+            className="-mr-3 ml-1 inline-flex size-(--control-md) items-center justify-center self-center rounded-sm lg:hidden"
             aria-label={open ? "메뉴 닫기" : "메뉴 열기"}
             aria-expanded={open}
             aria-controls="mobile-menu"

@@ -113,7 +113,11 @@ export function ResetPasswordForm() {
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                // 형식이 맞아지면 경고와 빨간 테두리를 바로 지워요
+                if (error && /^\S+@\S+\.\S+$/.test(e.target.value.trim())) setError("");
+              }}
               error={error}
             />
             <Button type="submit" size="lg" className="mt-1 w-full" disabled={busy}>
@@ -192,7 +196,10 @@ export function ResetPasswordForm() {
               autoComplete="new-password"
               placeholder="새 비밀번호 8자 이상 입력"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error && e.target.value.length >= 8 && e.target.value === confirm) setError("");
+              }}
             />
             <PasswordField
               id="reset-pw2"
@@ -202,7 +209,10 @@ export function ResetPasswordForm() {
               hideLabel={authPage.password.hide}
               autoComplete="new-password"
               value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
+              onChange={(e) => {
+                setConfirm(e.target.value);
+                if (error && password.length >= 8 && e.target.value === password) setError("");
+              }}
             />
             {/* covers both fields and server errors */}
             {error && (

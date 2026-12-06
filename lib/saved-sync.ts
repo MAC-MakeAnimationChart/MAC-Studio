@@ -11,12 +11,11 @@ import { readSaved, writeSaved, type FolderSync } from './saved'
 // Contract notes:
 //  - create and chart updates are multipart: a JSON `command` part (and an optional `thumbnail` part)
 //  - create needs an Idempotency-Key; updates carry `expectedRevision` (a string) and return the next one
-//  - the backend only creates a chart together with a new dataset, so a second chart in the same
-//    folder cannot be sent yet
+//  - a later chart of the same folder goes to POST /datasets/{id}/charts (JSON); chart updates are JSON too
 
 export type SyncOutcome =
   | { ok: true; sync: FolderSync }
-  | { ok: false; reason: 'invalid' | 'unsupported' | 'conflict' | 'failed'; message: string }
+  | { ok: false; reason: 'invalid' | 'conflict' | 'too-large' | 'failed'; message: string }
 
 type Changed = { dataset: boolean; chart: boolean }
 
@@ -60,8 +59,6 @@ export function mirrorToServer(
       toast.dismiss('sync-error')
       return
     }
-    // "not supported yet" repeats on every autosave, so it is only shown for a deliberate save
-    if (res.reason === 'unsupported' && auto) return
     toast.warning(res.message, { id: 'sync-error', duration: 8000 })
   })
 }
@@ -109,7 +106,6 @@ async function doSync(folderId: string, dataset: Dataset, chart: ChartSpec, curr
 
     const next: FolderSync = { ...current, charts: { ...current.charts } }
     const serverChart = current.charts[chart.id]
-    if (changed.chart && !serverChart) return { ok: false, reason: 'unsupported', message: '서버에는 데이터셋의 첫 번째 차트만 저장할 수 있어요. 이 브라우저에는 저장했어요.' }
     if (changed.dataset) {
       const r = await api<{ datasetRevision: string }>(`/datasets/${current.datasetId}`, {
         method: 'PATCH',
@@ -118,19 +114,37 @@ async function doSync(folderId: string, dataset: Dataset, chart: ChartSpec, curr
       next.datasetRevision = r.datasetRevision
     }
     if (changed.chart && serverChart) {
-      const form = new FormData()
-      form.append(
-        'command',
-        jsonPart({ expectedRevision: serverChart.revision, title, chartType: chart.type, figureSchemaVersion: FIGURE_SCHEMA_VERSION, figure: chart }),
-      )
-      const r = await api<{ chartRevision: string; datasetRevision: string }>(`/charts/${serverChart.id}`, { method: 'PATCH', body: form })
+      const r = await api<{ chartRevision: string; datasetRevision: string }>(`/charts/${serverChart.id}`, {
+        method: 'PATCH',
+        body: { expectedRevision: serverChart.revision, title, chartType: chart.type, figureSchemaVersion: FIGURE_SCHEMA_VERSION, figure: chart },
+      })
       next.charts[chart.id] = { id: serverChart.id, revision: r.chartRevision }
       // a chart update also reports the dataset's revision
+      if (r.datasetRevision) next.datasetRevision = r.datasetRevision
+    } else if (changed.chart) {
+      // QA S-04: a chart the server does not know yet is added to the folder's dataset
+      const r = await api<{ chartId: string; chartRevision: string; datasetRevision: string }>(`/datasets/${current.datasetId}/charts`, {
+        body: { expectedDatasetRevision: next.datasetRevision, title, chartType: chart.type, figureSchemaVersion: FIGURE_SCHEMA_VERSION, figure: chart },
+      })
+      next.charts[chart.id] = { id: r.chartId, revision: r.chartRevision }
       if (r.datasetRevision) next.datasetRevision = r.datasetRevision
     }
     return { ok: true, sync: next }
   } catch (e) {
     if (e instanceof ApiError && e.status === 409) return { ok: false, reason: 'conflict', message: '다른 곳에서 먼저 저장한 내용이 있어요. 이번 변경 내용은 이 브라우저에 저장했어요.' }
+    // QA S-02: say why instead of the generic message (a proxy limit shows up as 413)
+    if (e instanceof ApiError && e.status === 413) return { ok: false, reason: 'too-large', message: '파일이 커서 서버에 저장하지 못했어요. 이 브라우저에만 저장돼 있어요.' }
     return { ok: false, reason: 'failed', message: e instanceof Error ? e.message : '서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.' }
+  }
+}
+
+// QA S-05: deletes on the server. Resolves true when the server no longer has it (204, or 404 = already gone).
+export async function deleteOnServer(kind: 'chart' | 'dataset', id: string): Promise<boolean> {
+  if (isMock) return true
+  try {
+    await api<unknown>(kind === 'chart' ? `/charts/${id}` : `/datasets/${id}`, { method: 'DELETE' })
+    return true
+  } catch (e) {
+    return e instanceof ApiError && e.status === 404
   }
 }

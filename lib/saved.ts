@@ -74,5 +74,5 @@ export function overStorageLimit(list: SavedDataset[]): boolean {
 }
 
 export function upsertSaved(list: SavedDataset[], entry: SavedDataset): SavedDataset[] {
-  return [entry, ...list.filter((s) => s.id !== entry.id && s.name !== entry.name)]
+  return [entry, ...list.filter((s) => s.id !== entry.id)]
 }

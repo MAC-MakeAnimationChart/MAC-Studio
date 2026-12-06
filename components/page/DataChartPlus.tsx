@@ -227,7 +227,9 @@ function bins(values: number[], binWidth: number) {
   let width = binWidth > 0 ? binWidth : niceStep(span / (Math.ceil(Math.log2(Math.max(values.length, 2))) + 1));
   if (span / width > 99) width = niceStep(span / 99);
   const start = clean(Math.floor(clean(lo / width)) * width);
-  const count = Math.max(1, Math.ceil(clean((hi - start) / width)) || 1);
+  // 최댓값이 구간 경계에 딱 맞으면 구간을 하나 더 만들어요(QA C-04: 리커트 5점이 4점 구간에 합쳐지던 문제)
+  const rawCount = clean((hi - start) / width);
+  const count = Math.max(1, (Number.isInteger(rawCount) ? rawCount + 1 : Math.ceil(rawCount)) || 1);
   const counts = Array.from({ length: count }, () => 0);
   for (const v of values) counts[Math.min(count - 1, Math.max(0, Math.floor(clean((v - start) / width))))] += 1;
   return { counts, edges: Array.from({ length: count + 1 }, (_, i) => clean(start + i * width)) };
@@ -1321,7 +1323,7 @@ function Race({ c }: { c: Ctx }) {
   // 시점마다 순위: 큰 값이 위, 같으면 앞 열이 위
   const rankAt = (at: number) =>
     series
-      .map((se, k) => ({ k, v: Math.max(0, se.values[at] ?? 0) }))
+      .map((se, k) => ({ k, v: Number.isFinite(se.values[at]) ? Math.max(0, se.values[at]) : 0 }))
       .sort((a, b) => b.v - a.v || a.k - b.k)
       .map((r, i) => ({ ...r, i }))
       .sort((a, b) => a.k - b.k);

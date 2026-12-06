@@ -352,6 +352,7 @@ export const startPage = {
     size: (member: boolean) =>
       member ? `최대 ${limits.memberMb}MB까지 올릴 수 있어요.\n파일 크기를 줄여서 다시 올려 주세요.` : `최대 ${limits.guestMb}MB까지 올릴 수 있어요.\n로그인하면 ${limits.memberMb}MB까지 올릴 수 있어요.`,
     empty: "파일에 데이터가 없어요.\n첫 번째 행에 열 이름을, 다음 행부터 데이터를 입력해 주세요.",
+    rows: (n: number, max: number) => `최대 ${max.toLocaleString()}행까지 올릴 수 있어요.\n이 파일은 ${n.toLocaleString()}행이에요. 행을 줄여서 다시 올려 주세요.`,
     read: "파일을 불러오지 못했어요.\nCSV 형식으로 다시 저장한 뒤 올려 주세요.",
   },
   preview: { rows: "행", cols: "열", more8: (n: number) => `처음 8행 표시 · 전체 ${n.toLocaleString()}행`, text: "텍스트", number: "숫자" },
@@ -406,6 +407,7 @@ export const startPage = {
     needThree: "세 개 이상의 숫자 열이 필요해요.",
     needDates: "시작·종료 날짜 열이 필요해요.",
     needFlow: "출발·도착 열이 필요해요.",
+    needMap: "국가 이름이나 국가 코드 열이 필요해요.",
     go: "차트 만들기", // 메모 254: '변환' 대신 하는 일 그대로
   },
   /** 2단계 데이터 확인 — 표 모양 점검(팀 서비스 데이터 확인 단계와 같은 규칙) */
@@ -453,6 +455,12 @@ export const startPage = {
       titleOther: "숫자 값이 필요해요",
       other: "차트를 만들려면 항목 이름과 하나 이상의 숫자 열이 필요해요.\n데이터 형식 안내를 참고해 파일을 수정해 주세요.",
       link: { label: actions.guide, href: "/guide/data" },
+    },
+    totalRow: { title: "합계 행이 있어요", detail: "맨 아래의 합계 행을 차트에 넣으면 값이 두 번 더해져 가장 큰 항목으로 그려져요.\n차트에 필요하지 않으면 삭제해 주세요.", fix: "합계 행 빼기" },
+    missingMarks: {
+      title: (n: number) => `'-', 'N/A' 같은 빈 값 표시가 ${n}칸 있어요`,
+      detail: "숫자 열에 있는 이 표시는 빈 값으로 처리돼요.\n실제로 0이라는 뜻이면 파일에서 0으로 고쳐 주세요.",
+      fix: "빈 값으로 바꾸기",
     },
     blanks: {
       title: (n: number) => `숫자 값이 비어 있는 행이 ${n}개 있어요`,
@@ -538,7 +546,7 @@ export const startPage = {
     source: { placeholder: "예: 통계청, 2025" },
     bg: { label: "배경 색상", options: [{ key: "white", label: "기본" }, { key: "grey", label: "회색" }, { key: "violet", label: "연보라" }] },
     stats: { count: "항목 수", avg: "평균값", max: "최댓값" },
-    limit: "표시할 항목이 너무 많아 일부만 차트에 표시했어요.\n표시할 항목 수나 데이터 범위를 조정해 주세요.",
+    limit: "표시할 항목이 너무 많아 일부만 차트에 표시했어요.\n점 차트는 고르게 뽑아 그렸고 통계는 전체 행 기준이에요. 그 밖의 차트는 항목 수나 범위를 조정해 주세요.",
     other: "기타",
     words: { other: "기타", total: "합계", inc: "증가", dec: "감소", cum: "누적 비율", err: "오차(±)", day: "일", size: "원 크기" },
     // 12/04 새 16종 설정 — 이름은 팀 서비스(MAC Studio) 편집 화면과 같아요(괄호 앞 띄어쓰기만 이 사이트 표기)

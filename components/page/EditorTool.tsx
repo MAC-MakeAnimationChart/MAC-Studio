@@ -38,6 +38,13 @@ export type Bg = (typeof c.bg.options)[number]["key"];
  * 저장한 차트를 다시 열 때 이어서 보여 줄 편집 상태(12/05 MAC-Studio: 팀 저장 기능에 연결).
  * 저장할 때 그대로 담고(lib/session.ts → ChartSpec.editor), 열 때 그대로 되살려요. 없는 값은 처음 값으로 열어요.
  */
+/** 저장·복원에 쓰는 편집 상태 한 덩어리(표 + 차트 설정) — 마이페이지 저장과 /start 새로고침 복원이 같이 써요 */
+export type EditorSnapshot = {
+  set: { name: string; head: string[]; rows: string[][] };
+  chart: { kind: ChartType; title: string; value: number; values: number[]; label: number; cols?: PlusCols; state: Partial<SavedEditorState> };
+  ids: { folderId?: string; chartId?: string };
+};
+
 export type SavedEditorState = {
   opts: ChartOpts;
   bg: Bg;
@@ -69,7 +76,7 @@ const chartHex = (color: string) => {
 };
 const noSubscribe = () => () => {};
 
-const LIMIT = (t: ChartType) => (isRound(t) ? 400 : t === "line" || t === "area" || t === "stackArea" ? 120 : 30);
+const LIMIT = (t: ChartType) => (isRound(t) ? 400 : t === "line" || t === "area" || t === "stackArea" ? 5000 : 30);
 
 /* ── 설정 칸 부품(토스 입력 문법: 회색 면 · 모서리 12 · 높이 44) ── */
 const CONTROL = "h-11 w-full rounded-md bg-(--color-canvas) px-3.5 text-body-md text-text-primary outline-none transition-colors placeholder:text-text-tertiary hover:bg-(--color-canvas-strong) focus-visible:ring-2 focus-visible:ring-violet-400";
@@ -198,6 +205,10 @@ export function EditorTool({
   backLabel,
   initialCols,
   initialState,
+  folderId,
+  chartId,
+  onFolder,
+  onSnapshot,
 }: {
   table: Table;
   initialKind: DataKind;
@@ -213,6 +224,13 @@ export function EditorTool({
   initialCols?: { labelCol: number; valueCols: number[]; cols: PlusCols };
   /** 12/05 저장한 차트: 저장할 때의 편집 상태(옵션 · 배경 · 열 · 행 범위 · 정렬 · 개수) */
   initialState?: Partial<SavedEditorState>;
+  /** 마이페이지에서 연 폴더·차트 id(QA S-06 · S-09) — 저장하면 이 폴더의 이 차트를 고쳐요. /start에서는 처음 저장할 때 만들어져요 */
+  folderId?: string;
+  chartId?: string;
+  /** 처음 저장해 폴더가 만들어지면 알려요(같은 파일을 다시 저장할 때 같은 폴더에 쌓이게) */
+  onFolder?: (id: string) => void;
+  /** 편집 상태가 바뀌고 0.5초 뒤 알려요(/start가 새로고침에 대비해 임시 보관 — QA E-01) */
+  onSnapshot?: (s: EditorSnapshot) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   // 메모 280: 들어올 때 판이 하나씩 올라와 쌓이며 툴이 돼요(위 막대 → 왼쪽 → 차트 → 요약 3칸 → 표 → 설정). 다 쌓인 뒤부터 탭 전환 움직임
@@ -231,7 +249,7 @@ export function EditorTool({
   const posCols = useMemo(() => numCols.filter((i) => data.rows.every((r) => r[i] === "" || num(r[i]) >= 0) && data.rows.some((r) => num(r[i]) > 0)), [numCols, data]);
   const ck = useMemo(() => colKinds(data), [data]);
   const can = (k: ChartType) => (isPlus(k) ? canDraw(k, ck) : NEEDS[k].positive ? posCols.length > 0 : numCols.length > 0);
-  const lackText = (l: Lack) => ({ "": "", pair: startPage.pick.needPair, positive: startPage.pick.needPositive, two: startPage.pick.needTwo, three: startPage.pick.needThree, dates: startPage.pick.needDates, flow: startPage.pick.needFlow })[l];
+  const lackText = (l: Lack) => ({ "": "", pair: startPage.pick.needPair, positive: startPage.pick.needPositive, two: startPage.pick.needTwo, three: startPage.pick.needThree, dates: startPage.pick.needDates, flow: startPage.pick.needFlow, map: startPage.pick.needMap })[l];
 
   const [tab, setTab] = useState<"chart" | "data">("chart");
   const [kind, setKind] = useState<ChartType>(initialKind);
@@ -244,18 +262,16 @@ export function EditorTool({
     if (initPlus) return initPlus.valueCols;
     const first = initialValueCol ?? (NEEDS[initialKind].positive ? posCols : numCols)[0];
     const rest = numCols.filter((i) => i !== first);
-    return first === undefined ? [] : NEEDS[initialKind].multi ? [first, ...rest].slice(0, 8) : [first];
+    return first === undefined ? [] : [first];
   });
   // 오차 열 추측: 이름이 오차 · 표준편차처럼 보이는 열 → 없으면 값의 절반 이하인 열(뒤에서부터) → 없으면 -1(선택 안 함)
   // 12/03 QA: 응답 수(200대)가 만족도(4점대)의 오차로 잡히던 문제. 12/03 사용자: 시작하기에서 오차 막대를 고르면 처음부터 오차가 없어
   // 일반 막대처럼 보이던 문제 → 처음 열 때도 같은 규칙으로 골라요
   const guessErr = (lc: number, v: number) => {
     const choices = numCols.filter((i) => i !== lc && i !== v);
-    const peak = (ci: number) => Math.max(0, ...data.rows.map((r) => Math.abs(num(r[ci]) || 0)));
     const byName = choices.find((i) => /오차|편차|표준|±|\bsd\b|\bse\b|std|err/i.test(data.cols[i]?.name ?? ""));
-    // 이름으로 못 찾으면 데이터 형식 안내 순서(항목 → 평균 → 오차)대로 값 열 바로 뒤 열부터
-    const order = [...choices.filter((i) => i > v), ...choices.filter((i) => i < v)];
-    return byName ?? order.find((i) => peak(i) > 0 && v >= 0 && peak(i) <= peak(v) * 0.5) ?? -1;
+    // QA C-07: 이름으로 못 찾으면 고르지 않아요(상관없는 열이 오차로 잡혀 ±340 같은 의미 없는 오차가 그려지던 문제)
+    return byName ?? -1;
   };
   const [errorCol, setErrorCol] = useState(() => initialState?.errorCol ?? (NEEDS[initialKind].error ? guessErr(labelCol, valueCols[0] ?? -1) : -1));
   const [cols, setCols] = useState<PlusCols>(() => initPlus?.cols ?? NO_COLS);
@@ -405,7 +421,9 @@ export function EditorTool({
     // 12/04 새 16종: 팀 서비스와 같은 규칙으로 정리(lib/chartColumns) — 기존 12종은 아래 원래 코드 그대로
     if (isPlus(kind)) return plusData(data, kind, data.rows.filter((_, i) => inChart(i)), labelCol, vcs, cols, sort, Number(count) > 0 ? Number(count) : 0);
     let rows = data.rows.map((r, i) => ({ r, i })).filter(({ i }) => inChart(i));
-    const v0 = (x: { r: string[] }) => (need.multi ? vcs.reduce((s, ci) => s + (num(x.r[ci]) || 0), 0) : num(x.r[vc]));
+    const v0 = (x: { r: string[] }) => (need.multi ? vcs.reduce((s, ci) => s + (Number.isFinite(cell(x.r, ci)) ? cell(x.r, ci) : 0), 0) : num(x.r[vc]));
+    // QA C-01: 빈 칸은 0이 아니라 값 없음(NaN) — 그리지 않고 요약에서도 빼요. 정렬 합계에서만 0으로 쳐요
+    const cell = (r: string[], ci: number) => ((r[ci] ?? "").trim() === "" || !Number.isFinite(num(r[ci])) ? NaN : num(r[ci]));
     if (!need.multi) rows = rows.filter(({ r }) => r[vc] !== "" && Number.isFinite(num(r[vc])));
     const name = (x: { r: string[] }) => x.r[labelCol] ?? "";
     if (need.autoSort) rows = [...rows].sort((a, b) => v0(b) - v0(a));
@@ -422,7 +440,7 @@ export function EditorTool({
     rows = rows.slice(0, limit);
     return {
       labels: rows.map((x) => x.r[labelCol] || "—"),
-      series: vcs.map((ci) => ({ name: data.cols[ci]?.name ?? "", values: rows.map((x) => num(x.r[ci]) || 0) })),
+      series: vcs.map((ci) => ({ name: data.cols[ci]?.name ?? "", values: rows.map((x) => cell(x.r, ci)) })),
       errors: kind === "errorBar" && ec >= 0 ? rows.map((x) => num(x.r[ec]) || 0) : undefined,
       cut,
     };
@@ -494,18 +512,28 @@ export function EditorTool({
     },
   });
   // 12/05: 저장 공간이 넘치거나 브라우저에 못 쓰면 '저장했어요' 대신 이유를 보여 줘요
+  const ids = useRef<{ folderId?: string; chartId?: string }>({ folderId, chartId });
   const [saveFail, setSaveFail] = useState<"" | "full" | "failed">("");
   const keepChart = () => {
     const p = chartPayload();
-    const r = saveChart(p.set, p.chart);
+    const r = saveChart(p.set, p.chart, ids.current);
+    if (r.ok) {
+      if (!ids.current.folderId) onFolder?.(r.folderId);
+      ids.current = { folderId: r.folderId, chartId: r.chartId };
+    }
     setSaveFail(r.ok ? "" : r.reason === "storage-full" ? "full" : "failed");
   };
   const holdChart = () => holdPending(chartPayload());
+  useEffect(() => {
+    if (!onSnapshot) return;
+    const t = window.setTimeout(() => onSnapshot({ ...chartPayload(), ids: ids.current }), 500);
+    return () => window.clearTimeout(t);
+  });
   const stats = useMemo(() => {
-    // 여러 계열이면 항목별 합계로 요약해요(첫 계열만 세지 않게)
-    const v = chartData.series.length > 1 ? chartData.labels.map((_, i) => chartData.series.reduce((sum, se) => sum + (se.values[i] ?? 0), 0)) : chartData.series[0]?.values ?? [];
+    // QA C-02: 단위가 다른 열을 더하면 뜻 없는 값이 되므로 첫 계열 기준으로 요약해요
+    const v = (chartData.series[0]?.values ?? []).filter(Number.isFinite);
     const sum = v.reduce((s, x) => s + x, 0);
-    return { count: v.length, avg: v.length ? sum / v.length : NaN, max: v.length ? Math.max(...v) : NaN };
+    return { count: v.length, avg: v.length ? sum / v.length : NaN, max: v.length ? v.reduce((a, b) => (b > a ? b : a), -Infinity) : NaN };
   }, [chartData]);
   const size = chartSize(opts);
   const rowsText = rowMode === "range" ? (from === 1 && to === n ? `${c.grid2.rowsAll} ${n}${c.grid2.rowsUnit}` : `${from}~${to}${c.grid2.rowsUnit}`) : `${picked.size}${c.grid2.rowsUnit}`;
@@ -514,7 +542,8 @@ export function EditorTool({
   const baseName = (fileName || chartTitle || "chart").replace(/[\\/:*?"<>|]/g, "_");
   const download = async () => {
     if (exportTab === 1) {
-      setSaved(exportCsv(toCsv(data.cols.map((col) => col.name), data.rows), baseName));
+      // QA X-04: 표를 내려받는 파일 이름은 차트 제목이 아니라 데이터셋 이름 기준
+      setSaved(exportCsv(toCsv(data.cols.map((col) => col.name), data.rows), (data.name || baseName).replace(/\.[^.]+$/, "").replace(/[\/:*?"<>|]/g, "_")));
       return;
     }
     if (!svg.current) return;

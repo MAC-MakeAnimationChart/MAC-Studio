@@ -126,7 +126,7 @@ export function scale(lo0: number, hi0: number, top: number, bot: number, fixed?
   else {
     const lo = Math.min(0, lo0);
     const hi = Math.max(0, hi0);
-    const step = niceStep((hi - lo || 1) / 3);
+    const step = niceStep((hi - lo || 1) / 5);
     const min = Math.floor(lo / step) * step;
     const max = Math.ceil(hi / step) * step || step;
     ticks = [];
@@ -143,7 +143,8 @@ export type Box = { left: number; right: number; top: number; bot: number };
 
 export function highlightIndex(values: number[], o: ChartOpts) {
   if (o.highlight === "none" || values.length === 0) return -1;
-  return values.indexOf(o.highlight === "max" ? Math.max(...values) : Math.min(...values));
+  const top = values.reduce((a, b) => (o.highlight === "max" ? (b > a ? b : a) : b < a ? b : a));
+  return values.indexOf(top);
 }
 
 /* ── 범례 ── */

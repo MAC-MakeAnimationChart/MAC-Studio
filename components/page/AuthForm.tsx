@@ -130,6 +130,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
     finish();
   };
 
+  /* 오류가 떠 있는 칸은 고치는 즉시 다시 검사해서, 해결되면 경고 문구와 빨간 테두리를 바로 지워요 */
+  const emailError = (v: string) => (!v.trim() ? c.email.empty : !EMAIL.test(v.trim()) ? c.email.invalid : undefined);
+  const pwError = (v: string) => (!v ? c.password.empty : mode === "signup" && v.length < 8 ? c.password.short : undefined);
+  const pw2Error = (v: string, base: string) => (v !== base ? c.confirm.mismatch : undefined);
+  const recheck = (patch: { email?: string; pw?: string; pw2?: string; agree?: boolean }) =>
+    setErr((cur) => {
+      const n = { ...cur };
+      if (patch.email !== undefined && cur.email) n.email = emailError(patch.email);
+      if (patch.pw !== undefined && cur.pw) n.pw = pwError(patch.pw);
+      // 비밀번호를 고치면 '비밀번호 확인' 불일치 경고도 같이 다시 따져요
+      if (patch.pw !== undefined && cur.pw2 && !pwError(patch.pw)) n.pw2 = pw2Error(pw2, patch.pw);
+      if (patch.pw2 !== undefined && cur.pw2) n.pw2 = pw2Error(patch.pw2, pw);
+      if (patch.agree && cur.agree) n.agree = undefined;
+      return n;
+    });
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const next: typeof err = {};
@@ -221,7 +237,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
           autoComplete="email"
           placeholder={c.email.placeholder}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            recheck({ email: e.target.value });
+          }}
           error={err.email}
         />
         <PasswordField
@@ -232,7 +251,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           placeholder={mode === "signup" ? c.password.placeholder : undefined}
           value={pw}
-          onChange={(e) => setPw(e.target.value)}
+          onChange={(e) => {
+            setPw(e.target.value);
+            recheck({ pw: e.target.value });
+          }}
           error={err.pw}
         />
         {mode === "signup" && (
@@ -244,7 +266,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
             autoComplete="new-password"
             placeholder={c.confirm.placeholder}
             value={pw2}
-            onChange={(e) => setPw2(e.target.value)}
+            onChange={(e) => {
+              setPw2(e.target.value);
+              recheck({ pw2: e.target.value });
+            }}
             error={err.pw2}
           />
         )}
@@ -254,7 +279,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
               <input
                 type="checkbox"
                 checked={agree}
-                onChange={(e) => setAgree(e.target.checked)}
+                onChange={(e) => {
+                  setAgree(e.target.checked);
+                  recheck({ agree: e.target.checked });
+                }}
                 aria-invalid={!!err.agree}
                 aria-describedby={err.agree ? "signup-agree-error" : undefined}
                 className="size-5 shrink-0 cursor-pointer accent-(--color-bg-brand)"

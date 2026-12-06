@@ -4,7 +4,7 @@
  *  수정 중 auto = '추천 수정 모두 적용'에 들어가요(행과 열 바꾸기 · 행 삭제처럼 표 뜻이 바뀌는 건 직접 눌러야 해요).
  * 모두 브라우저 안에서만 계산해요.
  */
-import { inferCols, type Table } from "./readTable";
+import { inferCols, isMissing, type Table } from "./readTable";
 import { dateColumns } from "./table-dates";
 import { startPage } from "@/content/pages";
 
@@ -14,6 +14,8 @@ export type Level = "error" | "warn" | "info";
 export type Issue = { id: string; level: Level; title: string; detail: string; fix?: { label: string; auto: boolean; apply: (d: Raw) => Raw }; link?: { label: string; href: string } };
 
 const filled = (v?: string) => (v ?? "").trim() !== "";
+/** 값이 있는 칸 = 비어 있지도 않고 '-' · 'N/A' 같은 빈 값 표시도 아닌 칸 */
+const real = (v?: string) => filled(v) && !isMissing(v ?? "");
 const isNum = (v: string) => v.trim() !== "" && !Number.isNaN(Number(v.replace(/,/g, "")));
 const UNIT = /^\s*([(\-+−]?)\s*[$₩€£¥]?\s*([\d,]+(?:\.\d+)?)\s*(%|퍼센트|원|달러|명|건|개|배|회|점|km|kg|cm|m|㎡)?\s*\)?\s*$/;
 /** '1,200명' → '1200', '(30)' → '-30' */
@@ -30,7 +32,7 @@ const YEAR = /^(19|20)\d{2}\s*(년|\.|-|\/)?\s*\d{0,2}\s*(월)?$/;
 export function numericCols(d: Raw) {
   const out: number[] = [];
   for (let i = 1; i < d.headers.length; i++) {
-    const vals = d.rows.map((r) => r[i] ?? "").filter(filled);
+    const vals = d.rows.map((r) => r[i] ?? "").filter(real);
     if (vals.length > 0 && vals.every(isNum)) out.push(i);
   }
   return out;
@@ -38,13 +40,16 @@ export function numericCols(d: Raw) {
 
 /** 2차원 배열 → Raw(가장 긴 줄에 맞춰 칸 채우기) */
 export function toRaw(name: string, size: number, grid: string[][], encoding?: Raw["encoding"]): Raw {
-  const width = Math.max(0, ...grid.map((r) => r.length));
+  const width = grid.reduce((m, r) => Math.max(m, r.length), 0); // 큰 파일에서 인자 수 한도를 넘지 않게(QA D-04)
   const pad = (r: string[]) => Array.from({ length: width }, (_, i) => (r[i] ?? "").trim());
   return { name, size, headers: pad(grid[0] ?? []), rows: grid.slice(1).map(pad), encoding };
 }
 
 export function rawToTable(d: Raw): Table {
-  return { name: d.name, size: d.size, cols: inferCols(d.headers, d.rows), rows: d.rows, total: d.rows.length };
+  const cols = inferCols(d.headers, d.rows);
+  // 숫자 열의 빈 값 표시('-', 'N/A')는 빈 칸으로 넘겨 차트가 0으로 읽지 않게 해요
+  const rows = d.rows.map((r) => r.map((v, i) => (cols[i]?.type === "number" && isMissing(v) ? "" : v)));
+  return { name: d.name, size: d.size, cols, rows, total: rows.length };
 }
 
 const renameDup = (d: Raw): Raw => {
@@ -67,7 +72,7 @@ const dropEmptyCols = (d: Raw): Raw => {
 };
 const transpose = (d: Raw): Raw => {
   const all = [d.headers, ...d.rows];
-  const width = Math.max(...all.map((r) => r.length));
+  const width = all.reduce((m, r) => Math.max(m, r.length), 0);
   const t = Array.from({ length: width }, (_, i) => all.map((r) => r[i] ?? ""));
   return { ...d, headers: t[0], rows: t.slice(1) };
 };
@@ -138,13 +143,27 @@ export function checkData(d: Raw): Issue[] {
       link: firstIsNum ? undefined : c.noNumeric.link,
     });
   } else {
-    const blanks = d.rows.filter((r) => nums.some((i) => !filled(r[i]))).length;
+    // 빈 값 표시('-', 'N/A')가 있으면 먼저 빈 칸으로 바꿔 주는 고치기를 보여 줘요(QA D-02)
+    const marks = d.rows.reduce((n, r) => n + nums.filter((i) => filled(r[i]) && isMissing(r[i])).length, 0);
+    if (marks > 0)
+      out.push({
+        id: "missing-marks",
+        level: "warn",
+        title: c.missingMarks.title(marks),
+        detail: c.missingMarks.detail,
+        fix: { label: c.missingMarks.fix, auto: true, apply: (x) => ({ ...x, rows: x.rows.map((r) => r.map((v, i) => (nums.includes(i) && isMissing(v) ? "" : v))) }) },
+      });
+    const blanks = d.rows.filter((r) => nums.some((i) => !real(r[i]))).length;
     if (blanks > 0)
-      out.push({ id: "blanks", level: "warn", title: c.blanks.title(blanks), detail: c.blanks.detail, fix: { label: c.blanks.fix, auto: false, apply: (x) => ({ ...x, rows: x.rows.filter((r) => nums.every((i) => filled(r[i]))) }) } });
+      out.push({ id: "blanks", level: "warn", title: c.blanks.title(blanks), detail: c.blanks.detail, fix: { label: c.blanks.fix, auto: false, apply: (x) => ({ ...x, rows: x.rows.filter((r) => nums.every((i) => real(r[i]))) }) } });
     if (d.rows.some((r) => nums.some((i) => isNum(r[i] ?? "") && Number((r[i] ?? "").replace(/,/g, "")) < 0))) out.push({ id: "negative", level: "info", title: c.negative.title, detail: c.negative.detail });
   }
   const names = d.rows.map((r) => (r[0] ?? "").trim()).filter(Boolean);
   const dupNames = names.filter((v, i) => names.indexOf(v) !== i).length;
+  // QA D-07: 맨 끝 줄이 합계 · 총계면 차트에 넣을 때 값이 두 번 더해져요
+  const lastRow = d.rows[d.rows.length - 1];
+  if (d.rows.length > 1 && lastRow && /^\s*(합계|총계|합|계|소계|전체|total|sum|grand total)\s*$/i.test(lastRow[0] ?? ""))
+    out.push({ id: "total-row", level: "warn", title: c.totalRow.title, detail: c.totalRow.detail, fix: { label: c.totalRow.fix, auto: false, apply: (x) => ({ ...x, rows: x.rows.slice(0, -1) }) } });
   if (dupNames > 0) out.push({ id: "dup-labels", level: "info", title: c.dupLabels.title, detail: c.dupLabels.detail });
   return out;
 }

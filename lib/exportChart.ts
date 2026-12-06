@@ -81,6 +81,52 @@ export function encodeTiff(rgba: Uint8ClampedArray, w: number, h: number, dpi = 
   return new Blob([buf], { type: "image/tiff" });
 }
 
+/** 표준 CRC-32(PNG 청크 검사값) */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes: Uint8Array) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+/** PNG: IHDR 바로 뒤에 pHYs 청크(미터당 픽셀)를 넣어 DPI를 적어요(QA X-01) */
+async function pngWithDpi(blob: Blob, dpi: number) {
+  const src = new Uint8Array(await blob.arrayBuffer());
+  const ppm = Math.round(dpi / 0.0254);
+  const c = new Uint8Array(21); // 길이 4 + 'pHYs' 4 + 데이터 9 + CRC 4
+  const v = new DataView(c.buffer);
+  v.setUint32(0, 9);
+  c.set([0x70, 0x48, 0x59, 0x73], 4);
+  v.setUint32(8, ppm);
+  v.setUint32(12, ppm);
+  c[16] = 1; // 단위: 미터
+  v.setUint32(17, crc32(c.subarray(4, 17)));
+  const at = 33; // PNG 서명 8 + IHDR 25
+  return new Blob([src.subarray(0, at), c, src.subarray(at)], { type: "image/png" });
+}
+/** JPG: JFIF APP0의 밀도 단위를 inch로, 가로·세로 밀도를 DPI로(없으면 SOI 뒤에 새로 넣어요) */
+async function jpgWithDpi(blob: Blob, dpi: number) {
+  const b = new Uint8Array(await blob.arrayBuffer());
+  const jfif = b[2] === 0xff && b[3] === 0xe0 && b[6] === 0x4a && b[7] === 0x46 && b[8] === 0x49 && b[9] === 0x46;
+  if (jfif) {
+    b[13] = 1;
+    b[14] = dpi >> 8;
+    b[15] = dpi & 255;
+    b[16] = dpi >> 8;
+    b[17] = dpi & 255;
+    return new Blob([b], { type: "image/jpeg" });
+  }
+  const seg = new Uint8Array([0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 1, dpi >> 8, dpi & 255, dpi >> 8, dpi & 255, 0, 0]);
+  return new Blob([b.subarray(0, 2), seg, b.subarray(2)], { type: "image/jpeg" });
+}
+
 function save(blob: Blob, name: string) {
   const a = document.createElement("a");
   const href = URL.createObjectURL(blob);
@@ -118,10 +164,12 @@ export async function exportChart(svgEl: SVGSVGElement, format: ExportFormat, fi
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("canvas");
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob =
+    let blob =
       format === "TIFF"
         ? encodeTiff(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, dpi)
         : await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("blob"))), format === "PNG" ? "image/png" : "image/jpeg", 0.95));
+    if (format === "PNG") blob = await pngWithDpi(blob, dpi);
+    else if (format === "JPG") blob = await jpgWithDpi(blob, dpi);
     return save(blob, `${fileName}.${format === "JPG" ? "jpg" : format === "PNG" ? "png" : "tiff"}`);
   } finally {
     URL.revokeObjectURL(url);
