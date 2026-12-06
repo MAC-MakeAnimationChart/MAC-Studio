@@ -310,7 +310,7 @@ export const authPage = {
     { key: "naver" as const, label: "네이버로 계속하기" },
   ],
   findPassword: "비밀번호 찾기",
-  agree: { required: "[필수]", terms: "이용약관", and: " 및 ", privacy: "개인정보처리방침", tail: " 동의", error: "필수 약관에 동의해 주세요." },
+  agree: { required: "[필수]", age: "만 14세 이상이에요", terms: "이용약관", privacy: "개인정보처리방침", tail: " 동의", error: "필수 항목에 모두 동의해 주세요." },
   /** 12/05 MAC-Studio 이식: 비밀번호 찾기 = 팀 서비스 /reset-password · 가입 2단계 이메일 인증(팀 서비스 문구 그대로) */
   findHref: "/reset-password",
   failed: { login: "로그인하지 못했어요.", signup: "가입하지 못했어요." },
@@ -618,7 +618,7 @@ export const startPage = {
       fileName: "파일 이름",
       format: "파일 형식",
       formats: ["JPG", "PNG", "TIFF"],
-      formatNotes: { JPG: "작은 파일 용량", PNG: "발표 및 문서용", TIFF: "인쇄 및 논문 제출용" },
+      formatNotes: { JPG: "작은 파일 용량", PNG: "발표 및 문서용", TIFF: "인쇄용" },
       dpi: "해상도(DPI)",
       dpiLocked: `${limits.memberDpi} DPI는 로그인하면 사용할 수 있어요`,
       dataSubmit: "CSV 다운로드",
