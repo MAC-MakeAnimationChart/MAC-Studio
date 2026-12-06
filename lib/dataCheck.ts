@@ -11,7 +11,7 @@ import { startPage } from "@/content/pages";
 const c = startPage.check;
 export type Raw = { name: string; size: number; headers: string[]; rows: string[][]; encoding?: "utf-8" | "cp949" };
 export type Level = "error" | "warn" | "info";
-export type Issue = { id: string; level: Level; title: string; detail: string; fix?: { label: string; auto: boolean; apply: (d: Raw) => Raw }; link?: { label: string; href: string } };
+export type Issue = { id: string; level: Level; title: string; detail: string; fix?: { label: string; auto: boolean; apply: (d: Raw) => Raw }; alt?: { label: string; apply: (d: Raw) => Raw }; link?: { label: string; href: string } };
 
 const filled = (v?: string) => (v ?? "").trim() !== "";
 /** 값이 있는 칸 = 비어 있지도 않고 '-' · 'N/A' 같은 빈 값 표시도 아닌 칸 */
@@ -78,6 +78,13 @@ const transpose = (d: Raw): Raw => {
 };
 const addIndex = (d: Raw): Raw => ({ ...d, headers: [c.noNumeric.col, ...d.headers], rows: d.rows.map((r, i) => [String(i + 1), ...r]) });
 
+/** 연도·월이 열 이름으로 가로 나열된 표인지(연도 열 3개 이상, 열의 70% 이상) — 데이터 확인의 'wide'와 같은 기준 */
+export const isWideYears = (d: Raw) => {
+  const years = d.headers.slice(1).filter((h) => YEAR.test(h.trim())).length;
+  return years >= 3 && years >= (d.headers.length - 1) * 0.7;
+};
+export const transposeRaw = transpose;
+
 export function checkData(d: Raw): Issue[] {
   const out: Issue[] = [];
   const w = d.headers.length;
@@ -127,8 +134,7 @@ export function checkData(d: Raw): Issue[] {
       fix: { label: c.units.fix, auto: true, apply: (x) => ({ ...x, rows: x.rows.map((r) => r.map((v, i) => (unitCols.includes(i) && !isNum(v) ? (stripUnit(v) ?? v) : v))) }) },
     });
   // 연도가 가로로
-  const years = d.headers.slice(1).filter((h) => YEAR.test(h.trim())).length;
-  if (years >= 3 && years >= (w - 1) * 0.7) out.push({ id: "wide", level: "info", title: c.wide.title, detail: c.wide.detail, fix: { label: c.wide.fix, auto: false, apply: transpose } });
+  if (isWideYears(d)) out.push({ id: "wide", level: "info", title: c.wide.title, detail: c.wide.detail, fix: { label: c.wide.fix, auto: false, apply: transpose } });
   // 12/04 일정표(작업 · 시작 · 종료)는 숫자 열이 없어도 간트 차트로 그릴 수 있어요(팀 서비스와 같은 규칙 · 문구)
   if (nums.length === 0 && dateColumns(d.rows, w).length >= 2) {
     out.push({ id: "dates-only", level: "info", title: c.datesOnly.title, detail: c.datesOnly.detail });
@@ -152,6 +158,8 @@ export function checkData(d: Raw): Issue[] {
         title: c.missingMarks.title(marks),
         detail: c.missingMarks.detail,
         fix: { label: c.missingMarks.fix, auto: true, apply: (x) => ({ ...x, rows: x.rows.map((r) => r.map((v, i) => (nums.includes(i) && isMissing(v) ? "" : v))) }) },
+        // QA ⑤: 공공 통계의 '-'는 0이라는 뜻인 경우가 많아서, 0으로 바꾸는 선택지도 같이 줘요(자동 적용에는 들어가지 않아요)
+        alt: { label: c.missingMarks.fixZero, apply: (x) => ({ ...x, rows: x.rows.map((r) => r.map((v, i) => (nums.includes(i) && isMissing(v) ? "0" : v))) }) },
       });
     const blanks = d.rows.filter((r) => nums.some((i) => !real(r[i]))).length;
     if (blanks > 0)

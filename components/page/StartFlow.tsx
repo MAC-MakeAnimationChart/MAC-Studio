@@ -10,7 +10,7 @@ import Link from "next/link";
 import { formatBytes, inferCols, parseCsv, parseXlsx, xlsxSheetNames, type Table } from "@/lib/readTable";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { uploadLimitMb, useSession } from "@/lib/session";
-import { autoFix, checkData, decodeText, rawToTable, toRaw, type Issue, type Raw } from "@/lib/dataCheck";
+import { autoFix, checkData, decodeText, isWideYears, rawToTable, toRaw, transposeRaw, type Issue, type Raw } from "@/lib/dataCheck";
 import { LIVE, NEEDS, samplePreview, type ChartType } from "@/lib/chartCatalog";
 import { isPlus, kindDefaults } from "./DataChartPlus";
 import { canDraw, colKinds, lackOf, NO_COLS } from "@/lib/chartColumns";
@@ -248,6 +248,13 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
     setKind(null);
     setFixNote(note);
   };
+  // QA ③: 레이스는 연도가 세로(행)여야 재생돼요 — 가로 표를 그대로 고르면 안내하고 바로 바꿔 줘요(차트 선택은 유지)
+  const flipForRace = () => {
+    if (!raw) return;
+    setHistory((h) => [...h, raw]);
+    setRaw(transposeRaw(raw));
+    setFixNote(c.pick.raceWideFix);
+  };
   const undo = () => {
     const prev = history[history.length - 1];
     if (!prev) return;
@@ -454,6 +461,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
                   <span className="mt-3 inline-flex h-(--control-md) items-center rounded-pill bg-bg-brand-subtle px-4 text-body-sm font-semibold text-text-brand">{c.drop.button}</span>
                 </label>
               )}
+              <p className="mt-4 whitespace-pre-line text-center text-body-sm text-text-secondary">{c.notice}</p>
             </In>
           )}
 
@@ -524,6 +532,15 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
                                 className="inline-flex h-10 shrink-0 items-center self-start rounded-pill bg-bg-primary px-4 text-body-sm font-semibold text-text-primary transition-colors hover:bg-(--color-canvas) sm:self-center"
                               >
                                 {it.fix.label}
+                              </button>
+                            )}
+                            {it.alt && (
+                              <button
+                                type="button"
+                                onClick={() => applyFix(it.alt!.apply(raw), c.check.fixed(it.alt!.label))}
+                                className="inline-flex h-10 shrink-0 items-center self-start rounded-pill bg-bg-primary px-4 text-body-sm font-semibold text-text-primary transition-colors hover:bg-(--color-canvas) sm:self-center"
+                              >
+                                {it.alt.label}
                               </button>
                             )}
                             {!it.fix && it.link && (
@@ -618,6 +635,15 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
                   </In>
                 );
               })}
+            </div>
+          )}
+
+          {step === 2 && kind === "race" && raw && isWideYears(raw) && (
+            <div role="note" className="mt-4 flex w-full max-w-card-lg flex-wrap items-center justify-between gap-3 rounded-2xl bg-bg-primary/90 px-5 py-4">
+              <p className="text-body-md text-text-primary">{c.pick.raceWide}</p>
+              <button type="button" onClick={flipForRace} className="inline-flex h-10 shrink-0 items-center rounded-pill bg-gradient-brand px-4 text-body-sm font-semibold text-text-on-brand hover:bg-right">
+                {c.pick.raceWideFix}
+              </button>
             </div>
           )}
 

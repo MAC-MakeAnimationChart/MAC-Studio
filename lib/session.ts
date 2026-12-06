@@ -172,6 +172,7 @@ const toMy = (f: SavedDataset): MyDataset => ({
   head: f.dataset.headers,
   rows: f.dataset.rows,
   charts: (f.charts ?? []).map(fromSpec).filter((c): c is MyChart => c !== null),
+  localOnly: !isMock && !f.sync?.datasetId,
 });
 
 // ---- saved datasets ----

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { allAgreed, ConsentChecks, NO_CONSENT, type Consent } from "@/components/page/ConsentChecks";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { ApiError, isMock } from "@/lib/api-client";
@@ -42,8 +42,7 @@ const fail = (code: string, message: string): SocialOutcome => ({
 export function SocialCallback({ provider }: { provider: Provider }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>({ kind: "working" });
-  const [agreeTerms, setAgreeTerms] = useState(false);
-  const [agreePrivacy, setAgreePrivacy] = useState(false);
+  const [consent, setConsent] = useState<Consent>(NO_CONSENT);
   const [busy, setBusy] = useState(false);
   const started = useRef(false);
   const name = PROVIDERS.find((p) => p.id === provider)?.name ?? provider;
@@ -155,12 +154,6 @@ export function SocialCallback({ provider }: { provider: Provider }) {
     );
   };
 
-  // same checkbox row as the sign-up terms agreement (components/page/AuthForm)
-  const checkRow =
-    "flex cursor-pointer items-center gap-3 text-body-md text-text-primary";
-  const check = "size-5 shrink-0 cursor-pointer accent-(--color-bg-brand)";
-  const linkCls = "underline underline-offset-2 hover:text-text-brand";
-
   // Usually a popup, so no site header: one centered column.
   return (
     <main className="flex min-h-dvh items-center justify-center bg-bg-primary px-5 py-10">
@@ -185,37 +178,8 @@ export function SocialCallback({ provider }: { provider: Provider }) {
             <p className="mt-3 text-body-md text-text-secondary">
               {name} 계정으로 가입하려면 아래 약관에 동의해 주세요.
             </p>
-            <div className="mt-10 flex flex-col gap-4">
-              <label className={checkRow}>
-                <input
-                  type="checkbox"
-                  checked={agreeTerms}
-                  onChange={(e) => setAgreeTerms(e.target.checked)}
-                  className={check}
-                />
-                <span>
-                  <span className="font-semibold text-text-brand">[필수]</span>{" "}
-                  <Link href="/terms" target="_blank" className={linkCls}>
-                    이용약관
-                  </Link>
-                  {" "}동의
-                </span>
-              </label>
-              <label className={checkRow}>
-                <input
-                  type="checkbox"
-                  checked={agreePrivacy}
-                  onChange={(e) => setAgreePrivacy(e.target.checked)}
-                  className={check}
-                />
-                <span>
-                  <span className="font-semibold text-text-brand">[필수]</span>{" "}
-                  <Link href="/privacy" target="_blank" className={linkCls}>
-                    개인정보처리방침
-                  </Link>
-                  {" "}동의
-                </span>
-              </label>
+            <div className="mt-10">
+              <ConsentChecks value={consent} onChange={setConsent} />
             </div>
             <div className="mt-10 grid grid-cols-2 gap-2">
               <Button
@@ -231,7 +195,7 @@ export function SocialCallback({ provider }: { provider: Provider }) {
                 size="lg"
                 className="w-full"
                 onClick={accept}
-                disabled={busy || !agreeTerms || !agreePrivacy}
+                disabled={busy || !allAgreed(consent)}
               >
                 {busy ? "처리 중…" : "동의하고 시작하기"}
               </Button>

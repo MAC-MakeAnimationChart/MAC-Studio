@@ -189,6 +189,7 @@ export const footer = {
       links: [
         { label: "이용약관", href: "/terms" },
         { label: "개인정보처리방침", href: "/privacy" },
+        { label: "문의하기", href: "mailto:macstudio0107@gmail.com" },
       ],
     },
   ],

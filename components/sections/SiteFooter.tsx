@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Chip } from "@/components/ui/Primitives";
 import { footer } from "@/content/home";
+import { COMPANY } from "@/lib/company";
 
 /**
  * SiteFooter — 레퍼런스 푸터(아래 거대한 워드마크)
@@ -31,7 +32,7 @@ export function SiteFooter({ tone = "inverse" }: { tone?: "inverse" | "light" })
                 <ul className="mt-3 flex flex-col gap-2">
                   {c.links.map((l) => (
                     <li key={l.label}>
-                      <Link href={l.href} className={`text-body-sm ${t.link}`}>
+                      <Link href={l.href} className={`text-body-sm ${t.link} ${l.href === "/privacy" ? "font-bold" : ""}`}>
                         {l.label}
                       </Link>
                     </li>
@@ -51,6 +52,14 @@ export function SiteFooter({ tone = "inverse" }: { tone?: "inverse" | "light" })
             ))}
           </div>
           <p className={`mt-10 text-caption ${t.muted}`}>{footer.copyright}</p>
+          {/* 법무 확정본: 사업자 정보 · 호스팅 */}
+          <address className={`mt-3 max-w-96 text-caption not-italic ${t.muted}`}>
+            {COMPANY.name} | 대표이사 {COMPANY.ceo} | 사업자등록번호 {COMPANY.businessNumber}
+            <br />
+            주소 {COMPANY.address}
+            <br />
+            이메일 {COMPANY.email} | 호스팅 Amazon Web Services
+          </address>
         </div>
       </div>
       <div aria-hidden className="pointer-events-none h-[19vw] overflow-hidden">

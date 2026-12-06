@@ -7,10 +7,11 @@ import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { DataChart, DEFAULT_OPTS } from "./DataChart";
 import { isPlus, kindDefaults } from "./DataChartPlus";
+import { originalChartData } from "@/lib/chartRows";
 import { NO_COLS, plusData } from "@/lib/chartColumns";
 import { EditorTool } from "./EditorTool";
 import { inferCols, type Table } from "@/lib/readTable";
-import { isRound, NEEDS, typeName } from "@/lib/chartCatalog";
+import { NEEDS, typeName } from "@/lib/chartCatalog";
 import { deleteSaved, signOut, useSavedSets, useSession } from "@/lib/session";
 import { refreshFromServer, usePullState } from "@/lib/saved-pull";
 import { Spinner } from "@/components/ui/Spinner";
@@ -66,28 +67,27 @@ function ChartPreview({ set, chart }: { set: MyDataset; chart: MyChart }) {
   const need = NEEDS[chart.kind];
   const vcs = chart.values?.length ? chart.values : [chart.value];
   const multi = !!need.multi && vcs.length > 1;
-  const num = (v?: string) => Number((v ?? "").replace(/,/g, ""));
-  const cell = (r: string[], ci: number) => ((r[ci] ?? "").trim() === "" || !Number.isFinite(num(r[ci])) ? NaN : num(r[ci]));
-  const lc = chart.label ?? 0;
-  let rows = set.rows.map((r, i) => ({ r, i })).filter(({ i }) => inChart(i));
-  const v0 = (x: { r: string[] }) => (need.multi ? vcs.reduce((n, ci) => n + (Number.isFinite(cell(x.r, ci)) ? cell(x.r, ci) : 0), 0) : num(x.r[chart.value]));
-  if (!need.multi) rows = rows.filter(({ r }) => Number.isFinite(cell(r, chart.value)));
-  if (need.autoSort || (need.sort && sort === 1)) rows = [...rows].sort((a, b) => v0(b) - v0(a));
-  else if (need.sort) {
-    if (sort === 2) rows = [...rows].sort((a, b) => v0(a) - v0(b));
-    if (sort === 3) rows = [...rows].sort((a, b) => (a.r[lc] ?? "").localeCompare(b.r[lc] ?? "", "ko", { numeric: true }));
-    if (sort === 4) rows = [...rows].sort((a, b) => (b.r[lc] ?? "").localeCompare(a.r[lc] ?? "", "ko", { numeric: true }));
-  }
-  if (count > 0) rows = rows.slice(0, count);
-  rows = rows.slice(0, isRound(chart.kind) ? 400 : chart.kind === "line" || chart.kind === "area" || chart.kind === "stackArea" ? 5000 : 30);
-  const ec = st.errorCol ?? -1;
+  // QA ④: 편집 화면과 같은 계산(lib/chartRows)을 써서 빈 값 · 같은 이름 합계가 저장 전과 똑같이 보여요
+  const d = originalChartData({
+    kind: chart.kind,
+    rows: set.rows,
+    names: set.head,
+    labelCol: chart.label ?? 0,
+    vc: chart.value,
+    vcs,
+    ec: st.errorCol ?? -1,
+    sort,
+    count,
+    merge: st.merge ?? 0,
+    inChart,
+  });
   return (
     <DataChart
       kind={chart.kind}
-      labels={rows.map(({ r }) => r[lc] || "—")}
-      values={rows.map(({ r }) => cell(r, chart.value))}
-      series={multi ? vcs.map((ci) => ({ name: set.head[ci], values: rows.map(({ r }) => cell(r, ci)) })) : undefined}
-      errors={chart.kind === "errorBar" && ec >= 0 ? rows.map(({ r }) => num(r[ec]) || 0) : undefined}
+      labels={d.labels}
+      values={d.series[0]?.values ?? []}
+      series={multi ? d.series : undefined}
+      errors={d.errors}
       title={chart.title}
       valueName={set.head[chart.value]}
       bg="var(--color-bg-primary)"
@@ -148,7 +148,10 @@ export function MyPage() {
   const shown = useMemo(() => sets.filter((d) => d.name.toLowerCase().includes(q.trim().toLowerCase())), [sets, q]);
   // 검색으로 고른 폴더가 목록에서 빠지면 남은 첫 폴더를 보여 줘요
   const current = shown.find((d) => d.id === sel) ?? shown[0] ?? null;
-  const chartCount = sets.reduce((n, d) => n + d.charts.length, 0);
+  // QA ①: 위쪽 개수는 서버에 있는 것만 세고, 이 기기에만 있는 폴더는 따로 알려요
+  const onServer = sets.filter((d) => !d.localOnly);
+  const localCount = sets.length - onServer.length;
+  const chartCount = onServer.reduce((n, d) => n + d.charts.length, 0);
   const usedBytes = pull.summary?.storageUsedBytes ?? sets.reduce((n, d) => n + bytes(d), 0);
   const usedMb = usedBytes / 1024 / 1024;
 
@@ -233,9 +236,10 @@ export function MyPage() {
           <div className="rounded-xl border border-border-default bg-bg-primary px-6 py-5">
             <p className="text-body-sm text-text-secondary">{c.stats.datasets}</p>
             <p className="mt-1.5 text-title-lg font-bold tabular-nums">
-              {sets.length}
+              {onServer.length}
               {c.chartsUnit}
             </p>
+            {localCount > 0 && <p className="mt-1 text-caption text-text-secondary">{c.localOnly.count(localCount)}</p>}
           </div>
           <div className="rounded-xl border border-border-default bg-bg-primary px-6 py-5">
             <p className="text-body-sm text-text-secondary">{c.stats.charts}</p>
@@ -311,6 +315,7 @@ export function MyPage() {
                         <Icon name="folder" size={20} className={`shrink-0 ${on ? "text-icon-brand" : "text-icon-secondary"}`} />
                         {/* 메모 294: 저장일 · 차트 수 줄은 뺐어요 */}
                         <span className={`min-w-0 flex-1 truncate text-body-md ${on ? "font-bold text-text-brand" : "font-semibold text-text-primary"}`}>{d.name}</span>
+                        {d.localOnly && <span className="shrink-0 rounded-pill bg-bg-secondary px-2 py-0.5 text-caption text-text-secondary">{c.localOnly.badge}</span>}
                       </button>
                     </li>
                   );
@@ -330,6 +335,7 @@ export function MyPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-title-md font-bold text-text-primary">{current.name}</p>
+                    {current.localOnly && <p className="mt-1 text-body-sm text-text-secondary">{c.localOnly.detail}</p>}
                   </div>
                   <div className="flex items-center gap-2">
                     <Link href="/start" onClick={() => startFrom(current)} className="inline-flex h-10 items-center gap-1.5 rounded-md bg-gradient-brand px-4 text-body-sm font-semibold text-text-on-brand hover:bg-right">

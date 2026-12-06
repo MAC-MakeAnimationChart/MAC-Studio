@@ -97,15 +97,15 @@ export function plusDefaults(k: ChartType, t: Table, ck: ColKinds, pickLabel: (c
     const timeName = /연도|년도|년|월|일|시점|기간|날짜|date|year|month|time/i;
     labelCol = ck.dates[0] ?? t.cols.findIndex((c) => timeName.test(c.name)) ;
     if (labelCol < 0) labelCol = 0;
-    valueCols = ck.nums.filter((i) => i !== labelCol).slice(0, n.max ?? 8);
+    valueCols = ck.nums.filter((i) => i !== labelCol).slice(0, 1);
   } else if (n.group) {
     labelCol = words.length ? pickLabel(words) : 0;
     cols.group = byRepeat(words.filter((i) => i !== labelCol))[0] ?? -1;
     valueCols = (ck.positive.length ? ck.positive : ck.nums).slice(0, 1);
   } else {
-    // 히트맵 · 레이더: 항목(행) 이름 + 숫자 열 여러 개
+    // 히트맵 · 레이더: 항목(행) 이름 + 숫자 열. QA ②: 그룹 막대처럼 처음엔 1개만 체크하고 나머지는 이용자가 고르게 해요(상관 행렬은 위에서 여러 개)
     labelCol = words.length ? pickLabel(words) : 0;
-    valueCols = ck.nums.filter((i) => i !== labelCol).slice(0, n.max ?? 8);
+    valueCols = ck.nums.filter((i) => i !== labelCol).slice(0, 1);
   }
   return { labelCol, valueCols, cols };
 }
