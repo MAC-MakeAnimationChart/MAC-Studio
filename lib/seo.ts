@@ -14,8 +14,9 @@ export const INSTAGRAM_URL = "https://www.instagram.com/make_a_chart_studio/";
 
 // Production address, with no trailing slash. Set NEXT_PUBLIC_SITE_URL once the real domain exists.
 // Until then Vercel's own production address is used, and localhost when developing.
+// `||`, not `??`: .env.example leaves it empty for local development, and an empty string is not a URL.
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ??
+  process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:3000")
