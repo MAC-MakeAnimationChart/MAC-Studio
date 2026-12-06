@@ -12,7 +12,7 @@ import { colLetter, DataGrid } from "./DataGrid";
 import { exportChart, exportCsv, type ExportFormat } from "@/lib/exportChart";
 import { inferCols, toCsv, type Table } from "@/lib/readTable";
 import { byFamily, isBarType, isRound, LIVE, NEEDS, type ChartType } from "@/lib/chartCatalog";
-import { isPlus, isScaleKind, kindDefaults, noLegend, PLUS_UI, unknownCountries } from "./DataChartPlus";
+import { isPlus, isScaleKind, kindDefaults, noLegend, PLUS_UI, duplicateCountries, sankeyDropped, unknownCountries } from "./DataChartPlus";
 import { canDraw, colKinds, lackOf, NO_COLS, plusData, plusDefaults, type Lack, type PlusCols, type PlusData } from "@/lib/chartColumns";
 import { CHART_W, PAD_X } from "./chartKit";
 import { startPage } from "@/content/pages";
@@ -57,6 +57,8 @@ export type SavedEditorState = {
   picked: number[];
   sort: number;
   count: string;
+  /** 같은 항목 이름이 반복될 때: 0 합계 · 1 평균 · 2 그대로(QA D-06) */
+  merge?: number;
 };
 const BG: Record<Bg, string> = { white: "var(--color-bg-primary)", grey: "var(--color-grey-50)", violet: "var(--color-violet-50)" };
 const BG_SWATCH: Record<Bg, string> = { white: "bg-bg-primary", grey: "bg-grey-50", violet: "bg-violet-50" };
@@ -243,7 +245,13 @@ export function EditorTool({
 
   /* 표(데이터셋 탭에서 고치면 바뀌어요) */
   const [data, setData] = useState<Table>(source);
-  const editData = (names: string[], rows: string[][]) => setData((d) => ({ ...d, cols: inferCols(names, rows), rows, total: rows.length }));
+  // QA D-09: 이미 숫자 열인 열은 칸을 고쳐도 숫자 열로 둬요(잘못 넣은 칸만 표에서 빨갛게 보이고 차트에서 빠져요). 새로 생긴 열만 다시 판정해요
+  const editData = (names: string[], rows: string[][]) =>
+    setData((d) => {
+      const inferred = inferCols(names, rows);
+      const cols = inferred.map((col, i) => (d.cols[i]?.type === "number" ? { ...col, type: "number" as const } : col));
+      return { ...d, cols, rows, total: rows.length };
+    });
   const textCols = useMemo(() => data.cols.map((col, i) => (col.type === "text" ? i : -1)).filter((i) => i >= 0), [data]);
   const numCols = useMemo(() => data.cols.map((col, i) => (col.type === "number" ? i : -1)).filter((i) => i >= 0), [data]);
   const posCols = useMemo(() => numCols.filter((i) => data.rows.every((r) => r[i] === "" || num(r[i]) >= 0) && data.rows.some((r) => num(r[i]) > 0)), [numCols, data]);
@@ -260,7 +268,13 @@ export function EditorTool({
   const [valueCols, setValueCols] = useState<number[]>(() => {
     if (initialState?.valueCols?.length) return initialState.valueCols;
     if (initPlus) return initPlus.valueCols;
-    const first = initialValueCol ?? (NEEDS[initialKind].positive ? posCols : numCols)[0];
+    // QA D-06: 1, 2, 3…처럼 모두 다른 연속 정수 열(번호·id)은 값 열 기본값에서 빼요(다른 열이 없으면 그대로)
+    const idLike = (ci: number) => {
+      const v = data.rows.map((r) => num(r[ci]));
+      return v.length >= 3 && v.every((x, i) => Number.isInteger(x) && (i === 0 || x === v[i - 1] + 1));
+    };
+    const pool = NEEDS[initialKind].positive ? posCols : numCols;
+    const first = initialValueCol ?? (pool.find((i) => !idLike(i)) ?? pool[0]);
     const rest = numCols.filter((i) => i !== first);
     return first === undefined ? [] : [first];
   });
@@ -285,6 +299,7 @@ export function EditorTool({
   const [picked, setPicked] = useState<Set<number>>(() => new Set(initialState?.picked ?? source.rows.map((_, i) => i)));
   const [sort, setSort] = useState(initialState?.sort ?? 0);
   const [count, setCount] = useState(initialState?.count ?? "");
+  const [merge, setMerge] = useState(initialState?.merge ?? 0);
   const [title, setTitle] = useState(initialTitle);
   const { session } = useSession();
   const [opts, setOpts] = useState<ChartOpts>(() => {
@@ -424,7 +439,22 @@ export function EditorTool({
     const v0 = (x: { r: string[] }) => (need.multi ? vcs.reduce((s, ci) => s + (Number.isFinite(cell(x.r, ci)) ? cell(x.r, ci) : 0), 0) : num(x.r[vc]));
     // QA C-01: 빈 칸은 0이 아니라 값 없음(NaN) — 그리지 않고 요약에서도 빼요. 정렬 합계에서만 0으로 쳐요
     const cell = (r: string[], ci: number) => ((r[ci] ?? "").trim() === "" || !Number.isFinite(num(r[ci])) ? NaN : num(r[ci]));
-    if (!need.multi) rows = rows.filter(({ r }) => r[vc] !== "" && Number.isFinite(num(r[vc])));
+    // QA C-09: 순서가 뜻을 갖는 선 · 영역은 빈 값 행을 빼지 않고 NaN으로 넘겨 선을 끊어요
+    if (!need.multi && kind !== "line" && kind !== "area") rows = rows.filter(({ r }) => r[vc] !== "" && Number.isFinite(num(r[vc])));
+    // QA D-06: 같은 항목 이름이 여러 줄이면 합계(기본) · 평균으로 합쳐요 — 순서가 뜻을 갖는 선 · 폭포 · 오차 막대는 제외
+    if (merge < 2 && (kind === "bar" || kind === "pie" || kind === "donut" || kind === "pareto")) {
+      const groups = new Map<string, { x: (typeof rows)[number]; sum: number; n: number }>();
+      for (const x of rows) {
+        const key = x.r[labelCol] ?? "";
+        const g = groups.get(key);
+        if (g) {
+          g.sum += num(x.r[vc]);
+          g.n += 1;
+        } else groups.set(key, { x, sum: num(x.r[vc]), n: 1 });
+      }
+      if (groups.size < rows.length)
+        rows = [...groups.values()].map(({ x, sum, n }) => ({ i: x.i, r: x.r.map((v, ci) => (ci === vc ? String(merge === 1 ? sum / n : sum) : v)) }));
+    }
     const name = (x: { r: string[] }) => x.r[labelCol] ?? "";
     if (need.autoSort) rows = [...rows].sort((a, b) => v0(b) - v0(a));
     else if (need.sort) {
@@ -445,7 +475,7 @@ export function EditorTool({
       cut,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, vcsKey, vc, ec, labelCol, sort, count, kind, rowMode, from, to, picked, cols]);
+  }, [data, vcsKey, vc, ec, labelCol, sort, count, merge, kind, rowMode, from, to, picked, cols]);
 
   // 바 차트 레이스 재생: 0.7초마다 다음 시점(팀 서비스와 같은 박자), 끝에 닿으면 멈춰요
   const frames = chartData.labels.length;
@@ -508,7 +538,7 @@ export function EditorTool({
       label: labelCol,
       ...(isPlus(kind) ? { cols } : {}),
       // 12/05: 다시 열 때 그대로 이어지게 편집 상태도 함께 저장해요(고른 행 목록은 '직접 선택'일 때만 — 큰 표에서 서버 figure 1MB 한도를 넘지 않게)
-      state: { opts, bg, labelCol, valueCols: vcs, errorCol, rowMode, rowFrom, rowTo, ...(rowMode === "pick" ? { picked: [...picked] } : {}), sort, count } satisfies Partial<SavedEditorState>,
+      state: { opts, bg, labelCol, valueCols: vcs, errorCol, rowMode, rowFrom, rowTo, ...(rowMode === "pick" ? { picked: [...picked] } : {}), sort, count, merge } satisfies Partial<SavedEditorState>,
     },
   });
   // 12/05: 저장 공간이 넘치거나 브라우저에 못 쓰면 '저장했어요' 대신 이유를 보여 줘요
@@ -535,6 +565,8 @@ export function EditorTool({
     const sum = v.reduce((s, x) => s + x, 0);
     return { count: v.length, avg: v.length ? sum / v.length : NaN, max: v.length ? v.reduce((a, b) => (b > a ? b : a), -Infinity) : NaN };
   }, [chartData]);
+  // 같은 항목 이름이 반복되는 표에서만 합치기 선택을 보여줘요(QA D-06)
+  const mergeable = (kind === "bar" || kind === "pie" || kind === "donut" || kind === "pareto") && new Set(data.rows.map((r) => r[labelCol] ?? "")).size < data.rows.length;
   const size = chartSize(opts);
   const rowsText = rowMode === "range" ? (from === 1 && to === n ? `${c.grid2.rowsAll} ${n}${c.grid2.rowsUnit}` : `${from}~${to}${c.grid2.rowsUnit}`) : `${picked.size}${c.grid2.rowsUnit}`;
   const summary = `${rowsText} · ${c.grid2.labelCol} ${colLetter(labelCol)}${c.grid2.colUnit} · ${c.grid2.valueCol} ${vcs.map(colLetter).join(", ")}${c.grid2.colUnit}`;
@@ -563,6 +595,9 @@ export function EditorTool({
   const labelTitle = !ui ? c.label : need.flow ? pc.label.flow : need.dates ? pc.label.dates : need.map ? pc.label.map : need.race ? pc.label.race : need.obs === "grouped" ? pc.label.grouped : need.obs === "points" ? pc.label.points : c.label;
   const plusReady = !need.dates || (cols.start >= 0 && cols.end >= 0);
   const unknown = need.map ? unknownCountries(chartData.labels) : [];
+  const dupes = need.map ? duplicateCountries(chartData.labels) : [];
+  // QA C-10: 생키에서 그릴 수 없어 뺀 흐름을 알려 줘요
+  const dropped = kind === "sankey" ? sankeyDropped(chartData.labels, chartData.targets ?? [], chartData.series[0]?.values ?? []) : [];
 
   return (
     <div role="dialog" aria-modal="true" aria-label={`${chartTitle} 편집하기`} className="tool-in fixed inset-0 z-(--z-editor) flex flex-col bg-(--color-canvas) text-body-sm text-text-primary">
@@ -950,6 +985,13 @@ export function EditorTool({
             {ui && need.map && (
               <>
                 <Switch label={pc.countryNames} on={opts.pointLabels} onChange={(v) => set("pointLabels", v)} />
+                {dupes.length > 0 && (
+                  <p className="text-caption text-text-secondary">
+                    {pc.dupes}
+                    <br />
+                    {dupes.slice(0, 4).map((d) => `${d.name} ${d.rows}행`).join(", ") + (dupes.length > 4 ? " …" : "")}
+                  </p>
+                )}
                 {unknown.length > 0 && (
                   <p className="text-caption text-status-error">
                     {pc.unknown(unknown.length)}
@@ -958,6 +1000,13 @@ export function EditorTool({
                   </p>
                 )}
               </>
+            )}
+            {kind === "sankey" && dropped.length > 0 && (
+              <p className="text-caption text-status-error">
+                {pc.dropped(dropped.length)}
+                <br />
+                {dropped.slice(0, 4).map((d) => `${d.from}→${d.to} ${d.value}`).join(", ") + (dropped.length > 4 ? " …" : "")}
+              </p>
             )}
             {ui && need.xy && <Switch label={pc.pointNames} on={opts.pointLabels} onChange={(v) => set("pointLabels", v)} />}
             {ui && need.race && (
@@ -1035,6 +1084,11 @@ export function EditorTool({
               </Field>
             )}
             {ui && need.smooth && <Slider label={pc.smoothing} value={opts.smoothing} min={25} max={300} unit="%" onChange={(v) => set("smoothing", v)} />}
+            {mergeable && (
+              <Field label={c.merge.label}>
+                <Segmented value={merge} onChange={setMerge} options={c.merge.options.map((l, i) => ({ value: i, label: l }))} />
+              </Field>
+            )}
             {!(ui && need.obs) && (
               <Field label={c.count.label}>
                 <input type="number" min={1} inputMode="numeric" value={count} placeholder={c.count.placeholder} onChange={(e) => setCount(e.target.value)} className={`${CONTROL} tabular-nums`} />
@@ -1203,7 +1257,7 @@ export function EditorTool({
 
           <Group title={c.groups.font} open={!!open.font} onToggle={() => toggle("font")}>
             <Field label={c.font.label}>
-              <Dropdown label={c.font.label} value={opts.font} onChange={(v) => set("font", String(v))} options={c.font.options.map((fo) => ({ value: fo, label: fo }))} />
+              <Dropdown label={c.font.label} value={c.font.options.includes(opts.font) ? opts.font : c.font.options[0]} onChange={(v) => set("font", String(v))} options={c.font.options.map((fo) => ({ value: fo, label: fo }))} />
             </Field>
           </Group>
 

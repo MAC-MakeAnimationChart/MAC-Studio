@@ -7,7 +7,8 @@ import { EditorTool, type EditorSnapshot } from "./EditorTool";
 import { StartTutorial } from "./StartTutorial";
 import { DataChart, DEFAULT_OPTS } from "./DataChart";
 import Link from "next/link";
-import { formatBytes, inferCols, parseCsv, parseXlsx, type Table } from "@/lib/readTable";
+import { formatBytes, inferCols, parseCsv, parseXlsx, xlsxSheetNames, type Table } from "@/lib/readTable";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { uploadLimitMb, useSession } from "@/lib/session";
 import { autoFix, checkData, decodeText, rawToTable, toRaw, type Issue, type Raw } from "@/lib/dataCheck";
 import { LIVE, NEEDS, samplePreview, type ChartType } from "@/lib/chartCatalog";
@@ -134,6 +135,8 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   );
   const [raw, setRaw] = useState<Raw | null>(draft ? rawOf(draft) : null);
   const [history, setHistory] = useState<Raw[]>([]);
+  // 엑셀 시트가 둘 이상이면 데이터 확인 단계에서 시트를 바꿀 수 있어요(QA D-03)
+  const [book, setBook] = useState<{ buf: ArrayBuffer; sheets: string[]; sheet: number; name: string; size: number } | null>(null);
   const [fixNote, setFixNote] = useState("");
   // 로그인하면 10MB, 아니면 5MB(lib/session 예시 로그인)
   const { session } = useSession();
@@ -196,6 +199,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
 
   const read = async (file: File) => {
     const id = ++job.current;
+    setBook(null);
     setFolder(undefined);
     setResume(null);
     snap.current = null;
@@ -217,7 +221,10 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
           const grid = parseCsv(text);
           return grid.length - 1 > MAX_ROWS ? c.errors.rows(grid.length - 1, MAX_ROWS) : grid.length < 2 ? c.errors.empty : toRaw(file.name, file.size, grid, encoding);
         }
-        const grid = await parseXlsx(await file.arrayBuffer());
+        const buf = await file.arrayBuffer();
+        const sheets = await xlsxSheetNames(buf);
+        if (sheets.length > 1 && job.current === id) setBook({ buf, sheets, sheet: 0, name: file.name, size: file.size });
+        const grid = await parseXlsx(buf);
         return grid.length - 1 > MAX_ROWS ? c.errors.rows(grid.length - 1, MAX_ROWS) : grid.length < 2 ? c.errors.empty : toRaw(file.name, file.size, grid);
       } catch {
         return c.errors.read;
@@ -249,6 +256,22 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
     setFixNote(c.check.undone);
   };
 
+  const changeSheet = async (i: number) => {
+    if (!book || i === book.sheet) return;
+    try {
+      const grid = await parseXlsx(book.buf, i);
+      if (grid.length < 2) return setFixNote(c.errors.empty);
+      if (grid.length - 1 > MAX_ROWS) return setFixNote(c.errors.rows(grid.length - 1, MAX_ROWS));
+      setBook({ ...book, sheet: i });
+      setHistory([]);
+      setRaw(toRaw(book.name, book.size, grid));
+      setKind(null);
+      setFixNote(c.check.sheetLoaded(book.sheets[i]));
+    } catch {
+      setFixNote(c.errors.read);
+    }
+  };
+
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setOver(false);
@@ -258,6 +281,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
 
   const reset = () => {
     job.current++;
+    setBook(null);
     setFolder(undefined);
     setResume(null);
     snap.current = null;
@@ -440,6 +464,11 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-title-sm text-text-primary">{table.name}</p>
+                    {book && (
+                      <div className="mt-2 w-56 max-w-full">
+                        <Dropdown label={c.check.sheet} value={book.sheet} onChange={(v) => void changeSheet(Number(v))} options={book.sheets.map((n, i) => ({ value: i, label: n }))} />
+                      </div>
+                    )}
                   </div>
                   <div className="flex shrink-0 gap-2">
                     {history.length > 0 && (

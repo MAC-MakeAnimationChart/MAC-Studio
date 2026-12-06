@@ -2,8 +2,8 @@
  * exportChart — 화면의 차트 SVG를 그림 파일로 내려받아요(브라우저 안에서만, 서버로 보내지 않음).
  *  1) SVG를 복제해 토큰 색(var(--color-…))을 실제 색 값으로 바꾸고
  *  2) 고른 해상도(DPI)에 맞는 크기의 캔버스에 그린 뒤
- *  3) PNG·JPG는 캔버스 그대로, TIFF는 아래 encodeTiff(무압축 RGB 기본 TIFF)로 만들어요 — 라이브러리 없이.
- * 글꼴은 그림으로 바뀔 때 기기에 설치된 글꼴로 그려질 수 있어요(웹 글꼴은 SVG 그림 안에서 불러오지 못함).
+ *  3) PNG·JPG는 캔버스 그대로, TIFF는 아래 encodeTiff(LZW 압축 RGB TIFF)로 만들어요 — 라이브러리 없이.
+ * 글꼴: 웹 글꼴은 SVG 그림 안에서 불러오지 못해서, 차트 글꼴 목록(lib/chart-fonts.ts)은 PC에 설치된 글꼴만 써요.
  */
 export type ExportFormat = "JPG" | "PNG" | "TIFF";
 /** 차트 SVG 1단위 = 1/144인치 → 300 DPI면 960 → 2,000px(팀 서비스와 같은 출력 크기) */
@@ -24,17 +24,93 @@ function resolveVars(svg: SVGSVGElement, source: Element) {
   return svg;
 }
 
-/** RGBA 픽셀 → 무압축 RGB TIFF(리틀 엔디언, 한 덩어리, 해상도 태그 = 고른 DPI) */
+/**
+ * TIFF용 LZW 압축(MSB 먼저 · 코드 폭 9~12비트, libtiff와 같은 코드 폭 전환 규칙). 한 줄무늬(strip)마다 따로 압축해요.
+ * 사전은 (앞 코드 << 8 | 바이트) 위치에 코드를 적는 표 + 세대 표시로 재설정 비용을 없앴어요.
+ */
+const LZW_TABLE = new Uint16Array(1 << 20);
+const LZW_STAMP = new Uint32Array(1 << 20);
+let lzwGen = 0;
+function lzwCompress(src: Uint8Array) {
+  const out = new Uint8Array(Math.ceil(src.length * 1.5) + 16);
+  let o = 0;
+  let acc = 0;
+  let nacc = 0;
+  let bits = 9;
+  let next = 258;
+  lzwGen++;
+  const put = (code: number) => {
+    acc = (acc << bits) | code;
+    nacc += bits;
+    while (nacc >= 8) {
+      out[o++] = (acc >>> (nacc - 8)) & 255;
+      nacc -= 8;
+    }
+    acc &= (1 << nacc) - 1;
+  };
+  put(256);
+  let w = src[0];
+  for (let i = 1; i < src.length; i++) {
+    const key = (w << 8) | src[i];
+    if (LZW_STAMP[key] === lzwGen) {
+      w = LZW_TABLE[key];
+      continue;
+    }
+    put(w);
+    LZW_STAMP[key] = lzwGen;
+    LZW_TABLE[key] = next++;
+    if (next === 4094) {
+      put(256);
+      lzwGen++;
+      next = 258;
+      bits = 9;
+    } else if (next > (1 << bits) - 1) bits++;
+    w = src[i];
+  }
+  put(w);
+  next++;
+  if (next === 4094) {
+    put(256);
+    bits = 9;
+  } else if (next > (1 << bits) - 1) bits++;
+  put(257);
+  if (nacc > 0) out[o++] = (acc << (8 - nacc)) & 255;
+  return out.subarray(0, o);
+}
+
+/** RGBA 픽셀 → LZW 압축 RGB TIFF(리틀 엔디언, 줄무늬 여러 개, 수평 예측, 해상도 태그 = 고른 DPI) — 저널 제출용으로 파일이 작아요(QA X-02) */
 export function encodeTiff(rgba: Uint8ClampedArray, w: number, h: number, dpi = 300) {
-  const n = 12;
+  const rps = Math.max(1, Math.min(h, Math.floor(65536 / (w * 3))));
+  const strips: Uint8Array[] = [];
+  const row = new Uint8Array(w * 3);
+  for (let y0 = 0; y0 < h; y0 += rps) {
+    const rows = Math.min(rps, h - y0);
+    const raw = new Uint8Array(rows * w * 3);
+    for (let r = 0; r < rows; r++) {
+      let q = (y0 + r) * w * 4;
+      for (let j = 0; j < w * 3; j += 3, q += 4) {
+        row[j] = rgba[q];
+        row[j + 1] = rgba[q + 1];
+        row[j + 2] = rgba[q + 2];
+      }
+      const base = r * w * 3;
+      // 수평 예측(predictor 2): 앞 픽셀과의 차이를 저장해요
+      for (let j = w * 3 - 1; j >= 3; j--) raw[base + j] = (row[j] - row[j - 3]) & 255;
+      for (let j = 0; j < 3; j++) raw[base + j] = row[j];
+    }
+    strips.push(lzwCompress(raw));
+  }
+  const N = strips.length;
+  const n = 13;
   const ifd = 8;
-  const extra = ifd + 2 + n * 12 + 4; // 158
-  const bps = extra;
+  const bps = ifd + 2 + n * 12 + 4;
   const xres = bps + 6;
   const yres = xres + 8;
-  const data = yres + 8;
-  const size = w * h * 3;
-  const buf = new ArrayBuffer(data + size);
+  const offs = yres + 8;
+  const cnts = offs + (N > 1 ? 4 * N : 0);
+  const data = cnts + (N > 1 ? 4 * N : 0);
+  const total = data + strips.reduce((s, x) => s + x.length, 0);
+  const buf = new ArrayBuffer(total);
   const v = new DataView(buf);
   v.setUint8(0, 0x49);
   v.setUint8(1, 0x49);
@@ -44,19 +120,26 @@ export function encodeTiff(rgba: Uint8ClampedArray, w: number, h: number, dpi = 
   const SHORT = 3;
   const LONG = 4;
   const RATIONAL = 5;
+  let at = data;
+  const startAt = strips.map((x) => {
+    const p = at;
+    at += x.length;
+    return p;
+  });
   const entries: [number, number, number, number][] = [
     [256, LONG, 1, w],
     [257, LONG, 1, h],
     [258, SHORT, 3, bps],
-    [259, SHORT, 1, 1],
+    [259, SHORT, 1, 5],
     [262, SHORT, 1, 2],
-    [273, LONG, 1, data],
+    [273, LONG, N, N > 1 ? offs : startAt[0]],
     [277, SHORT, 1, 3],
-    [278, LONG, 1, h],
-    [279, LONG, 1, size],
+    [278, LONG, 1, rps],
+    [279, LONG, N, N > 1 ? cnts : strips[0].length],
     [282, RATIONAL, 1, xres],
     [283, RATIONAL, 1, yres],
     [296, SHORT, 1, 2],
+    [317, SHORT, 1, 2],
   ];
   entries.forEach(([tag, type, count, value], i) => {
     const p = ifd + 2 + i * 12;
@@ -72,12 +155,13 @@ export function encodeTiff(rgba: Uint8ClampedArray, w: number, h: number, dpi = 
   v.setUint32(xres + 4, 1, true);
   v.setUint32(yres, dpi, true);
   v.setUint32(yres + 4, 1, true);
-  const out = new Uint8Array(buf, data);
-  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
-    out[j] = rgba[i];
-    out[j + 1] = rgba[i + 1];
-    out[j + 2] = rgba[i + 2];
-  }
+  if (N > 1)
+    strips.forEach((x, i) => {
+      v.setUint32(offs + i * 4, startAt[i], true);
+      v.setUint32(cnts + i * 4, x.length, true);
+    });
+  const bytes = new Uint8Array(buf);
+  strips.forEach((x, i) => bytes.set(x, startAt[i]));
   return new Blob([buf], { type: "image/tiff" });
 }
 

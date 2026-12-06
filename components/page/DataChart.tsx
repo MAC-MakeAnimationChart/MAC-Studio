@@ -1,5 +1,6 @@
 import { forwardRef, useId } from "react";
 import { smoothPath } from "@/lib/tossCharts";
+import { CHART_FONTS } from "@/lib/chart-fonts";
 import type { ChartType } from "@/lib/chartCatalog";
 import { isPlus, isScaleKind, noLegend, ownLegend, PlusChart, SCALE_W, type PlusData } from "./DataChartPlus";
 
@@ -88,7 +89,7 @@ export const DEFAULT_OPTS: ChartOpts = {
   groupRest: true,
   margin: [0, 0, 0, 0],
   source: "",
-  font: "Pretendard",
+  font: CHART_FONTS[0].label,
   pointLabels: false,
   binWidth: 0,
   smoothing: 100,
@@ -237,7 +238,8 @@ export const DataChart = forwardRef<SVGSVGElement, Props>(function DataChart(
 
   // 잘라 낸 미리보기: 제목 자리만 잘라요(범례 줄이 있으면 범례는 남겨요)
   const cropY = crop ? Math.max(0, Math.min(100, legendRowTop ? headBottom + 12 : top - 84)) : 0;
-  const fontFamily = `'${o.font}', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif`;
+  // 예전에 저장한 'Pretendard' 같은 목록에 없는 이름은 기본 글꼴로 그려요
+  const fontFamily = (CHART_FONTS.find((fo) => fo.label === o.font) ?? CHART_FONTS[0]).stack;
   const [mt, , , ml] = o.margin;
 
   return (
@@ -743,12 +745,22 @@ function Line({
   const left = box.left + 24;
   const right = box.right - 16;
   const step = values.length > 1 ? (right - left) / (values.length - 1) : 0;
-  const pts = values.map((v, i) => [left + step * i, sc.y(v)] as [number, number]);
-  const d = o.curve === "smooth" ? smoothPath(pts) : `M${pts.map((p) => `${f(p[0])} ${f(p[1])}`).join(" L")}`;
+  const all = values.map((v, i) => [left + step * i, sc.y(v)] as [number, number]);
+  // QA C-09: 빈 값(NaN)에서 선을 끊어 구간별로 그려요
+  const segs: [number, number][][] = [];
+  values.forEach((v, i) => {
+    if (!Number.isFinite(v)) return void (i > 0 && Number.isFinite(values[i - 1]) && segs.push([]));
+    if (!segs.length || i === 0 || !Number.isFinite(values[i - 1])) segs.push([]);
+    segs[segs.length - 1].push(all[i]);
+  });
+  const parts = segs.filter((s) => s.length > 0);
+  const pathOf = (p: [number, number][]) => (o.curve === "smooth" && p.length > 1 ? smoothPath(p) : `M${p.map((q) => `${f(q[0])} ${f(q[1])}`).join(" L")}`);
+  const d = parts.map(pathOf).join(" ");
+  const pts = all.filter((_, i) => Number.isFinite(values[i]));
   const last = pts[pts.length - 1];
   if (!last) return null;
   const base = sc.y(Math.max(sc.ticks[0], Math.min(0, sc.ticks[sc.ticks.length - 1])));
-  const val = fmt(values[values.length - 1]);
+  const val = fmt(values.filter(Number.isFinite).pop() as number);
   // 끝값 알약: 오른쪽 끝을 넘지 않게, 위 범례와 겹치면 아래로
   const pillW = Math.max(52, val.length * 12 + 24);
   const pillX = Math.min(last[0], W - PAD_X - pillW / 2);
@@ -756,9 +768,14 @@ function Line({
   return (
     <g>
       {/* 면 아래 배경색 판: 격자선이 반투명 면을 지나 선 앞에 보이지 않게(12/03 QA) */}
-      {pts.length > 1 && <path d={`${d} L${f(last[0])} ${f(base)} L${f(pts[0][0])} ${f(base)} Z`} fill={bg} />}
-      {pts.length > 1 && <path className={anim("dc-fade")} d={`${d} L${f(last[0])} ${f(base)} L${f(pts[0][0])} ${f(base)} Z`} fill={`url(#${areaId})`} />}
+      {parts.filter((p) => p.length > 1).map((p, i) => (
+        <g key={i}>
+          <path d={`${pathOf(p)} L${f(p[p.length - 1][0])} ${f(base)} L${f(p[0][0])} ${f(base)} Z`} fill={bg} />
+          <path className={anim("dc-fade")} d={`${pathOf(p)} L${f(p[p.length - 1][0])} ${f(base)} L${f(p[0][0])} ${f(base)} Z`} fill={`url(#${areaId})`} />
+        </g>
+      ))}
       <path className={anim("dc-draw")} pathLength={1} d={d} fill="none" stroke={`url(#${strokeId})`} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
+      {parts.filter((p) => p.length === 1 && p[0] !== last).map((p, i) => <circle key={`s${i}`} cx={f(p[0][0])} cy={f(p[0][1])} r={8} fill={color} />)}
       {o.points && pts.slice(0, -1).map((p, i) => <circle key={i} cx={f(p[0])} cy={f(p[1])} r={8} fill="var(--color-bg-primary)" stroke={color} strokeWidth={4} />)}
       <circle cx={f(last[0])} cy={f(last[1])} r={24} fill={color} opacity={0.14} />
       <circle cx={f(last[0])} cy={f(last[1])} r={11} fill={color} />

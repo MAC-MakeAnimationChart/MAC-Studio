@@ -10,7 +10,7 @@ import { isPlus, kindDefaults } from "./DataChartPlus";
 import { NO_COLS, plusData } from "@/lib/chartColumns";
 import { EditorTool } from "./EditorTool";
 import { inferCols, type Table } from "@/lib/readTable";
-import { typeName } from "@/lib/chartCatalog";
+import { isRound, NEEDS, typeName } from "@/lib/chartCatalog";
 import { deleteSaved, signOut, useSavedSets, useSession } from "@/lib/session";
 import { START_DRAFT_KEY } from "@/lib/storage-keys";
 import { storageText } from "@/content/common";
@@ -50,25 +50,47 @@ function bytes(d: MyDataset) {
 }
 
 function ChartPreview({ set, chart }: { set: MyDataset; chart: MyChart }) {
+  // QA S-12: 저장한 행 범위 · 정렬 · 표시 개수를 편집 화면과 같은 규칙으로 적용해요
+  const st = chart.state ?? {};
+  const inChart = (r: number) => (st.rowMode === "pick" ? (st.picked ?? []).includes(r) : r >= (st.rowFrom ?? 1) - 1 && r <= (st.rowTo ?? set.rows.length) - 1);
+  const sort = st.sort ?? 0;
+  const count = Number(st.count) > 0 ? Number(st.count) : 0;
+  const opts0 = { ...DEFAULT_OPTS, ...(st.opts ?? {}), showTitle: false, values: false };
   // 12/04 새 16종: 편집 툴과 같은 정리(lib/chartColumns)로 저장한 열 그대로 그려요
   if (isPlus(chart.kind)) {
-    const d = plusData(toTable(set), chart.kind, set.rows, chart.label ?? 0, chart.values?.length ? chart.values : [chart.value], chart.cols ?? NO_COLS, 0, 0);
-    return <DataChart kind={chart.kind} {...d} title={chart.title} valueName={set.head[chart.value] ?? ""} bg="var(--color-bg-primary)" opts={{ ...DEFAULT_OPTS, ...kindDefaults(chart.kind), showTitle: false, values: false }} crop />;
+    const d = plusData(toTable(set), chart.kind, set.rows.filter((_, i) => inChart(i)), chart.label ?? 0, chart.values?.length ? chart.values : [chart.value], chart.cols ?? NO_COLS, sort, count);
+    return <DataChart kind={chart.kind} {...d} title={chart.title} valueName={set.head[chart.value] ?? ""} bg="var(--color-bg-primary)" opts={{ ...opts0, ...kindDefaults(chart.kind) }} crop />;
   }
-  const num = (v?: string) => Number((v ?? "").replace(/,/g, "")) || 0;
-  const vals = set.rows.map((r) => num(r[chart.value]));
-  const multi = (chart.values?.length ?? 0) > 1;
+  const need = NEEDS[chart.kind];
+  const vcs = chart.values?.length ? chart.values : [chart.value];
+  const multi = !!need.multi && vcs.length > 1;
+  const num = (v?: string) => Number((v ?? "").replace(/,/g, ""));
+  const cell = (r: string[], ci: number) => ((r[ci] ?? "").trim() === "" || !Number.isFinite(num(r[ci])) ? NaN : num(r[ci]));
+  const lc = chart.label ?? 0;
+  let rows = set.rows.map((r, i) => ({ r, i })).filter(({ i }) => inChart(i));
+  const v0 = (x: { r: string[] }) => (need.multi ? vcs.reduce((n, ci) => n + (Number.isFinite(cell(x.r, ci)) ? cell(x.r, ci) : 0), 0) : num(x.r[chart.value]));
+  if (!need.multi) rows = rows.filter(({ r }) => Number.isFinite(cell(r, chart.value)));
+  if (need.autoSort || (need.sort && sort === 1)) rows = [...rows].sort((a, b) => v0(b) - v0(a));
+  else if (need.sort) {
+    if (sort === 2) rows = [...rows].sort((a, b) => v0(a) - v0(b));
+    if (sort === 3) rows = [...rows].sort((a, b) => (a.r[lc] ?? "").localeCompare(b.r[lc] ?? "", "ko", { numeric: true }));
+    if (sort === 4) rows = [...rows].sort((a, b) => (b.r[lc] ?? "").localeCompare(a.r[lc] ?? "", "ko", { numeric: true }));
+  }
+  if (count > 0) rows = rows.slice(0, count);
+  rows = rows.slice(0, isRound(chart.kind) ? 400 : chart.kind === "line" || chart.kind === "area" || chart.kind === "stackArea" ? 5000 : 30);
+  const ec = st.errorCol ?? -1;
   return (
     <DataChart
       kind={chart.kind}
-      labels={set.rows.map((r) => r[chart.label ?? 0])}
-      values={vals}
-      series={multi ? chart.values!.map((ci) => ({ name: set.head[ci], values: set.rows.map((r) => num(r[ci])) })) : undefined}
+      labels={rows.map(({ r }) => r[lc] || "—")}
+      values={rows.map(({ r }) => cell(r, chart.value))}
+      series={multi ? vcs.map((ci) => ({ name: set.head[ci], values: rows.map(({ r }) => cell(r, ci)) })) : undefined}
+      errors={chart.kind === "errorBar" && ec >= 0 ? rows.map(({ r }) => num(r[ec]) || 0) : undefined}
       title={chart.title}
       valueName={set.head[chart.value]}
       bg="var(--color-bg-primary)"
       otherLabel={startPage.editor.other}
-      opts={{ ...DEFAULT_OPTS, legend: chart.kind === "pie" || chart.kind === "donut" || multi, showTitle: false }}
+      opts={{ ...opts0, legend: chart.kind === "pie" || chart.kind === "donut" || multi }}
       crop
     />
   );

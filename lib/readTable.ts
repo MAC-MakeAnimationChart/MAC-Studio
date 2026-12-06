@@ -13,6 +13,8 @@ const NUM_SHAPE = /^[-+]?(\d+|\d{1,3}(,\d{3})+)?(\.\d*)?([eE][-+]?\d+)?$/;
 const NUM = { test: (v: string) => /\d/.test(v) && NUM_SHAPE.test(v) };
 /** 빈 값을 뜻하는 표시('-', 'N/A' …) — 숫자 열 판정과 데이터 확인에서 빈 칸으로 봐요(QA D-02) */
 const MISSING = new Set(["-", "–", "—", ".", "..", "n/a", "na", "#n/a", "null", "nan", "없음", "해당없음"]);
+/** 숫자 열에 들어갈 수 있는 값인지(빈 칸 · 없음 표시는 허용) */
+export const isNumberCell = (v: string) => (v ?? "").trim() === "" || isMissing(v) || NUM.test(v.trim());
 export const isMissing = (v: string) => MISSING.has((v ?? "").trim().toLowerCase());
 
 export function parseCsv(input: string): string[][] {
@@ -142,14 +144,22 @@ function serialText(v: string, kind: CellKind, date1904: boolean) {
   return kind === "datetime" && secs > 0 ? `${ymd} ${hm}` : ymd;
 }
 
-export async function parseXlsx(buf: ArrayBuffer): Promise<string[][]> {
+/** 엑셀 통합 문서의 시트 이름 목록(QA D-03: 시트가 둘 이상이면 고를 수 있게) */
+export async function xlsxSheetNames(buf: ArrayBuffer): Promise<string[]> {
+  const files = await unzip(buf, (n) => n === "xl/workbook.xml");
+  const wb = files.get("xl/workbook.xml");
+  return wb ? Array.from(xml(wb).getElementsByTagName("sheet")).map((x, i) => x.getAttribute("name") ?? `시트${i + 1}`) : [];
+}
+
+/** sheet: 읽을 시트 번호(0부터, 기본 첫 시트) */
+export async function parseXlsx(buf: ArrayBuffer, sheetIndex = 0): Promise<string[][]> {
   const files = await unzip(buf, (n) => n === "xl/workbook.xml" || n === "xl/styles.xml" || n === "xl/_rels/workbook.xml.rels" || n === "xl/sharedStrings.xml" || n.startsWith("xl/worksheets/sheet"));
   // 첫 번째 시트 경로: workbook.xml의 첫 <sheet r:id> → rels의 Target
   let sheetPath = "xl/worksheets/sheet1.xml";
   const wb = files.get("xl/workbook.xml");
   const rels = files.get("xl/_rels/workbook.xml.rels");
   if (wb && rels) {
-    const first = xml(wb).getElementsByTagName("sheet")[0];
+    const first = xml(wb).getElementsByTagName("sheet")[sheetIndex] ?? xml(wb).getElementsByTagName("sheet")[0];
     const rid = first?.getAttribute("r:id");
     const rel = Array.from(xml(rels).getElementsByTagName("Relationship")).find((r) => r.getAttribute("Id") === rid);
     const target = rel?.getAttribute("Target");
