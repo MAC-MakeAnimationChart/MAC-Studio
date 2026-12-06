@@ -101,9 +101,9 @@ export const SITE_PAGES: SitePage[] = [
     path: "/terms",
     title: "이용약관",
     description:
-      "MAC Studio 서비스의 이용약관이에요. 서비스 이용 조건, 회원과 서비스의 권리와 의무, 책임의 범위, 계정과 저장한 데이터의 관리 같은 내용을 안내해요. 지금은 임시 약관이고, 정식 출시 전에 검토를 거쳐 바뀔 수 있어요.",
+      "MAC Studio 서비스의 이용약관이에요. 서비스 이용 조건, 회원과 서비스의 권리와 의무, 책임의 범위, 계정과 저장한 데이터의 관리 같은 내용을 안내해요.",
     index: true,
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-06",
     changeFrequency: "yearly",
     priority: 0.2,
   },
