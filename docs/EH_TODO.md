@@ -101,9 +101,10 @@
 - [ ] 🟢 **네이버 서치어드바이저**: 소유 확인(`NEXT_PUBLIC_NAVER_SITE_VERIFICATION`), 사이트맵 제출, 수집 요청
 - [ ] 🟢 **GA4(선택)**: 측정 ID를 `NEXT_PUBLIC_GA_ID`에 넣기. **먼저 개인정보처리방침에 Google Analytics 사용을 적어야 해요.**
 - [ ] 🟢 **사용 데이터 수집 켜기 (2026-12-07 이벤트 심음, [ANALYTICS.md](ANALYTICS.md) 4번)**: 이벤트 18개는 코드에 들어 있고 ID를 넣으면 바로 쌓여요.
-  - [ ] 🟡 개인정보처리방침에 GA4 · Microsoft Clarity 문구 추가(수집 항목 · 목적 · 거부 방법) — 문구·법적 검토는 사람이
+  - [ ] 🟡 개인정보처리방침에 GA4 · Microsoft Clarity 문구 추가 — 초안 [PRIVACY_ANALYTICS_DRAFT.md](PRIVACY_ANALYTICS_DRAFT.md), 확정 · 법적 검토는 사람이. **지금 방침 8-② 약속대로 시행 7일 전 공지 → 시행일 뒤에 ID 넣기**
   - [ ] 🟢 GA4: `NEXT_PUBLIC_GA_ID`, 데이터 보존 14개월, 맞춤 측정기준 · 측정항목 등록
-  - [ ] 🟢 Clarity: `NEXT_PUBLIC_CLARITY_ID`, 첫 녹화에서 표 · 차트가 가려졌는지 확인
+  - [ ] 🟢 Clarity: `NEXT_PUBLIC_CLARITY_ID`(운영은 GitHub production 환경 Variables. **`.github/workflows/deploy.yml` env에 `NEXT_PUBLIC_CLARITY_ID: ${{ vars.NEXT_PUBLIC_CLARITY_ID }}` 한 줄이 아직 없어요** — workflow 권한이 있는 사람이 추가, 준비된 커밋: 로컬 브랜치 `keep/261207-clarity-deploy-env`), 첫 녹화에서 표 · 차트가 가려졌는지 확인
+  - [ ] 🟡 더 모을 데이터 정하기([ANALYTICS.md](ANALYTICS.md) 7번 ①~⑦)
   - [ ] 🟡 인스타 링크 UTM의 사이트 주소 · 캠페인 이름 정하기
 - [ ] 🟢 **운영 사이트 점검**: `npm run seo:check -- https://실제주소`, Rich Results Test, PageSpeed Insights(모바일) 측정
 - [ ] 🟢 **매주 Search Console 확인**: 색인 범위, 성능, Core Web Vitals, 오류
