@@ -38,7 +38,7 @@ GA4(숫자 · 퍼널)와 Microsoft Clarity(히트맵 · 화면 녹화)를 쓰고
 | `upload_fail` | 형식 · 용량 · 빈 파일 · 읽기 실패 | `reason`(type · size · empty · read), `file_type`, `method`, (size일 때 `size_mb`, `member`) |
 | `tutorial_open` | 1단계 '튜토리얼 보기' | 없음 |
 | `tutorial_close` | 튜토리얼 창을 닫을 때 | `furthest_step`, `steps`, `completed` |
-| `data_check_view` | 1단계 '다음'으로 데이터 확인에 들어갈 때 | `errors`, `warnings`, `fixable`, `issue_ids`(점검 규칙 이름) |
+| `data_check_view` | 1단계 '다음'으로 데이터 확인에 들어갈 때 | `errors`, `warnings`, `fixable`, `issue_ids`(점검 규칙 이름을 쉼표로 이은 값. 규칙 15개가 한꺼번에 걸리면 130자라 GA4 값 한도 100자에서 뒤가 잘려요 → 개수는 `errors` · `warnings`로 봐요) |
 | `data_fix_apply` | 고치기 / 추천 고치기 모두 적용 | `fix_id`(규칙 이름 또는 all), `mode`(single · all), (all일 때 `count`) |
 | `data_fix_undo` | 되돌리기 | 없음 |
 | `chart_pick_view` ★① | 차트 고르기 화면에 들어올 때 | `from`(review = 데이터 확인에서 · editor = 툴의 '차트 다시 고르기'), `available`(이 데이터로 고를 수 있는 차트 수), `total`(28) |
@@ -72,9 +72,9 @@ GA4(숫자 · 퍼널)와 Microsoft Clarity(히트맵 · 화면 녹화)를 쓰고
 
 | 이벤트 | 언제 | 값 |
 | --- | --- | --- |
-| `signup_start` ★⑥ | 회원가입 화면을 열 때(가입 진입) | `from`(앞 화면: home · start · editor · mypage · login · charts · guide · other · direct), `trigger`(save = 저장하려다 옴 · other) |
+| `signup_start` ★⑥ | 회원가입 화면을 열 때(가입 진입) | `from`(앞 화면: home · start · editor · mypage · login · signup · charts · guide · other · direct), `trigger`(save = 저장하려다 옴 · other) |
 | `signup_code_sent` ★ | 이메일 인증코드를 보냈을 때 | `resend`(다시 보내기) |
-| `signup_fail` ★④ | 가입 단계 실패 | `method`, `step`(code_send · code_check · account · social), `code`(RATE_LIMIT · wrong · expired · locked · 서버 오류 코드 · POPUP_CLOSED …) |
+| `signup_fail` ★④ | 가입 단계 실패 | `method`, `step`(code_send · code_check · account · social), `code`(code_send: SEND_FAILED · RATE_LIMIT / code_check: wrong · expired · locked · none(코드를 받기 전에 확인) / account: 서버 오류 코드 / social: POPUP_CLOSED · 서버 오류 코드) |
 | `sign_up` | 이메일 가입 완료, 소셜 첫 가입 | `method`(email · google · kakao · naver) |
 | `login` | 로그인 성공(이미 있던 계정) | `method` |
 | `login_fail` ★④ | 로그인 실패 · 소셜 창 닫음 | `method`, `code`, (소셜이면 `step`=social) |
@@ -101,7 +101,7 @@ GA4(숫자 · 퍼널)와 Microsoft Clarity(히트맵 · 화면 녹화)를 쓰고
 | 슬라이더 끌기 · 글자 입력 | `option_set` | 옵션마다 **1.2초 멈춘 뒤 마지막 값 한 번.** 확인: 슬라이더 5칸 → 1번(85), 스위치 껐다 켬 → 1번(on) |
 | 편집 툴이 곧바로 다시 그려짐(뒤로 가기 후 작업 복원 등) | `editor_open` · `editor_leave` | 손대지 않은 채 1.5초 안에 닫혔다 다시 열리면 **같은 방문**으로 봐요(닫힘 · 두 번째 열림 안 보냄) |
 | 페이지 이동 | `editor_leave` | 화면이 사라질 때 한 번. 다른 앱으로 넘어가는 것만으로는 안 보내요 |
-| 새로고침 | `editor_leave`(pagehide) → `editor_open`(`restored: true`) | 새 방문으로 세요. **'새로 연 편집 툴'만 세려면 `restored = false`로 걸러요** |
+| 새로고침 | `editor_leave`(pagehide) → `editor_open`(`restored: true`) | 새 방문으로 세요. **'새로 연 편집 툴'만 세려면 `editor_open`을 `restored = false`로 걸러요**(`editor_leave`에는 이 값이 없어요) |
 | 새로고침 | `signup_start` | 가입 화면을 다시 연 것이라 한 번 더 세요(가입 **진입한 사람** 기준으로 보면 영향 없음) |
 | 화면 오류가 계속 날 때 | `app_error` | 페이지당 5번까지만 |
 | 주소 이동 | `page_view` | GA4 향상된 측정이 세요. 코드에서 따로 보내지 않아서 두 번 세지지 않아요 |
@@ -156,10 +156,10 @@ GA4(숫자 · 퍼널)와 Microsoft Clarity(히트맵 · 화면 녹화)를 쓰고
 | ① | 업로드 시도 대비 성공률 | `upload_file` 수 ÷ `upload_start` 수 | 자유 형식(이벤트 이름 × 이벤트 수) | 나머지 = 실패(`upload_fail`의 `reason`) + 중간에 다른 파일로 바꾸거나 떠난 것 |
 | ② | 차트 선택 대비 다운로드 완료율 | `export_chart` 사용자 ÷ `chart_select` 사용자(같은 기간) | 유입경로 탐색 `chart_select` → `export_chart`(폐쇄형, 세션 안) | 차트별로 보려면 '분석 기준' = `chart_type`. 툴에서 차트를 바꾸면 받은 차트 종류가 달라져요(`chart_switch`) |
 | ③ | 다운로드 시도 대비 성공률 | `export_chart` 수 ÷ `export_start` 수 | 자유 형식, 실패는 `export_fail`의 `error_type` | '성공' = 파일을 만들어 브라우저에 저장을 넘긴 것. 브라우저 설정으로 저장이 막힌 경우는 알 수 없어요 |
-| ④ | 첫 방문자의 차트 다운로드 완료율 | 첫 방문 당일 `export_chart`한 사람 ÷ `first_visit` 사람 | 유입경로 `first_visit` → `export_chart`, 단계 2에 '이내 1일' | `first_visit`은 GA4 자동 이벤트(쿠키 기준). 쿠키를 지운 재방문자도 첫 방문으로 세요 |
+| ④ | 첫 방문자의 차트 다운로드 완료율 | 첫 방문 뒤 1일 안에 `export_chart`한 사람 ÷ `first_visit` 사람 | 유입경로 `first_visit` → `export_chart`, 단계 2에 '이내 1일' | `first_visit`은 GA4 자동 이벤트(쿠키 기준). 쿠키를 지운 재방문자도 첫 방문으로 세요 |
 | ⑤ | 다운로드 완료 사용자의 D1 · D7 · D30 재방문율 | 코호트(처음 `export_chart`한 날) 중 n일째에 다시 온 사람 | 코호트 탐색: 포함 조건 = 기타 > `export_chart`, 재방문 조건 = 모든 이벤트(또는 `export_chart`), 세부 단위 = 일별, 계산 = 표준 | D1 = 1일째, D7 = 7일째, D30 = 30일째 열. 'n일 안에 한 번이라도'는 계산 = 누적. **Safari는 스크립트가 만든 쿠키를 7일 뒤 지워서(WebKit ITP) D30이 낮게 나와요** → 기기 · 브라우저로 나눠 봐요 |
 | ⑥ | 모바일과 PC의 단계별 전환율 차이 | 같은 유입경로를 기기별로 | 유입경로 '분석 기준' = 기기 카테고리 | 휴대폰은 편집 툴 배치가 달라요. 차이가 큰 단계의 Mobile 녹화를 Clarity에서 봐요 |
-| ⑦ | 차트 편집 없이 이탈한 사용자 비율 | `editor_leave`(`edited = false`, `exported = false`) ÷ `editor_leave` 전체 | 자유 형식, 필터 `restored = false`(새로 연 것만) | 탭 강제 종료는 빠질 수 있어요 → 보완: 세그먼트 '`editor_open` 했고 `option_set` · `export_chart` 안 함'(사용자 기준) |
+| ⑦ | 차트 편집 없이 이탈한 사용자 비율 | `editor_leave`(`edited = false`, `exported = false`) ÷ `editor_leave` 전체 | 자유 형식, 필터 이벤트 이름 = `editor_leave`. **`restored` 필터는 걸지 않아요**(이 값은 `editor_open`에만 있어서, 걸면 0이 나와요) | 새로고침 직전의 닫힘도 한 번으로 세서 조금 높게 나올 수 있어요. 탭 강제 종료는 빠질 수 있어요 → 보완: 세그먼트 '`editor_open`(`restored = false`) 했고 `option_change` · `option_set` · `export_chart` 없음'(사용자 기준) |
 | ⑧ | 회원가입 진입 대비 가입 완료율 | `sign_up` 사용자 ÷ `signup_start` 사용자 | 유입경로 `signup_start` → `signup_code_sent` → `sign_up`, 분석 기준 `trigger` · `from` | 로그인 화면의 소셜 버튼으로 바로 가입한 사람은 `signup_start` 없이 `sign_up`만 있어요(따로 세요). 같은 사람이 다른 기기에서 가입하면 이어지지 않아요 |
 
 - 사람 수(사용자)로 볼지, 횟수(이벤트 수)로 볼지를 먼저 정해요. 전환율은 **사용자**, 실패율은 **이벤트 수**가 기본이에요.

@@ -5,7 +5,7 @@ PR #61(사용 데이터 이벤트)에 넣으려던 변경 중 `.github/workflows
 
 ## 왜 필요한가
 
-- 사이트는 `NEXT_PUBLIC_CLARITY_ID`가 있을 때만 Clarity를 불러와요(`components/analytics.tsx`).
+- 사이트는 `NEXT_PUBLIC_CLARITY_ID`가 있을 때만 Clarity를 불러와요(`components/analytics.tsx`가 값을 읽고 `analytics-client.tsx`가 스크립트를 넣어요).
 - `NEXT_PUBLIC_*` 값은 **빌드할 때** 코드에 들어가는데, 운영 빌드(`deploy.yml`)의 `env`에는 GA 줄만 있어요.
   그래서 GitHub `production` 환경에 Clarity ID를 넣어도 운영 사이트에는 들어가지 않아요.
 

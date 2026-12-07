@@ -69,7 +69,7 @@ GA4와 Microsoft Clarity를 처음 쓰는 사람도 그대로 따라 할 수 있
 | --- | --- | --- | --- |
 | `chart_type` | 차트 종류 | `option` | 바꾼 설정 이름 |
 | `file_type` | 파일 형식 | `option_value` | 고른 값(입력은 custom) |
-| `method` | 올린 방법 · 로그인 방식 | `restored` | 되살려 연 편집 툴 |
+| `method` | 올린 방법 · 로그인 방식 | `restored` | 되살려 연 편집 툴(`editor_open`에만) |
 | `rows` | 행 수 구간 | `exported` | 편집 중 받았는지 |
 | `member` | 회원 여부 | `error_type` | 실패 · 오류 종류 |
 | `reason` | 실패 · 빈 차트 사유 | `code` | 로그인 · 가입 실패 코드 |
@@ -165,7 +165,7 @@ GA4 왼쪽 **탐색**(Explore)에서 아래 보고서를 만들어 이름을 붙
 | P1 · 재방문 D1·D7·D30 | 코호트 탐색 | 포함 조건 기타 > `export_chart`, 재방문 조건 모든 이벤트, 세부 단위 일별, 계산 표준. 날짜 범위는 두 달 이상 |
 | P1 · 차트 유형 | 자유 형식 | 행 `chart_type`, 열 이벤트 이름(`chart_select` · `export_chart` · `chart_empty`), 값 이벤트 수 |
 | P1 · 편집 기능 | 자유 형식 | 행 `option`, 열 `option_value`, 값 이벤트 수, 필터 `option_set`. 위에 `section`별 `option_change`도 |
-| P1 · 편집 없이 이탈 | 자유 형식 | 행 `edited` · `exported`, 값 이벤트 수, 필터 이벤트 이름 = `editor_leave`, `restored` = false |
+| P1 · 편집 없이 이탈 | 자유 형식 | 행 `edited` · `exported`, 값 이벤트 수, 필터 이벤트 이름 = `editor_leave`(`restored` 필터는 걸지 않아요. 이 값은 `editor_open`에만 있어요) |
 | P2 · 가입 전환 | 유입경로 탐색 | ① `signup_start` ② `signup_code_sent` ③ `sign_up`. 분석 기준 `trigger`, 다음 줄에 `signup_fail`의 `step` · `code` |
 
 - 유입경로에서 이탈이 큰 단계를 오른쪽 클릭 > **이탈한 사용자로 세그먼트 만들기** → Clarity 연동이 돼 있으면 그 사람들의 녹화로 넘어갈 수 있어요.
