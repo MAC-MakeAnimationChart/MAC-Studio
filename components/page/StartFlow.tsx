@@ -16,7 +16,7 @@ import { isPlus, kindDefaults } from "./DataChartPlus";
 import { canDraw, colKinds, lackOf, NO_COLS } from "@/lib/chartColumns";
 import { startPage as c } from "@/content/pages";
 import { START_DRAFT_KEY } from "@/lib/storage-keys";
-import { markUpload, rowBucket, secondsSinceUpload, track } from "@/lib/track";
+import { markUpload, rowBucket, secondsSinceUpload, timeBucket, track } from "@/lib/track";
 
 /**
  * StartFlow — '시작하기'(메모 153 토스 닉네임 온보딩 문법, 바탕은 연보라 .start-sky).
@@ -210,11 +210,14 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
     setFixNote("");
     setKind(null);
     setUpload({ name: file.name, ext, size: file.size, progress: 0, state: "uploading" });
+    // 시도 수(성공률의 분모): 다른 파일로 바꿔 중간에 멈춘 것도 1번으로 세요. 확장자는 영문 4자 이내만(그 밖은 other)
+    const fileType = /^[a-z]{1,4}$/.test(ext) ? ext : ext ? "other" : "none";
+    track("upload_start", { file_type: fileType, method });
     const fail = async (message: string, at: number) => {
       if (await animate(id, 0, at, 500)) setUpload((u) => (u ? { ...u, state: "error", message } : u));
     };
     if (ext !== "csv" && ext !== "xlsx") {
-      track("upload_fail", { reason: "type", file_type: ext || "none", method });
+      track("upload_fail", { reason: "type", file_type: fileType, method });
       return fail(c.errors.type, 0.3);
     }
     if (file.size > limitMb * 1024 * 1024) {
@@ -318,7 +321,8 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   const toTool = () => {
     if (!kind) return;
     snap.current = null;
-    track("chart_select", { chart_type: kind, seconds_since_upload: secondsSinceUpload() });
+    const sec = secondsSinceUpload();
+    track("chart_select", { chart_type: kind, seconds_since_upload: sec, time_bucket: timeBucket(sec) });
     if (reduced()) {
       setStep("editor");
       return;
@@ -342,6 +346,8 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   const can = (k: ChartType) => (isPlus(k) ? !!kinds && canDraw(k, kinds) : NEEDS[k].positive ? cols.positive.length > 0 : cols.nums.length > 0);
   const lackText = { "": "", pair: c.pick.needPair, positive: c.pick.needPositive, two: c.pick.needTwo, three: c.pick.needThree, dates: c.pick.needDates, flow: c.pick.needFlow, map: c.pick.needMap };
   const reason = (k: ChartType) => (isPlus(k) ? (kinds ? lackText[lackOf(k, kinds)] : "") : cols.nums.length === 0 ? c.pick.needPair : NEEDS[k].positive ? c.pick.needPositive : "");
+  // 차트 고르기 화면에 들어올 때(데이터 확인에서 · 툴에서 '차트 다시 고르기'로): 이 데이터로 고를 수 있는 차트 수만 보내요
+  const pickView = (from: "review" | "editor") => track("chart_pick_view", { from, available: LIVE.filter((it) => can(it.type as ChartType)).length, total: LIVE.length });
   const blocking = issues.some((i) => i.level === "error");
   const shown = issues.filter((i) => i.level !== "info" || i.fix);
   const notes = issues.filter((i) => i.level === "info" && !i.fix);
@@ -375,6 +381,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
         }}
         onRepick={() => {
           back();
+          pickView("editor");
           go(2);
         }}
         onNewFile={() => {
@@ -702,7 +709,13 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
               </Pill>
             )}
             {step === 1 && (
-              <Pill disabled={blocking} onClick={() => go(2)}>
+              <Pill
+                disabled={blocking}
+                onClick={() => {
+                  pickView("review");
+                  go(2);
+                }}
+              >
                 {c.next}
               </Pill>
             )}

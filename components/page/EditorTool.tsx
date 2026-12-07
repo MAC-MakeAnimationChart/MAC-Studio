@@ -19,7 +19,7 @@ import { canDraw, colKinds, lackOf, NO_COLS, plusData, plusDefaults, type Lack, 
 import { CHART_W, PAD_X } from "./chartKit";
 import { startPage } from "@/content/pages";
 import { holdPending, saveChart, useSession } from "@/lib/session";
-import { editorStats, markEditorOpen, secondsSinceUpload, touchGroup, track } from "@/lib/track";
+import { editorStats, leaveEditor, markExported, markSaveRedirect, noteOption, openEditor, secondsSinceUpload, timeBucket, touchGroup, track } from "@/lib/track";
 
 /**
  * EditorTool — 시작하기 마지막 단계의 편집 툴. 구성은 홈 첫 화면 앱 창(HeroAppMock), 겉모습은 토스 문법(메모 177~185):
@@ -250,11 +250,18 @@ export function EditorTool({
     const t = window.setTimeout(() => setBuilt(true), 1400);
     return () => window.clearTimeout(t);
   }, []);
-  // Analytics (lib/track): editor_open once, then the settings groups touched in this session
-  const opened = useRef({ kind: initialKind, from: backLabel ? "mypage" : "start" });
+  // Analytics (lib/track): editor_open once, then the settings groups touched in this session,
+  // editor_leave once when this screen goes away (another page, '차트 다시 고르기', closing or reloading the tab)
+  const opened = useRef({ kind: initialKind, from: backLabel ? "mypage" : "start", restored: !backLabel && !!initialState });
+  const kindNow = useRef(initialKind);
   useEffect(() => {
-    markEditorOpen();
-    track("editor_open", { chart_type: opened.current.kind, from: opened.current.from });
+    openEditor({ chart_type: opened.current.kind, from: opened.current.from, restored: opened.current.restored });
+    const unload = () => leaveEditor(kindNow.current, true);
+    window.addEventListener("pagehide", unload);
+    return () => {
+      window.removeEventListener("pagehide", unload);
+      leaveEditor(kindNow.current);
+    };
   }, []);
 
   /* 표(데이터셋 탭에서 고치면 바뀌어요) */
@@ -331,7 +338,11 @@ export function EditorTool({
   const [dpi, setDpi] = useState(300);
   const [fileName, setFileName] = useState("");
   const [saved, setSaved] = useState("");
-  const set = <K extends keyof ChartOpts>(k: K, v: ChartOpts[K]) => setOpts((o) => ({ ...o, [k]: v }));
+  // 사람이 바꾼 설정만 세요(lib/track noteOption — 정해 둔 옵션 이름과 고른 값, 글자 입력은 'custom'만)
+  const set = <K extends keyof ChartOpts>(k: K, v: ChartOpts[K]) => {
+    if (opts[k] !== v) noteOption(k, v, kind);
+    setOpts((o) => ({ ...o, [k]: v }));
+  };
   // 색 고르기 창의 처음 색 = 지금 고른 기본색(위 chartHex)
   const pickerStart = useSyncExternalStore(noSubscribe, () => chartHex(String(opts.color)), () => "");
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
@@ -357,7 +368,7 @@ export function EditorTool({
     // 원형·도넛은 범례를 오른쪽 목록으로(기존 디자인), 막대·선으로 돌아오면 위로
     if (isRound(k) && !isRound(from)) setOpts((o) => ({ ...o, legend: true, legendPos: "right" }));
     else if (!isRound(k) && isRound(from)) setOpts((o) => ({ ...o, legendPos: "top", legend: !!NEEDS[k].multi }));
-    else if (NEEDS[k].multi && !NEEDS[from].multi) set("legend", true);
+    else if (NEEDS[k].multi && !NEEDS[from].multi) setOpts((o) => ({ ...o, legend: true }));
     if (NEEDS[k].error && at.ec < 0) {
       const guess = guessErr(at.labelCol, at.vc);
       if (guess >= 0) setErrorCol(guess);
@@ -536,6 +547,7 @@ export function EditorTool({
   // Not signed in: the chart is held, then saved right after login / sign-up
   const holdChart = (to: "login" | "signup") => () => {
     track("save_redirect", { to, chart_type: kind });
+    markSaveRedirect();
     holdPending(chartPayload());
   };
   const used = (group: string) => () => touchGroup(group, kind);
@@ -557,22 +569,34 @@ export function EditorTool({
   const summary = `${rowsText} · ${c.grid2.labelCol} ${colLetter(labelCol)}${c.grid2.colUnit} · ${c.grid2.valueCol} ${vcs.map(colLetter).join(", ")}${c.grid2.colUnit}`;
 
   const baseName = (fileName || chartTitle || "chart").replace(/[\\/:*?"<>|]/g, "_");
+  // 다운로드: 누르면 export_start(시도), 파일을 만들어 내보내면 export_chart(완료), 만들다 실패하면 export_fail
   const download = async () => {
-    track("export_chart", {
-      format: exportTab === 1 ? "CSV" : format,
-      dpi: exportTab === 1 ? undefined : dpi,
-      chart_type: kind,
-      member: !!session,
-      ...editorStats(),
-      seconds_since_upload: secondsSinceUpload(),
-    });
+    const fmt = exportTab === 1 ? "CSV" : format;
+    const res = exportTab === 1 ? undefined : dpi;
+    track("export_start", { format: fmt, dpi: res, chart_type: kind });
+    const done = () => {
+      markExported();
+      const sec = secondsSinceUpload();
+      track("export_chart", { format: fmt, dpi: res, chart_type: kind, member: !!session, ...editorStats(), seconds_since_upload: sec, time_bucket: timeBucket(sec) });
+    };
     if (exportTab === 1) {
       // QA X-04: 표를 내려받는 파일 이름은 차트 제목이 아니라 데이터셋 이름 기준
       setSaved(exportCsv(toCsv(data.cols.map((col) => col.name), data.rows), (data.name || baseName).replace(/\.[^.]+$/, "").replace(/[\/:*?"<>|]/g, "_")));
+      done();
       return;
     }
-    if (!svg.current) return;
-    setSaved(await exportChart(svg.current, format, baseName, size.w, size.h, dpi));
+    if (!svg.current) {
+      track("export_fail", { format: fmt, error_type: "no_chart" });
+      return;
+    }
+    try {
+      setSaved(await exportChart(svg.current, format, baseName, size.w, size.h, dpi));
+      done();
+    } catch (e) {
+      // 오류 종류만(lib/exportChart가 던지는 svg · canvas · blob), 오류는 원래처럼 그대로 올려요
+      track("export_fail", { format: fmt, error_type: e instanceof Error && /^(svg|canvas|blob)$/.test(e.message) ? e.message : "other" });
+      throw e;
+    }
   };
 
   const colOptions = (idx: number[]) => idx.map((i) => ({ value: i, label: data.cols[i].name }));
@@ -587,6 +611,13 @@ export function EditorTool({
   const shapeTitle = ui ? (ui.shape === "bar" ? c.groups.bar : ui.shape === "line" ? c.groups.line : ui.shape === "round" ? c.groups.round : pc.shapes[ui.shape]) : bars ? c.groups.bar : lineish ? c.groups.line : c.groups.round;
   const labelTitle = !ui ? c.label : need.flow ? pc.label.flow : need.dates ? pc.label.dates : need.map ? pc.label.map : need.race ? pc.label.race : need.obs === "grouped" ? pc.label.grouped : need.obs === "points" ? pc.label.points : c.label;
   const plusReady = !need.dates || (cols.start >= 0 && cols.end >= 0);
+  // 그릴 값이 없어 안내 문구만 보이는 상태(행을 다 뺐거나 필요한 열이 없을 때) — 그 상태가 될 때마다 한 번
+  const drawable = chartData.labels.length > 0 && (isPlus(kind) ? plusReady && (need.dates || vc >= 0) : vc >= 0);
+  const emptyReason = drawable ? "" : chartData.labels.length === 0 ? "no_rows" : !plusReady ? "no_dates" : "no_value_col";
+  useEffect(() => {
+    kindNow.current = kind;
+    if (emptyReason) track("chart_empty", { chart_type: kind, reason: emptyReason });
+  }, [emptyReason, kind]);
   const unknown = need.map ? unknownCountries(chartData.labels) : [];
   // QA ②: 값 열을 여러 개 고른 차트에서 열마다 크기(중앙값)가 10배 넘게 다르면 작은 쪽이 보이지 않아요
   const unitMix = useMemo(() => {
@@ -856,14 +887,14 @@ export function EditorTool({
         <main data-clarity-mask="True" className="flex min-w-0 flex-col p-4 md:p-6 lg:overflow-y-auto">
           {tab === "data" ? (
             <div key="data" className="editor-swap flex min-h-0 flex-1 flex-col">
-              <DataGrid data={data} onChange={editData} inChart={inChart} mode={rowMode} onRowClick={onRowClick} labelCol={labelCol} valueCols={vcs} summary={summary} />
+              <DataGrid data={data} onChange={(names, rows) => { noteOption("table", "edited", kind); editData(names, rows); }} inChart={inChart} mode={rowMode} onRowClick={onRowClick} labelCol={labelCol} valueCols={vcs} summary={summary} />
             </div>
           ) : (
             <div key="chart" className={`flex min-h-0 flex-1 flex-col gap-4 ${built ? "editor-swap" : ""}`}>
               <div className="flex flex-col gap-4 xl:flex-row">
                 <div style={build(2).style} className="tool-build min-w-0 flex-1 overflow-hidden rounded-xl bg-bg-primary p-4">
                   <div className="overflow-hidden rounded-lg">
-                    {chartData.labels.length > 0 && (isPlus(kind) ? plusReady && (need.dates || vc >= 0) : vc >= 0) ? (
+                    {drawable ? (
                       <DataChart
                         key={kind}
                         ref={svg}
@@ -945,7 +976,7 @@ export function EditorTool({
           <Group title={c.groups.data} open={!!open.data} onToggle={() => toggle("data")} onUse={used("data")} mask>
             {!(ui && need.obs === "pooled") && (
               <Field label={labelTitle}>
-                <Dropdown label={labelTitle} value={labelCol} onChange={(v) => setLabelCol(Number(v))} options={data.cols.map((col, i) => ({ value: i, label: col.name }))} />
+                <Dropdown label={labelTitle} value={labelCol} onChange={(v) => { noteOption("labelCol", v, kind); setLabelCol(Number(v)); }} options={data.cols.map((col, i) => ({ value: i, label: col.name }))} />
               </Field>
             )}
             {ui && need.group && (
@@ -1065,10 +1096,10 @@ export function EditorTool({
             {need.error && (
               // 오차 열이 없으면 막대만 그려져 일반 막대 차트처럼 보여요 → 왜 그런지, 어떻게 하면 되는지 칸 아래에 알려 줘요
               <Field label={c.error.label} hint={ec >= 0 ? undefined : errChoices.length ? c.error.pickHint : c.error.missing}>
-                <Dropdown label={c.error.label} value={ec} onChange={(v) => setErrorCol(Number(v))} options={[{ value: -1, label: c.error.none }, ...colOptions(errChoices)]} />
+                <Dropdown label={c.error.label} value={ec} onChange={(v) => { noteOption("errorCol", v, kind); setErrorCol(Number(v)); }} options={[{ value: -1, label: c.error.none }, ...colOptions(errChoices)]} />
               </Field>
             )}
-            <Segmented label={c.rows.label} value={rowMode} onChange={setRowMode} options={[{ value: "range", label: c.rows.modes[0] }, { value: "pick", label: c.rows.modes[1] }]} />
+            <Segmented label={c.rows.label} value={rowMode} onChange={(v) => { noteOption("rowMode", v, kind); setRowMode(v); }} options={[{ value: "range", label: c.rows.modes[0] }, { value: "pick", label: c.rows.modes[1] }]} />
             {rowMode === "range" ? (
               <div>
                 <div className="flex items-center gap-2">
@@ -1095,7 +1126,7 @@ export function EditorTool({
             )}
             {need.sort && !need.autoSort && (
               <Field label={c.sort.label}>
-                <Dropdown label={c.sort.label} value={sort} onChange={(v) => setSort(Number(v))} options={c.sort.options.map((l, i) => ({ value: i, label: l }))} />
+                <Dropdown label={c.sort.label} value={sort} onChange={(v) => { noteOption("sort", Number(v), kind); setSort(Number(v)); }} options={c.sort.options.map((l, i) => ({ value: i, label: l }))} />
               </Field>
             )}
             {ui && need.bins && (
@@ -1106,12 +1137,12 @@ export function EditorTool({
             {ui && need.smooth && <Slider label={pc.smoothing} value={opts.smoothing} min={25} max={300} unit="%" onChange={(v) => set("smoothing", v)} />}
             {mergeable && (
               <Field label={c.merge.label}>
-                <Segmented value={merge} onChange={setMerge} options={c.merge.options.map((l, i) => ({ value: i, label: l }))} />
+                <Segmented value={merge} onChange={(v) => { noteOption("merge", v, kind); setMerge(v); }} options={c.merge.options.map((l, i) => ({ value: i, label: l }))} />
               </Field>
             )}
             {!(ui && need.obs) && (
               <Field label={c.count.label}>
-                <input type="number" min={1} inputMode="numeric" value={count} placeholder={c.count.placeholder} onChange={(e) => setCount(e.target.value)} className={`${CONTROL} tabular-nums`} />
+                <input type="number" min={1} inputMode="numeric" value={count} placeholder={c.count.placeholder} onChange={(e) => { noteOption("count", e.target.value, kind); setCount(e.target.value); }} className={`${CONTROL} tabular-nums`} />
               </Field>
             )}
             {round && <Switch label={c.groupRest} on={opts.groupRest} onChange={(v) => set("groupRest", v)} />}
@@ -1119,7 +1150,7 @@ export function EditorTool({
 
           <Group title={c.groups.title} open={!!open.title} onToggle={() => toggle("title")} onUse={used("title")} mask>
             <Field label={c.titleText}>
-              <input value={title} placeholder={defaultTitle} maxLength={textMax(opts.titleSize)} onChange={(e) => setTitle(e.target.value.slice(0, textMax(opts.titleSize)))} className={CONTROL} />
+              <input value={title} placeholder={defaultTitle} maxLength={textMax(opts.titleSize)} onChange={(e) => { noteOption("title", e.target.value, kind); setTitle(e.target.value.slice(0, textMax(opts.titleSize))); }} className={CONTROL} />
             </Field>
             <Switch label={c.showTitle} on={opts.showTitle} onChange={(v) => set("showTitle", v)} />
             {opts.showTitle && (
@@ -1154,7 +1185,7 @@ export function EditorTool({
                       aria-label={c.colorNames[k - 1]}
                       title={c.colorNames[k - 1]}
                       aria-pressed={on}
-                      onClick={() => setOpts((o) => ({ ...o, color: k, custom: "" }))}
+                      onClick={() => { noteOption("color", k, kind); setOpts((o) => ({ ...o, color: k, custom: "" })); }}
                       className="flex aspect-square items-center justify-center rounded-full text-text-on-brand transition-transform duration-200 hover:scale-110"
                       style={{ background: `var(--color-chart-${k})` }}
                     >
@@ -1180,7 +1211,7 @@ export function EditorTool({
             <Segmented
               label={c.bg.label}
               value={bg}
-              onChange={setBg}
+              onChange={(v) => { noteOption("bg", v, kind); setBg(v); }}
               options={c.bg.options.map((b) => ({
                 value: b.key,
                 label: (
@@ -1292,11 +1323,14 @@ export function EditorTool({
                 max={120}
                 step={4}
                 unit="px"
-                onChange={(v) => setOpts((o) => {
-                  const m = [...o.margin] as ChartOpts["margin"];
-                  m[side] = v;
-                  return { ...o, margin: m };
-                })}
+                onChange={(v) => {
+                  noteOption("margin", v, kind);
+                  setOpts((o) => {
+                    const m = [...o.margin] as ChartOpts["margin"];
+                    m[side] = v;
+                    return { ...o, margin: m };
+                  });
+                }}
               />
             ))}
           </Group>

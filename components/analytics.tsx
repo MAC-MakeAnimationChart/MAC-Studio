@@ -1,4 +1,5 @@
-import Script from "next/script";
+import { Suspense } from "react";
+import { AnalyticsClient } from "@/components/analytics-client";
 
 // Google Analytics 4. Off until NEXT_PUBLIC_GA_ID (like G-XXXXXXXXXX) is set, so nothing third-party
 // loads by default. Loaded after the page is interactive so it never delays the first paint.
@@ -9,24 +10,12 @@ const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
 
 export function Analytics() {
+  // In development the page-path notes and error listeners still run, so events print with their values
+  if (!GA_ID && !CLARITY_ID && process.env.NODE_ENV === "production") return null;
+  // usePathname waits for the URL on dynamic routes (/auth/callback/[provider]); nothing to show meanwhile
   return (
-    <>
-      {GA_ID && (
-        <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-            strategy="afterInteractive"
-          />
-          <Script id="ga4-init" strategy="afterInteractive">
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');`}
-          </Script>
-        </>
-      )}
-      {CLARITY_ID && (
-        <Script id="clarity-init" strategy="afterInteractive">
-          {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");`}
-        </Script>
-      )}
-    </>
+    <Suspense fallback={null}>
+      <AnalyticsClient gaId={GA_ID} clarityId={CLARITY_ID} />
+    </Suspense>
   );
 }

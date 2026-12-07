@@ -62,7 +62,7 @@ docs/               TODO · SEO · EH_TODO · DEPLOY_AWS · BE_INTEGRATION · FR
 사용자 흐름: `/start` 한 페이지에서 파일 올리기 → 데이터 확인 → 차트 선택 → 편집 및 다운로드.
 저장하면 데이터셋 폴더 아래에 쌓입니다(마이페이지). 비회원이 저장을 누르면 만들던 차트를 잠깐 맡겨 두었다가 로그인·가입하는 순간 저장합니다.
 
-**쓰지 않는 옛 화면 코드:** `components/charts/*`, `components/*.tsx`(소문자 파일 중 analytics · json-ld · session-restore ·
+**쓰지 않는 옛 화면 코드:** `components/charts/*`, `components/*.tsx`(소문자 파일 중 analytics · analytics-client · json-ld · session-restore ·
 storage-cleanup · social-callback · mock-provider · reset-password-form · withdraw-form · confirm-dialog 를 뺀 나머지),
 `lib/chart-spec.ts` 외 차트 계산 파일 일부는 리디자인 전 화면이 쓰던 것입니다. 새 화면은 이 파일들을 import하지 않습니다
 옛 홈(`components/home/*`), 옛 머리·꼬리(`site-header.tsx`, `site-footer.tsx`), 옛 라우트(`app/guide/page.tsx`, `app/studio/editor/*`,

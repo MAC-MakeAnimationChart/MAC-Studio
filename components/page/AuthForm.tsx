@@ -14,7 +14,7 @@ import { emailLogin, emailSignup, restoreSession, userKey } from "@/lib/auth-api
 import { CODE_LENGTH, sendVerificationCode, takeVerificationToken, verifyCode } from "@/lib/email-verification";
 import { flushPending, signIn } from "@/lib/session";
 import { startSocialLogin } from "@/lib/social-auth";
-import { track } from "@/lib/track";
+import { cameFrom, cameToSave, errCode, track } from "@/lib/track";
 
 /**
  * AuthForm — 로그인 · 회원가입 한 부품(mode로 바꿔요).
@@ -51,6 +51,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const normalized = email.trim().toLowerCase();
 
+  // Analytics: 가입 화면에 들어온 곳(앞 화면 이름)과 저장하려다 왔는지 — 가입 진입 대비 완료율의 분모
+  useEffect(() => {
+    if (mode === "signup") track("signup_start", { from: cameFrom(), trigger: cameToSave() ? "save" : "other" });
+  }, [mode]);
+
   useEffect(() => {
     if (step !== "code") return;
     const tick = () => setNow(Date.now());
@@ -71,7 +76,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setNotice("");
     const res = await sendVerificationCode(normalized);
     setBusy(false);
-    if (!res.ok) return setNotice(res.error);
+    if (!res.ok) {
+      track("signup_fail", { method: "email", step: "code_send", code: res.retryInMs ? "RATE_LIMIT" : "SEND_FAILED" });
+      return setNotice(res.error);
+    }
+    track("signup_code_sent", { resend: step === "code" });
     setSent({ devCode: res.devCode ?? "", expiresAt: res.expiresAt, sentAt: res.sentAt, resendAfterMs: res.resendAfterMs });
     setNow(res.sentAt); // the timer effect keeps it current from here
     setCode("");
@@ -87,6 +96,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       track("login", { method: "email" });
       finish();
     } catch (e) {
+      track("login_fail", { method: "email", code: errCode(e) });
       fail(e, c.failed.login);
     } finally {
       setBusy(false);
@@ -101,6 +111,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setBusy(true);
     const res = await verifyCode(normalized, code);
     if (!res.ok) {
+      track("signup_fail", { method: "email", step: "code_check", code: res.reason });
       setBusy(false);
       setCodeErr(res.error);
       if (res.reason !== "wrong") setCode("");
@@ -111,6 +122,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       track("sign_up", { method: "email" });
       finish();
     } catch (err) {
+      track("signup_fail", { method: "email", step: "account", code: errCode(err) });
       setCodeErr(err instanceof Error && err.message ? err.message : c.failed.signup);
       setCode("");
     } finally {
@@ -123,8 +135,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
     // 팝업이 막혀 페이지째 다녀와야 할 때 돌아올 곳
     const to = new URLSearchParams(window.location.search).get("next");
     const outcome = await startSocialLogin(provider, to && to.startsWith("/") ? to : "/mypage");
-    if (!outcome) return; // 팝업을 닫았어요
+    const failed = (code: string) => track(mode === "signup" ? "signup_fail" : "login_fail", { method: provider, step: "social", code });
+    if (!outcome) return failed("POPUP_CLOSED"); // 팝업을 닫았어요
     if (!outcome.ok) {
+      failed(errCode(outcome.code));
       if (outcome.code !== "ACCESS_DENIED") setNotice(outcome.message);
       return;
     }
