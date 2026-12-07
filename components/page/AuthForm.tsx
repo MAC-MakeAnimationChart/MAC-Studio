@@ -132,8 +132,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     // 팝업은 다른 창이라 받은 토큰이 이 창에 없어요 — 같이 쓰는 refresh 쿠키로 이 창의 토큰을 받아요
     await restoreSession();
     signIn(userKey(outcome.user));
-    // A first social login also creates the account; the popup does not say which, so both count as login
-    track("login", { method: provider });
+    // A first social login creates the account after the terms step (social-callback reports isNewUser)
+    track(outcome.isNewUser ? "sign_up" : "login", { method: provider });
     finish();
   };
 
