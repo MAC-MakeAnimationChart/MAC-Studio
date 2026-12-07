@@ -19,6 +19,7 @@ import { canDraw, colKinds, lackOf, NO_COLS, plusData, plusDefaults, type Lack, 
 import { CHART_W, PAD_X } from "./chartKit";
 import { startPage } from "@/content/pages";
 import { holdPending, saveChart, useSession } from "@/lib/session";
+import { editorStats, markEditorOpen, secondsSinceUpload, touchGroup, track } from "@/lib/track";
 
 /**
  * EditorTool — 시작하기 마지막 단계의 편집 툴. 구성은 홈 첫 화면 앱 창(HeroAppMock), 겉모습은 토스 문법(메모 177~185):
@@ -175,14 +176,18 @@ function Check({ label, on, onChange, disabled }: { label: string; on: boolean; 
   );
 }
 /** 접고 펴는 설정 묶음(토스 목록 문법: 굵은 제목 + 오른쪽 화살표) */
-function Group({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+function Group({ title, open, onToggle, onUse, mask, children }: { title: string; open: boolean; onToggle: () => void; onUse?: () => void; mask?: boolean; children: ReactNode }) {
   return (
     <section className="border-t border-(--color-canvas) first:border-t-0">
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center justify-between py-4 text-left">
         <span className="text-body-md font-bold text-text-primary">{title}</span>
         <Icon name="chevronDown" size={20} className={`text-icon-secondary transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && <div className="flex flex-col gap-4 pb-6">{children}</div>}
+      {open && (
+        <div onClickCapture={onUse} onChangeCapture={onUse} data-clarity-mask={mask ? "True" : undefined} className="flex flex-col gap-4 pb-6">
+          {children}
+        </div>
+      )}
     </section>
   );
 }
@@ -244,6 +249,12 @@ export function EditorTool({
   useEffect(() => {
     const t = window.setTimeout(() => setBuilt(true), 1400);
     return () => window.clearTimeout(t);
+  }, []);
+  // Analytics (lib/track): editor_open once, then the settings groups touched in this session
+  const opened = useRef({ kind: initialKind, from: backLabel ? "mypage" : "start" });
+  useEffect(() => {
+    markEditorOpen();
+    track("editor_open", { chart_type: opened.current.kind, from: opened.current.from });
   }, []);
 
   /* 표(데이터셋 탭에서 고치면 바뀌어요) */
@@ -357,6 +368,7 @@ export function EditorTool({
   const back = useRef<{ kind: ChartType; labelCol: number; valueCols: number[]; at: { vc: number; vcs: number[]; labelCol: number; ec: number }; opts: Pick<ChartOpts, "legend" | "legendPos" | "ticks" | "axisTitle"> } | null>(null);
   const pick = (k: ChartType) => {
     if (!can(k)) return;
+    if (k !== kind) track("chart_switch", { from: kind, to: k });
     // 12/04 새 16종으로(또는 새 16종에서) 바꿀 때: 그 차트에 맞는 열 · 옵션으로. 떠나는 차트가 켠 눈금 · 축 제목은 원래대로
     if (isPlus(k) || isPlus(kind)) {
       const undo = Object.fromEntries(Object.keys(kindDefaults(kind)).map((key) => [key, DEFAULT_OPTS[key as keyof ChartOpts]])) as Partial<ChartOpts>;
@@ -514,13 +526,19 @@ export function EditorTool({
   const keepChart = (asNew = false) => {
     const p = chartPayload();
     const r = saveChart(p.set, p.chart, asNew ? { folderId: ids.current.folderId } : ids.current);
+    track("save_chart", { ok: r.ok, reason: r.ok ? undefined : r.reason, chart_type: kind });
     if (r.ok) {
       if (!ids.current.folderId) onFolder?.(r.folderId);
       ids.current = { folderId: r.folderId, chartId: r.chartId };
     }
     setSaveFail(r.ok ? "" : r.reason === "storage-full" ? "full" : "failed");
   };
-  const holdChart = () => holdPending(chartPayload());
+  // Not signed in: the chart is held, then saved right after login / sign-up
+  const holdChart = (to: "login" | "signup") => () => {
+    track("save_redirect", { to, chart_type: kind });
+    holdPending(chartPayload());
+  };
+  const used = (group: string) => () => touchGroup(group, kind);
   useEffect(() => {
     if (!onSnapshot) return;
     const t = window.setTimeout(() => onSnapshot({ ...chartPayload(), ids: ids.current, types: data.cols.map((col) => col.type) }), 500);
@@ -540,6 +558,14 @@ export function EditorTool({
 
   const baseName = (fileName || chartTitle || "chart").replace(/[\\/:*?"<>|]/g, "_");
   const download = async () => {
+    track("export_chart", {
+      format: exportTab === 1 ? "CSV" : format,
+      dpi: exportTab === 1 ? undefined : dpi,
+      chart_type: kind,
+      member: !!session,
+      ...editorStats(),
+      seconds_since_upload: secondsSinceUpload(),
+    });
     if (exportTab === 1) {
       // QA X-04: 표를 내려받는 파일 이름은 차트 제목이 아니라 데이터셋 이름 기준
       setSaved(exportCsv(toCsv(data.cols.map((col) => col.name), data.rows), (data.name || baseName).replace(/\.[^.]+$/, "").replace(/[\/:*?"<>|]/g, "_")));
@@ -586,7 +612,7 @@ export function EditorTool({
           </Link>
           <span aria-hidden className="hidden h-5 w-px shrink-0 bg-(--color-canvas-strong) md:block" />
           {/* 메모 256: 파일 이름 아래 '행 · 차트 종류' 줄 삭제 */}
-          <span className="hidden min-w-0 truncate text-title-sm font-bold md:block">{data.name}</span>
+          <span data-clarity-mask="True" className="hidden min-w-0 truncate text-title-sm font-bold md:block">{data.name}</span>
         </div>
         {/* 가운데: 차트 | 데이터셋 */}
         <div className="grid grid-cols-2 gap-1 rounded-md bg-(--color-canvas) p-1" role="tablist" aria-label={c.tabsLabel}>
@@ -610,7 +636,7 @@ export function EditorTool({
               {backLabel}
             </button>
           )}
-          <button type="button" aria-label={c.save} aria-expanded={pop === "save"} onClick={() => { if (pop !== "save" && session) keepChart(); setPop(pop === "save" ? "" : "save"); }} className={`${btn} bg-(--color-canvas) text-text-primary hover:bg-(--color-canvas-strong)`}>
+          <button type="button" aria-label={c.save} aria-expanded={pop === "save"} onClick={() => { if (pop !== "save") track("save_click", { member: !!session, chart_type: kind }); if (pop !== "save" && session) keepChart(); setPop(pop === "save" ? "" : "save"); }} className={`${btn} bg-(--color-canvas) text-text-primary hover:bg-(--color-canvas-strong)`}>
             <Icon name="folder" size={16} className="text-icon-secondary" />
             <span className="hidden sm:inline">{c.save}</span>
           </button>
@@ -619,6 +645,7 @@ export function EditorTool({
             aria-label={c.download}
             aria-expanded={pop === "export"}
             onClick={() => {
+              if (pop !== "export") track("export_open", { chart_type: kind });
               setSaved("");
               setPop(pop === "export" ? "" : "export");
             }}
@@ -670,10 +697,10 @@ export function EditorTool({
                 <p className="text-body-md font-semibold text-text-primary">{c.saveTitle}</p>
                 <p className="mt-1.5 whitespace-pre-line text-body-sm text-text-secondary">{c.saveNotice}</p>
                 <div className="mt-5 grid grid-cols-2 gap-2">
-                  <Link href="/login" onClick={holdChart} className="inline-flex h-11 items-center justify-center rounded-md bg-gradient-brand text-body-md font-semibold text-text-on-brand">
+                  <Link href="/login" onClick={holdChart("login")} className="inline-flex h-11 items-center justify-center rounded-md bg-gradient-brand text-body-md font-semibold text-text-on-brand">
                     {c.login}
                   </Link>
-                  <Link href="/signup" onClick={holdChart} className="inline-flex h-11 items-center justify-center rounded-md bg-(--color-canvas) text-body-md font-semibold text-text-primary">
+                  <Link href="/signup" onClick={holdChart("signup")} className="inline-flex h-11 items-center justify-center rounded-md bg-(--color-canvas) text-body-md font-semibold text-text-primary">
                     {c.signup}
                   </Link>
                 </div>
@@ -753,7 +780,7 @@ export function EditorTool({
             <p className="px-2 text-body-sm font-semibold text-text-tertiary">{c.datasets}</p>
             <ul className="mt-2 flex flex-col gap-1">
               <li className="group flex items-center gap-1 rounded-md bg-violet-50 py-1 pl-3 pr-1 text-body-md font-semibold text-text-brand">
-                <span className="fade-end min-w-0 flex-1 py-1.5" title={data.name}>
+                <span data-clarity-mask="True" className="fade-end min-w-0 flex-1 py-1.5" title={data.name}>
                   {data.name}
                 </span>
                 {onRemoveFile && (
@@ -826,7 +853,7 @@ export function EditorTool({
         </aside>
 
         {/* 가운데: 차트 카드 + 요약 + 표 / 데이터셋 탭 */}
-        <main className="flex min-w-0 flex-col p-4 md:p-6 lg:overflow-y-auto">
+        <main data-clarity-mask="True" className="flex min-w-0 flex-col p-4 md:p-6 lg:overflow-y-auto">
           {tab === "data" ? (
             <div key="data" className="editor-swap flex min-h-0 flex-1 flex-col">
               <DataGrid data={data} onChange={editData} inChart={inChart} mode={rowMode} onRowClick={onRowClick} labelCol={labelCol} valueCols={vcs} summary={summary} />
@@ -915,7 +942,7 @@ export function EditorTool({
         <aside style={build(7).style} className="tool-build flex flex-col bg-bg-primary px-5 py-6 lg:mt-px lg:overflow-y-auto" aria-label={c.settings}>
           <p className="pb-2 text-title-sm font-bold">{c.settings}</p>
 
-          <Group title={c.groups.data} open={!!open.data} onToggle={() => toggle("data")}>
+          <Group title={c.groups.data} open={!!open.data} onToggle={() => toggle("data")} onUse={used("data")} mask>
             {!(ui && need.obs === "pooled") && (
               <Field label={labelTitle}>
                 <Dropdown label={labelTitle} value={labelCol} onChange={(v) => setLabelCol(Number(v))} options={data.cols.map((col, i) => ({ value: i, label: col.name }))} />
@@ -1090,7 +1117,7 @@ export function EditorTool({
             {round && <Switch label={c.groupRest} on={opts.groupRest} onChange={(v) => set("groupRest", v)} />}
           </Group>
 
-          <Group title={c.groups.title} open={!!open.title} onToggle={() => toggle("title")}>
+          <Group title={c.groups.title} open={!!open.title} onToggle={() => toggle("title")} onUse={used("title")} mask>
             <Field label={c.titleText}>
               <input value={title} placeholder={defaultTitle} maxLength={textMax(opts.titleSize)} onChange={(e) => setTitle(e.target.value.slice(0, textMax(opts.titleSize)))} className={CONTROL} />
             </Field>
@@ -1114,7 +1141,7 @@ export function EditorTool({
             )}
           </Group>
 
-          <Group title={c.groups.color} open={!!open.color} onToggle={() => toggle("color")}>
+          <Group title={c.groups.color} open={!!open.color} onToggle={() => toggle("color")} onUse={used("color")}>
             <div>
               <span className="text-body-sm text-text-secondary">{c.color}</span>
               <div className="mt-2 grid grid-cols-9 gap-2" role="group" aria-label={c.color}>
@@ -1166,7 +1193,7 @@ export function EditorTool({
             />
           </Group>
 
-          <Group title={shapeTitle} open={!!open.shape} onToggle={() => toggle("shape")}>
+          <Group title={shapeTitle} open={!!open.shape} onToggle={() => toggle("shape")} onUse={used("shape")}>
             {bars && (
               <>
                 <Slider label={c.barWidth} value={opts.barWidth} min={20} max={100} unit="%" onChange={(v) => set("barWidth", v)} />
@@ -1218,7 +1245,7 @@ export function EditorTool({
           </Group>
 
           {!round && (!ui || ui.axes) && (
-            <Group title={c.groups.axis} open={!!open.axis} onToggle={() => toggle("axis")}>
+            <Group title={c.groups.axis} open={!!open.axis} onToggle={() => toggle("axis")} onUse={used("axis")}>
               {(!ui || ui.grid) && <Switch label={c.grid} on={opts.grid} onChange={(v) => set("grid", v)} />}
               {(!ui || ui.ticks) && <Switch label={c.ticks} on={opts.ticks} onChange={(v) => set("ticks", v)} />}
               {(!ui || ui.axisTitle) && <Switch label={c.axisTitle} on={opts.axisTitle} onChange={(v) => set("axisTitle", v)} />}
@@ -1236,7 +1263,7 @@ export function EditorTool({
           )}
 
           {!(ui && noLegend(kind)) && (
-            <Group title={c.groups.legend} open={!!open.legend} onToggle={() => toggle("legend")}>
+            <Group title={c.groups.legend} open={!!open.legend} onToggle={() => toggle("legend")} onUse={used("legend")}>
               <Switch label={c.legend} on={opts.legend} onChange={(v) => set("legend", v)} />
               {opts.legend && (
                 <>
@@ -1248,13 +1275,13 @@ export function EditorTool({
             </Group>
           )}
 
-          <Group title={c.groups.font} open={!!open.font} onToggle={() => toggle("font")}>
+          <Group title={c.groups.font} open={!!open.font} onToggle={() => toggle("font")} onUse={used("font")}>
             <Field label={c.font.label}>
               <Dropdown label={c.font.label} value={c.font.options.includes(opts.font) ? opts.font : c.font.options[0]} onChange={(v) => set("font", String(v))} options={c.font.options.map((fo) => ({ value: fo, label: fo }))} />
             </Field>
           </Group>
 
-          <Group title={c.groups.margin} open={!!open.margin} onToggle={() => toggle("margin")}>
+          <Group title={c.groups.margin} open={!!open.margin} onToggle={() => toggle("margin")} onUse={used("margin")}>
             {/* 순서: 위 · 아래 · 왼쪽 · 오른쪽 → margin [위, 오른쪽, 아래, 왼쪽] */}
             {([0, 2, 3, 1] as const).map((side, i) => (
               <Slider
@@ -1274,7 +1301,7 @@ export function EditorTool({
             ))}
           </Group>
 
-          <Group title={c.groups.source} open={!!open.source} onToggle={() => toggle("source")}>
+          <Group title={c.groups.source} open={!!open.source} onToggle={() => toggle("source")} onUse={used("source")} mask>
             <Field label={c.groups.source}>
               <input value={opts.source} placeholder={c.source.placeholder} maxLength={80} onChange={(e) => set("source", e.target.value)} className={CONTROL} />
             </Field>

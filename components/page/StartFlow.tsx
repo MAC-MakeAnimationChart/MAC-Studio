@@ -16,6 +16,7 @@ import { isPlus, kindDefaults } from "./DataChartPlus";
 import { canDraw, colKinds, lackOf, NO_COLS } from "@/lib/chartColumns";
 import { startPage as c } from "@/content/pages";
 import { START_DRAFT_KEY } from "@/lib/storage-keys";
+import { markUpload, rowBucket, secondsSinceUpload, track } from "@/lib/track";
 
 /**
  * StartFlow — '시작하기'(메모 153 토스 닉네임 온보딩 문법, 바탕은 연보라 .start-sky).
@@ -197,7 +198,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
       requestAnimationFrame(tick);
     });
 
-  const read = async (file: File) => {
+  const read = async (file: File, method: "drop" | "picker") => {
     const id = ++job.current;
     setBook(null);
     setFolder(undefined);
@@ -212,8 +213,14 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
     const fail = async (message: string, at: number) => {
       if (await animate(id, 0, at, 500)) setUpload((u) => (u ? { ...u, state: "error", message } : u));
     };
-    if (ext !== "csv" && ext !== "xlsx") return fail(c.errors.type, 0.3);
-    if (file.size > limitMb * 1024 * 1024) return fail(c.errors.size(member), 0.3);
+    if (ext !== "csv" && ext !== "xlsx") {
+      track("upload_fail", { reason: "type", file_type: ext || "none", method });
+      return fail(c.errors.type, 0.3);
+    }
+    if (file.size > limitMb * 1024 * 1024) {
+      track("upload_fail", { reason: "size", file_type: ext, method, member, size_mb: Math.ceil(file.size / 1048576) });
+      return fail(c.errors.size(member), 0.3);
+    }
     const parsing = (async () => {
       try {
         if (ext === "csv") {
@@ -233,9 +240,12 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
     const [ok, result] = await Promise.all([animate(id, 0, 1, UPLOAD_MS), parsing]);
     if (!ok || job.current !== id) return;
     if (typeof result === "string") {
+      track("upload_fail", { reason: result === c.errors.empty ? "empty" : "read", file_type: ext, method });
       setUpload((u) => (u ? { ...u, progress: 0.86, state: "error", message: result } : u));
       return;
     }
+    markUpload();
+    track("upload_file", { file_type: ext, method, rows: rowBucket(result.rows.length), cols: result.headers.length, member });
     setRaw(result);
     setUpload((u) => (u ? { ...u, progress: 1, state: "done" } : u));
   };
@@ -258,6 +268,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   const undo = () => {
     const prev = history[history.length - 1];
     if (!prev) return;
+    track("data_fix_undo");
     setHistory((h) => h.slice(0, -1));
     setRaw(prev);
     setFixNote(c.check.undone);
@@ -283,7 +294,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
     e.preventDefault();
     setOver(false);
     const f = e.dataTransfer.files?.[0];
-    if (f) read(f);
+    if (f) read(f, "drop");
   };
 
   const reset = () => {
@@ -307,6 +318,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
   const toTool = () => {
     if (!kind) return;
     snap.current = null;
+    track("chart_select", { chart_type: kind, seconds_since_upload: secondsSinceUpload() });
     if (reduced()) {
       setStep("editor");
       return;
@@ -400,7 +412,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
             <In i={1} className="mt-10 w-full max-w-measure-lg">
               {upload ? (
                 /* 메모 174: 올리기 시작하면 바로 파일 카드 하나로(올리기 칸과 나란히 두지 않음) — 진행 막대 → 다 올리면 큰 체크 + 크기·행·열(163) */
-                <div className="start-in flex items-center gap-4 rounded-3xl bg-bg-primary/90 px-6 py-5 text-left">
+                <div data-clarity-mask="True" className="start-in flex items-center gap-4 rounded-3xl bg-bg-primary/90 px-6 py-5 text-left">
                   {upload.state === "done" ? <Icon name="checkCircle" size={24} className="start-pop size-9 shrink-0 text-icon-brand" /> : <FileBadge ext={upload.ext} />}
                   <span className="min-w-0 flex-1">
                     <span className={`block text-label-md ${upload.state === "error" ? "whitespace-pre-line text-status-error" : "truncate text-text-primary"}`}>{upload.state === "error" ? upload.message : upload.name}</span>
@@ -452,7 +464,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
                     className="sr-only"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
-                      if (f) read(f);
+                      if (f) read(f, "picker");
                     }}
                   />
                   <Icon name="folder" size={24} className={`size-10 text-icon-brand transition-transform duration-300 ${over ? "-translate-y-1 scale-110" : ""}`} />
@@ -468,7 +480,7 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
           {/* ── 2 데이터 확인(메모 161·167~170 + 12/01 팀 서비스 점검: 점검 결과 → 표) ── */}
           {step === 1 && table && raw && (
             <In i={1} className="mt-12 w-full max-w-card-lg">
-              <div className="rounded-3xl bg-bg-primary/90 px-6 py-7 text-left md:px-10 md:py-10">
+              <div data-clarity-mask="True" className="rounded-3xl bg-bg-primary/90 px-6 py-7 text-left md:px-10 md:py-10">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-title-sm text-text-primary">{table.name}</p>
@@ -490,7 +502,10 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
                         type="button"
                         onClick={() => {
                           const r = autoFix(raw);
-                          if (r.applied.length) applyFix(r.data, c.check.fixedN(r.applied.length));
+                          if (r.applied.length) {
+                            track("data_fix_apply", { fix_id: "all", mode: "all", count: r.applied.length });
+                            applyFix(r.data, c.check.fixedN(r.applied.length));
+                          }
                         }}
                         className="inline-flex h-10 items-center gap-1.5 rounded-pill bg-gradient-brand px-4 text-body-sm font-semibold text-text-on-brand hover:bg-right"
                       >
@@ -528,7 +543,10 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
                             {it.fix && (
                               <button
                                 type="button"
-                                onClick={() => applyFix(it.fix!.apply(raw), c.check.fixed(it.fix!.label))}
+                                onClick={() => {
+                                  track("data_fix_apply", { fix_id: it.id, mode: "single" });
+                                  applyFix(it.fix!.apply(raw), c.check.fixed(it.fix!.label));
+                                }}
                                 className="inline-flex h-10 shrink-0 items-center self-start rounded-pill bg-bg-primary px-4 text-body-sm font-semibold text-text-primary transition-colors hover:bg-(--color-canvas) sm:self-center"
                               >
                                 {it.fix.label}
@@ -656,12 +674,30 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
             )}
             {/* 12/05: 1단계에서만 '튜토리얼 보기'(이전 버튼 자리 · 같은 부드러운 알약) */}
             {step === 0 && (
-              <Pill tone="soft" onClick={() => setTutorial(true)}>
+              <Pill
+                tone="soft"
+                onClick={() => {
+                  track("tutorial_open");
+                  setTutorial(true);
+                }}
+              >
                 {c.tutorial.open}
               </Pill>
             )}
             {step === 0 && (
-              <Pill disabled={upload?.state !== "done"} onClick={() => go(1)}>
+              <Pill
+                disabled={upload?.state !== "done"}
+                onClick={() => {
+                  // ids are fixed rule names (headers, empty-cols …), never the user's data
+                  track("data_check_view", {
+                    errors: issues.filter((i) => i.level === "error").length,
+                    warnings: issues.filter((i) => i.level === "warn").length,
+                    fixable: issues.filter((i) => i.fix).length,
+                    issue_ids: issues.map((i) => i.id).join(",") || "none",
+                  });
+                  go(1);
+                }}
+              >
                 {c.next}
               </Pill>
             )}

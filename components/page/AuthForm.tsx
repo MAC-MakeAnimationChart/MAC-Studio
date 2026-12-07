@@ -14,6 +14,7 @@ import { emailLogin, emailSignup, restoreSession, userKey } from "@/lib/auth-api
 import { CODE_LENGTH, sendVerificationCode, takeVerificationToken, verifyCode } from "@/lib/email-verification";
 import { flushPending, signIn } from "@/lib/session";
 import { startSocialLogin } from "@/lib/social-auth";
+import { track } from "@/lib/track";
 
 /**
  * AuthForm — 로그인 · 회원가입 한 부품(mode로 바꿔요).
@@ -83,6 +84,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setNotice("");
     try {
       signIn(userKey(await emailLogin(normalized, pw)));
+      track("login", { method: "email" });
       finish();
     } catch (e) {
       fail(e, c.failed.login);
@@ -106,6 +108,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     }
     try {
       signIn(userKey(await emailSignup(normalized, pw, takeVerificationToken(normalized))));
+      track("sign_up", { method: "email" });
       finish();
     } catch (err) {
       setCodeErr(err instanceof Error && err.message ? err.message : c.failed.signup);
@@ -129,6 +132,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     // 팝업은 다른 창이라 받은 토큰이 이 창에 없어요 — 같이 쓰는 refresh 쿠키로 이 창의 토큰을 받아요
     await restoreSession();
     signIn(userKey(outcome.user));
+    // A first social login also creates the account; the popup does not say which, so both count as login
+    track("login", { method: provider });
     finish();
   };
 
