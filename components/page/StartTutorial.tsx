@@ -15,6 +15,7 @@ import { usePrefersReducedMotion } from "@/lib/reduced-motion";
 import { DataChart, DEFAULT_OPTS } from "./DataChart";
 import { kindDefaults } from "./DataChartPlus";
 import { ScaleBox } from "./ScaleBox";
+import { track } from "@/lib/track";
 
 /**
  * StartTutorial — 시작하기 1단계 '튜토리얼 보기'(12/05 사용자 요청, 레퍼런스 mac_fin.html 첫 화면 연출 문법).
@@ -651,6 +652,13 @@ export function StartTutorial({ onClose, inline = false }: { onClose?: () => voi
   const canvas = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   const n = STEPS.length;
+  // Analytics: the furthest step seen, sent when the dialog closes (X, Esc, 끝 button)
+  const furthest = useRef(0);
+  useEffect(() => {
+    if (inline) return;
+    const seen = furthest;
+    return () => track("tutorial_close", { furthest_step: seen.current + 1, steps: n, completed: seen.current === n - 1 });
+  }, [inline, n]);
 
   useEffect(() => {
     close.current = onClose;
@@ -672,6 +680,7 @@ export function StartTutorial({ onClose, inline = false }: { onClose?: () => voi
       const k = (i + n) % n;
       const v = still || !play ? 1 : 0;
       stepRef.current = k;
+      furthest.current = Math.max(furthest.current, k);
       tRef.current = v;
       setStep(k);
       setT(v);

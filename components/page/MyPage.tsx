@@ -287,7 +287,7 @@ export function MyPage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-8 grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div data-clarity-mask="True" className="mt-8 grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
             {/* 왼쪽: 데이터셋 폴더 */}
             <aside className="rounded-xl border border-border-default bg-bg-primary p-3 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
               <label className="relative block">
