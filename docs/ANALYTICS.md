@@ -23,6 +23,8 @@ GA4(숫자 · 퍼널)와 Microsoft Clarity(히트맵 · 화면 녹화)를 쓰고
   시작하기의 파일 카드 · 데이터 확인 카드, 편집 툴의 가운데 영역(차트 · 요약 · 표 · 데이터셋 탭), 위 막대 · 왼쪽의 파일 이름,
   설정의 데이터 · 제목 · 출처 묶음, **마이페이지의 데이터셋 목록 · 차트 카드(12/07 추가)**. 입력칸은 Clarity가 어느 모드에서든 가려요.
   **사용자 데이터를 보여 주는 화면을 새로 만들면 같은 속성을 붙여 주세요.**
+  - `body`에 따로 그리는 목록(드롭다운)처럼 가린 영역 밖에 나오는 것은 그 요소에 직접 붙여요.
+  - **`aria-label`에는 사용자 데이터를 넣지 않아요.** 가린 영역 안이어도 Clarity가 그대로 보내요. 마스킹한 글자를 `aria-labelledby`로 가리켜요.
 - 켜기 전에 개인정보처리방침에 GA4 · Clarity를 적어야 해요(문구 확정과 법적 검토는 사람이 해요).
 
 ## 2. 이벤트 목록 (30개, 2026-12-07)
@@ -33,7 +35,7 @@ GA4(숫자 · 퍼널)와 Microsoft Clarity(히트맵 · 화면 녹화)를 쓰고
 
 | 이벤트 | 언제 | 값 |
 | --- | --- | --- |
-| `upload_start` ★ | 파일을 놓거나 고른 순간(시도) | `file_type`, `method`(drop · picker) |
+| `upload_start` ★ | 파일을 놓거나 고른 순간(시도) | `file_type`(csv · xlsx · xls · tsv · txt · other · none), `method`(drop · picker) |
 | `upload_file` | 파일을 다 읽었을 때(성공) | `file_type`(csv · xlsx), `method`, `rows`(구간), `cols`, `member` |
 | `upload_fail` | 형식 · 용량 · 빈 파일 · 읽기 실패 | `reason`(type · size · empty · read), `file_type`, `method`, (size일 때 `size_mb`, `member`) |
 | `tutorial_open` | 1단계 '튜토리얼 보기' | 없음 |

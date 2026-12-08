@@ -210,8 +210,9 @@ function StartFlowInner({ draft }: { draft: Draft | null }) {
     setFixNote("");
     setKind(null);
     setUpload({ name: file.name, ext, size: file.size, progress: 0, state: "uploading" });
-    // 시도 수(성공률의 분모): 다른 파일로 바꿔 중간에 멈춘 것도 1번으로 세요. 확장자는 영문 4자 이내만(그 밖은 other)
-    const fileType = /^[a-z]{1,4}$/.test(ext) ? ext : ext ? "other" : "none";
+    // 시도 수(성공률의 분모): 다른 파일로 바꿔 중간에 멈춘 것도 1번으로 세요.
+    // 정해 둔 확장자만 보내요 — 점 없는 파일은 위 ext가 파일 이름 앞 4자라서 그대로 보내면 안 돼요
+    const fileType = !file.name.includes(".") ? "none" : ["csv", "xlsx", "xls", "tsv", "txt"].includes(ext) ? ext : "other";
     track("upload_start", { file_type: fileType, method });
     const fail = async (message: string, at: number) => {
       if (await animate(id, 0, at, 500)) setUpload((u) => (u ? { ...u, state: "error", message } : u));

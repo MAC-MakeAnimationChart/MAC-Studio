@@ -119,7 +119,10 @@ export function Dropdown({ value, options, onChange, label, placement = "auto" }
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${label}: ${current?.label ?? ""}`}
+        // 고른 값(열 이름·시트 이름일 수 있어요)은 aria-label에 넣지 않아요: Clarity는 가린 영역에서도 aria-label을 그대로 보내요
+        id={`${id}-btn`}
+        aria-label={label}
+        aria-labelledby={`${id}-btn ${id}-value`}
         onClick={() => (open ? close() : show())}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -131,7 +134,7 @@ export function Dropdown({ value, options, onChange, label, placement = "auto" }
           open ? "bg-(--color-canvas-strong)" : "bg-(--color-canvas) hover:bg-(--color-canvas-strong)"
         }`}
       >
-        <span className="min-w-0 truncate" title={current?.label}>
+        <span id={`${id}-value`} data-clarity-mask="True" className="min-w-0 truncate" title={current?.label}>
           {current?.label}
         </span>
         <Icon name="chevronDown" size={20} className={`shrink-0 text-icon-secondary ${open ? "rotate-180" : ""}`} />
@@ -142,6 +145,8 @@ export function Dropdown({ value, options, onChange, label, placement = "auto" }
           <ul
             ref={list}
             role="listbox"
+            // body에 따로 그려서 바깥의 마스킹이 닿지 않아요
+            data-clarity-mask="True"
             tabIndex={-1}
             aria-label={label}
             aria-activedescendant={`${id}-o${active}`}

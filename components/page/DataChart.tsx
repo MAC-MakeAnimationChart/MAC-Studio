@@ -252,9 +252,11 @@ export const DataChart = forwardRef<SVGSVGElement, Props>(function DataChart(
       className="block h-auto w-full"
       data-paper
       role="img"
-      aria-label={title || valueName}
+      aria-labelledby={id("name")}
       fontFamily={fontFamily}
     >
+      {/* 차트 이름은 aria-label 대신 desc에: Clarity는 aria-label을 가리지 않아요 */}
+      <desc id={id("name")} data-clarity-mask="True">{title || valueName}</desc>
       <defs>
         {colors.map((c, i) => (
           <linearGradient key={i} id={id(`g${i}`)} x1="0" x2="0" y1="0" y2="1">

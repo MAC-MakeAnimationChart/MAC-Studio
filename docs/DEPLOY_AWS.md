@@ -95,6 +95,7 @@ ssh-keygen -t ed25519 -f mac-studio-deploy -C "github-actions" -N '""'
    | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` · `NEXT_PUBLIC_KAKAO_CLIENT_ID` · `NEXT_PUBLIC_NAVER_CLIENT_ID` | 개발자 콘솔의 클라이언트 ID | 나중에. 비우면 가짜 로그인 화면 |
    | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` · `NEXT_PUBLIC_NAVER_SITE_VERIFICATION` | 검색엔진 소유 확인 코드 | 나중에 |
    | `NEXT_PUBLIC_GA_ID` | `G-XXXXXXXXXX` | 개인정보처리방침에 GA를 적은 뒤에 |
+   | `NEXT_PUBLIC_CLARITY_ID` | Clarity 프로젝트 ID | 개인정보처리방침에 Clarity를 적은 뒤에. 비우면 불러오지 않아요([ANALYTICS.md](ANALYTICS.md)) |
 
 > **클라이언트 비밀키(secret)는 절대 여기에 넣지 마세요.** 비밀키는 백엔드에만 둬요(CLAUDE.md "하지 말 것").
 > `NEXT_PUBLIC_*` 값은 **빌드할 때 코드에 박히므로**, 값을 바꾸면 서버에서 고치는 게 아니라 **다시 배포**해야 적용돼요.

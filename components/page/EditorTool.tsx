@@ -2,7 +2,7 @@
 
 import { originalChartData } from "@/lib/chartRows";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Icon } from "@/components/ui/Icon";
@@ -243,6 +243,8 @@ export function EditorTool({
   onSnapshot?: (s: EditorSnapshot) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
+  // 파일 이름·차트 제목은 aria-label 대신 마스킹한 글자를 가리켜 읽어요(Clarity는 aria-label을 그대로 보내요)
+  const uid = useId();
   // 메모 280: 들어올 때 판이 하나씩 올라와 쌓이며 툴이 돼요(위 막대 → 왼쪽 → 차트 → 요약 3칸 → 표 → 설정). 다 쌓인 뒤부터 탭 전환 움직임
   const build = (i: number) => ({ className: "tool-build", style: { "--b": i } as CSSProperties });
   const [built, setBuilt] = useState(false);
@@ -634,7 +636,7 @@ export function EditorTool({
   const dropped = kind === "sankey" ? sankeyDropped(chartData.labels, chartData.targets ?? [], chartData.series[0]?.values ?? []) : [];
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${chartTitle} 편집하기`} className="tool-in fixed inset-0 z-(--z-editor) flex flex-col bg-(--color-canvas) text-body-sm text-text-primary">
+    <div role="dialog" aria-modal="true" aria-labelledby={`${uid}dialog`} className="tool-in fixed inset-0 z-(--z-editor) flex flex-col bg-(--color-canvas) text-body-sm text-text-primary">
       {/* 위 막대 */}
       <header style={build(0).style} className="tool-build relative z-30 flex h-16 shrink-0 items-center justify-between gap-3 bg-bg-primary px-4 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4 md:px-6">
         <div className="flex min-w-0 items-center gap-4">
@@ -744,7 +746,7 @@ export function EditorTool({
             <Segmented value={exportTab} onChange={(v) => setExportTab(v)} options={c.export.tabs.map((l, i) => ({ value: i as 0 | 1, label: l }))} />
             <div className="mt-5 flex flex-col gap-4">
               <Field label={c.export.fileName}>
-                <input value={fileName} placeholder={chartTitle} onChange={(e) => setFileName(e.target.value)} className={CONTROL} />
+                <input data-clarity-mask="True" value={fileName} placeholder={chartTitle}onChange={(e) => setFileName(e.target.value)} className={CONTROL} />
               </Field>
               {exportTab === 0 ? (
                 <>
@@ -796,7 +798,7 @@ export function EditorTool({
                 <Icon name="download" size={20} />
                 {exportTab === 1 ? c.export.dataSubmit : c.export.submit}
               </button>
-              <p role="status" className={`text-center text-body-sm text-text-brand ${saved ? "" : "sr-only"}`}>
+              <p role="status" data-clarity-mask="True" className={`text-center text-body-sm text-text-brand ${saved ? "" : "sr-only"}`}>
                 {saved ? `${saved} · ${c.export.done}` : ""}
               </p>
             </div>
@@ -811,14 +813,16 @@ export function EditorTool({
             <p className="px-2 text-body-sm font-semibold text-text-tertiary">{c.datasets}</p>
             <ul className="mt-2 flex flex-col gap-1">
               <li className="group flex items-center gap-1 rounded-md bg-violet-50 py-1 pl-3 pr-1 text-body-md font-semibold text-text-brand">
-                <span data-clarity-mask="True" className="fade-end min-w-0 flex-1 py-1.5" title={data.name}>
+                <span id={`${uid}file`} data-clarity-mask="True" className="fade-end min-w-0 flex-1 py-1.5" title={data.name}>
                   {data.name}
                 </span>
                 {onRemoveFile && (
                   <button
                     type="button"
                     onClick={onRemoveFile}
-                    aria-label={`${data.name} ${c.removeFile}`}
+                    id={`${uid}remove`}
+                    aria-label={c.removeFile}
+                    aria-labelledby={`${uid}file ${uid}remove`}
                     title={c.removeFile}
                     className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-icon-brand opacity-0 transition-opacity hover:bg-violet-100 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                   >
@@ -836,7 +840,7 @@ export function EditorTool({
           </div>
           {/* 1024 미만: 데이터셋 목록이 숨겨지므로 파일 이름 + 파일 변경 버튼을 한 줄로(QA #6) */}
           <div className="flex items-center gap-2 lg:hidden">
-            <span className="min-w-0 flex-1 truncate rounded-md bg-violet-50 px-3 py-2.5 text-body-md font-semibold text-text-brand" title={data.name}>
+            <span data-clarity-mask="True" className="min-w-0 flex-1 truncate rounded-md bg-violet-50 px-3 py-2.5 text-body-md font-semibold text-text-brand" title={data.name}>
               {data.name}
             </span>
             <button type="button" onClick={onNewFile} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md bg-(--color-canvas) px-3.5 text-body-md text-text-secondary transition-colors hover:bg-(--color-canvas-strong) hover:text-text-primary">
@@ -1342,6 +1346,7 @@ export function EditorTool({
           </Group>
         </aside>
       </div>
+      <span id={`${uid}dialog`} data-clarity-mask="True" className="sr-only">{`${chartTitle} 편집하기`}</span>
     </div>
   );
 }
