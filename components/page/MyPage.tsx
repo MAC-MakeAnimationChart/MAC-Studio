@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { toast } from "sonner";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { DataChart, DEFAULT_OPTS } from "./DataChart";
@@ -141,6 +141,8 @@ export function MyPage() {
     if (email) void refreshFromServer(email);
   }, [email]);
   const [sel, setSel] = useState("");
+  // 차트 제목은 aria-label 대신 마스킹한 글자를 가리켜 읽어요(Clarity는 aria-label을 그대로 보내요)
+  const uid = useId();
   const [q, setQ] = useState("");
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [editing, setEditing] = useState<{ set: MyDataset; chart: MyChart } | null>(null);
@@ -287,7 +289,7 @@ export function MyPage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-8 grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div data-clarity-mask="True" className="mt-8 grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
             {/* 왼쪽: 데이터셋 폴더 */}
             <aside className="rounded-xl border border-border-default bg-bg-primary p-3 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
               <label className="relative block">
@@ -367,12 +369,12 @@ export function MyPage() {
                   <ul className="mt-6 grid gap-4 md:grid-cols-2">
                     {current.charts.map((ch, k) => (
                       <li key={ch.id} className="rv-child rounded-lg border border-border-default bg-bg-primary p-3" style={{ "--i": k } as React.CSSProperties}>
-                        <button type="button" onClick={() => setEditing({ set: current, chart: ch })} aria-label={`${ch.title} ${c.edit}`} className="block w-full overflow-hidden rounded-md bg-bg-primary transition-transform duration-200 hover:scale-[1.01]">
+                        <button type="button" onClick={() => setEditing({ set: current, chart: ch })} id={`${uid}edit${k}`} aria-label={c.edit} aria-labelledby={`${uid}name${k} ${uid}edit${k}`} className="block w-full overflow-hidden rounded-md bg-bg-primary transition-transform duration-200 hover:scale-[1.01]">
                           <ChartPreview set={current} chart={ch} />
                         </button>
                         <div className="flex items-center gap-3 px-2 pb-1 pt-3">
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-body-md font-bold text-text-primary">{ch.title}</span>
+                            <span id={`${uid}name${k}`} className="block truncate text-body-md font-bold text-text-primary">{ch.title}</span>
                             <span className="block text-caption text-text-secondary">{typeName(ch.kind)}</span>
                           </span>
                           <button type="button" onClick={() => setEditing({ set: current, chart: ch })} className="h-9 rounded-md bg-(--color-canvas) px-3 text-body-sm font-semibold text-text-primary transition-colors hover:bg-(--color-canvas-strong)">
@@ -380,7 +382,9 @@ export function MyPage() {
                           </button>
                           <button
                             type="button"
-                            aria-label={`${ch.title} 삭제`}
+                            id={`${uid}delete${k}`}
+                            aria-label="삭제"
+                            aria-labelledby={`${uid}name${k} ${uid}delete${k}`}
                             title={c.deleteChart}
                             onClick={() => setConfirm({ type: "chart", setId: current.id, chartId: ch.id })}
                             className="flex size-9 items-center justify-center rounded-md bg-(--color-canvas) text-icon-secondary transition-colors hover:bg-(--color-canvas-strong) hover:text-status-error"

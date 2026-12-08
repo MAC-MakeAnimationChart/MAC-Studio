@@ -13,6 +13,7 @@ MAC(Make A Chart)의 무료 버전 **Studio**. CSV·XLSX를 올리면 차트를 
   (`lib/auth.ts`, `lib/saved.ts`, `lib/email-verification.ts`, `lib/auth-api.ts`의 mock).
   이 데모 코드의 보안 수준을 높이려고 하지 마세요. 서버가 생기면 통째로 바뀝니다.
 - **FE 서버 경유 원칙**: 파일 읽기·차트 그리기·내보내기는 브라우저 안에서만 합니다. 로그인·저장처럼 BE가 필요한 호출만 브라우저 → 이 사이트의 `/api/v1/*` → Next.js `rewrites`(`BE_ORIGIN`) → BE 순서로 갑니다. 브라우저에서 BE 주소로 직접 `fetch`하지 말고 `lib/api-client.ts`의 `api()`만 쓰세요.
+- **사용 데이터(이벤트)는 `lib/track.ts`의 `track()`으로만** 보냅니다. 파일 이름·열 이름·셀 값·차트 제목은 절대 넣지 않고, 사용자 데이터를 보여 주는 화면에는 `data-clarity-mask="True"`를 붙입니다. 목록과 규칙은 [docs/ANALYTICS.md](docs/ANALYTICS.md).
 - 사용자에게 보이는 글은 **한국어 해요체**("저장했어요", "다시 시도해 주세요")입니다. 코드 주석과
   변수명은 영어입니다.
 - 이 프로젝트의 Next.js는 학습 데이터와 다른 버전(16)입니다. Next 관련 코드를 쓰기 전에
@@ -61,7 +62,7 @@ docs/               TODO · SEO · EH_TODO · DEPLOY_AWS · BE_INTEGRATION · FR
 사용자 흐름: `/start` 한 페이지에서 파일 올리기 → 데이터 확인 → 차트 선택 → 편집 및 다운로드.
 저장하면 데이터셋 폴더 아래에 쌓입니다(마이페이지). 비회원이 저장을 누르면 만들던 차트를 잠깐 맡겨 두었다가 로그인·가입하는 순간 저장합니다.
 
-**쓰지 않는 옛 화면 코드:** `components/charts/*`, `components/*.tsx`(소문자 파일 중 analytics · json-ld · session-restore ·
+**쓰지 않는 옛 화면 코드:** `components/charts/*`, `components/*.tsx`(소문자 파일 중 analytics · analytics-client · json-ld · session-restore ·
 storage-cleanup · social-callback · mock-provider · reset-password-form · withdraw-form · confirm-dialog 를 뺀 나머지),
 `lib/chart-spec.ts` 외 차트 계산 파일 일부는 리디자인 전 화면이 쓰던 것입니다. 새 화면은 이 파일들을 import하지 않습니다
 옛 홈(`components/home/*`), 옛 머리·꼬리(`site-header.tsx`, `site-footer.tsx`), 옛 라우트(`app/guide/page.tsx`, `app/studio/editor/*`,
