@@ -635,10 +635,11 @@ const STEPS: { dur: number; path: Key[]; Screen: ComponentType<{ t: number }> }[
 ];
 
 /**
+ * fixed(12/11 홈 히어로): 화면 폭과 상관없이 가로 배치(화면 | 단계 목록)로 부모 칸을 채워요 — 히어로가 통째로 줄여 쓰는 고정 크기 칸용(inline과 함께).
  * inline(12/05 이용 안내 '이용 방법 알아보기'): 창 없이 페이지 안에 같은 화면을 그대로 놓아요.
  *  화면에 보일 때만 자동 재생, 닫기 버튼 · 바탕 잠금 · 초점 가두기 없음, 마지막 단계 '직접 해 보기'는 /start로 가요.
  */
-export function StartTutorial({ onClose, inline = false }: { onClose?: () => void; inline?: boolean }) {
+export function StartTutorial({ onClose, inline = false, fixed = false }: { onClose?: () => void; inline?: boolean; fixed?: boolean }) {
   // 움직임 줄이기: 자동 재생 없이 마지막 장면만(페이지 안에 놓이면 서버에서도 그려져서 브라우저 값은 이 훅으로 읽어요)
   const still = usePrefersReducedMotion();
   const [step, setStep] = useState(0);
@@ -770,12 +771,14 @@ export function StartTutorial({ onClose, inline = false }: { onClose?: () => voi
         : { role: "dialog", "aria-modal": true, "aria-labelledby": "tutorial-title", style: { animation: "editor-fade 0.2s ease both" } })}
       className={
         inline
-          ? "relative flex w-full flex-col overflow-hidden rounded-2xl bg-bg-primary lg:flex-row"
+          ? fixed
+            ? "relative flex h-full w-full flex-row overflow-hidden rounded-2xl bg-bg-primary"
+            : "relative flex w-full flex-col overflow-hidden rounded-2xl bg-bg-primary lg:flex-row"
           : "relative flex max-h-full w-full max-w-(--tutorial-w) flex-col overflow-y-auto rounded-2xl bg-bg-primary lg:flex-row lg:overflow-hidden"
       }
     >
         {/* 왼쪽: 브라우저 창 속 자동 재생 화면 */}
-        <div className="flex min-w-0 flex-1 items-center justify-center bg-(--color-canvas) p-4 lg:p-6">
+        <div className={`flex min-w-0 flex-1 items-center justify-center bg-(--color-canvas) ${fixed ? "p-6" : "p-4 lg:p-6"}`}>
           <div className={`w-full overflow-hidden rounded-xl bg-bg-primary shadow-[var(--shadow-card)] ${inline ? "" : "max-w-(--tutorial-screen-w)"}`}>
             <div className="flex h-10 items-center gap-3 border-b border-(--color-canvas) px-4">
               <span aria-hidden className="flex shrink-0 gap-1.5">
@@ -805,7 +808,7 @@ export function StartTutorial({ onClose, inline = false }: { onClose?: () => voi
         </div>
 
         {/* 오른쪽: 순서 · 제목 · 방법 */}
-        <div className="flex w-full shrink-0 flex-col lg:w-(--tutorial-steps-w)">
+        <div className={`flex shrink-0 flex-col ${fixed ? "w-(--tutorial-steps-w)" : "w-full lg:w-(--tutorial-steps-w)"}`}>
           {!inline && (
           <div className="flex items-center justify-between gap-3 px-6 pt-6 lg:px-8 lg:pt-8">
             <h2 id="tutorial-title" className="text-title-md font-bold text-text-primary">
@@ -822,7 +825,7 @@ export function StartTutorial({ onClose, inline = false }: { onClose?: () => voi
             </button>
           </div>
           )}
-          <ol className={`flex flex-1 flex-col gap-1 px-3 lg:overflow-y-auto lg:px-5 ${inline ? "pt-3 lg:pt-5" : "mt-4"}`}>
+          <ol className={`flex flex-1 flex-col gap-1 ${fixed ? "overflow-y-auto px-5 pt-5" : `px-3 lg:overflow-y-auto lg:px-5 ${inline ? "pt-3 lg:pt-5" : "mt-4"}`}`}>
             {tu.steps.map((s, i) => {
               const on = i === step;
               return (
@@ -854,7 +857,7 @@ export function StartTutorial({ onClose, inline = false }: { onClose?: () => voi
               );
             })}
           </ol>
-          <div className="mt-4 flex items-center gap-3 border-t border-(--color-canvas) px-6 py-5 lg:px-8">
+          <div className={`mt-4 flex items-center gap-3 border-t border-(--color-canvas) py-5 ${fixed ? "px-8" : "px-6 lg:px-8"}`}>
             {!still && (
               <button
                 type="button"
@@ -905,6 +908,7 @@ export function StartTutorial({ onClose, inline = false }: { onClose?: () => voi
   );
 
   // 페이지 안: 이용 안내 비교 표와 같은 틀(연회색 판 위 흰 카드)
+  if (inline && fixed) return card; // 히어로: 바깥 틀(유리 테)은 Hero가 그려요
   if (inline) return <div className="rounded-3xl bg-(--color-canvas) p-2">{card}</div>;
   return (
     <div className="fixed inset-0 z-(--z-editor) flex items-center justify-center p-4 md:p-6">
