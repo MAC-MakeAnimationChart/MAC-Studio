@@ -54,7 +54,7 @@ export const SITE_PAGES: SitePage[] = [
     title: "MAC Studio – 무료 차트 만들기 및 편집",
     description: SITE_DESCRIPTION,
     index: true,
-    lastModified: "2026-12-06",
+    lastModified: "2026-12-11",
     changeFrequency: "weekly",
     priority: 1,
   },
