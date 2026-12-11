@@ -1,19 +1,19 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { HERO_BAR_HI, HERO_MOCK, HeroAppMock } from "@/components/mock/HeroAppMock";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { HERO_MOCK } from "@/components/mock/HeroAppMock";
+import { StartTutorial } from "@/components/page/StartTutorial";
 import { Button } from "@/components/ui/Button";
 import { hero } from "@/content/home";
-import { STORY_LINES } from "@/lib/lines";
 
 /**
- * Hero — 가운데 제목 + 서비스 화면 목업(메모 115, 핀 890164682609421741 구성) → 보라 하늘 → 막대가 세로선으로(동전 연출은 뺐어요).
+ * Hero — 가운데 제목 + 서비스 화면 목업(메모 115, 핀 890164682609421741 구성) → 보라 하늘 → 스토리.
  * 진입: 흰 바탕에 가운데 제목, 그 아래 앱 창(HeroAppMock)만 보여요. 보라 화면은 창 바로 뒤에 같은 크기로 숨어 있어요.
  * 스크롤 0~571px(당근 실측 속도): 보라 화면이 창 뒤에서 화면 가득 펼쳐지고, 창 테두리는 흰색 → 반투명 유리로.
  *   흰 제목이 위로 빠지고(286~571) 두 번째 문장이 아래에서 올라와요(429~1000). 창은 문장 높이만큼 내려가요.
  * 그다음 창이 문장과 함께 페이지처럼 위로 끝까지 스크롤돼요(1000~1500, 스크롤한 만큼 그대로).
- * 끝: 창 속 막대 차트의 막대 8개가 그 자리에서 떠올라 가늘어지며 흰 세로선이 되고(스토리 첫 장면의 세로선 자리),
- *   위에서 아래로 그어지는 만큼 보라 화면도 위에서부터 걷혀 뒤에 깔린 스토리가 드러나요.
+ * 끝: 창은 아래로 빠지며 흐려지고, 보라 화면이 위에서부터 걷혀 뒤에 깔린 스토리가 드러나요.
+ * 12/11: 창 속 그림을 앱 화면 목업 대신 /usage의 튜토리얼(StartTutorial fixed)로 바꿨어요. 막대 → 세로선 연출은 막대가 없어서 뺐어요.
  */
 export const HERO_PX = {
   expand: 571, // 보라 화면이 펼쳐지는 거리(당근 실측: 선형)
@@ -22,7 +22,6 @@ export const HERO_PX = {
   // 후속 요청: 보라 화면이 된 뒤 → 창(UI)이 페이지처럼 위로 끝까지 한 번 스크롤되고 → 그다음 막대가 선으로
   uiScroll: [1000, 1500] as const, // 스크롤한 만큼 그대로(선형) 창과 문장이 함께 올라가요
   textOut: [1150, 1400] as const,
-  rise: [1650, 1950] as const, // 막대가 떠올라 가늘어지며 선 자리로(막대마다 18px씩 늦게)
   uiOut: [1750, 2150] as const, // 창은 막대가 떠난 뒤 아래로 빠지며 흐려져요
   draw: [1900, 2350] as const, // 위에서 아래로 선이 그어지고 보라 화면도 위에서부터 걷혀요
   pin: 2400,
@@ -111,13 +110,16 @@ function Title({ tone, rot, as: As = "h1" }: { tone: "dark" | "light"; rot: { i:
   );
 }
 
+/** 스크롤마다 Hero가 다시 그려져도 튜토리얼은 다시 그리지 않게 따로 둬요(자기 재생 상태만 바뀜) */
+const TutorialCard = memo(function TutorialCard() {
+  return <StartTutorial inline fixed />;
+});
+
 export function Hero() {
   const sec = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const secondRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const barEls = useRef<(HTMLSpanElement | null)[]>([]);
-  const lineEls = useRef<(HTMLSpanElement | null)[]>([]);
   const [px, setPx] = useState(0);
   const [vh, setVh] = useState(900);
   const [box, setBox] = useState({ top: 354, extra: 88, header: 64, vw: 1440 });
@@ -200,40 +202,6 @@ export function Hero() {
     borderColor: `color-mix(in oklab, var(--color-border-on-inverse) ${Math.round(e * 100)}%, var(--color-border-default))`,
   };
 
-  // 막대 → 세로선: 창 속 막대의 지금 자리에서 떠올라 가늘어지며 STORY_LINES 자리 위쪽에 짧게 매달렸다가, 위에서 아래로 그어져요
-  useLayoutEffect(() => {
-    const st = stageRef.current;
-    if (!st) return;
-    const sr = st.getBoundingClientRect();
-    const W = sr.width;
-    const H = sr.height;
-    barEls.current.forEach((bar, i) => {
-      const line = lineEls.current[i];
-      if (!bar || !line) return;
-      const kr = easeIO(seg(px, [HERO_PX.rise[0] + i * 18, HERO_PX.rise[1] + i * 18]));
-      const kd = easeIO(seg(px, [HERO_PX.draw[0] + i * 26, HERO_PX.draw[1] - (7 - i) * 10]));
-      if (kr <= 0) {
-        bar.style.visibility = "visible";
-        line.style.visibility = "hidden";
-        return;
-      }
-      bar.style.visibility = "hidden";
-      const b = bar.getBoundingClientRect();
-      const stub = H * 0.12;
-      const cx = lerp(b.left - sr.left + b.width / 2, (STORY_LINES[i] / 100) * W, kr);
-      const w = lerp(b.width, 1.5, kr);
-      const y0 = lerp(b.top - sr.top, 0, kr);
-      const y1 = lerp(lerp(b.bottom - sr.top, stub, kr), H, kd);
-      line.style.visibility = "visible";
-      line.style.transform = `translate3d(${cx - w / 2}px, ${y0}px, 0)`;
-      line.style.width = `${w}px`;
-      line.style.height = `${Math.max(0, y1 - y0)}px`;
-      line.style.borderRadius = `${lerp(b.width / 2, 0, kr)}px ${lerp(b.width / 2, 0, kr)}px 0 0`;
-      const base = i === HERO_BAR_HI ? "var(--color-chart-1)" : "var(--color-grey-200)";
-      line.style.background = `color-mix(in oklab, var(--color-bg-primary) ${Math.round(kr * 100)}%, ${base})`; // 창 밖 보라 위에선 흰 선
-    });
-  }, [px, vh, box]);
-
   return (
     <section ref={sec} data-section="Hero" data-header="light" className="relative z-10" style={{ height: `calc(100svh + ${HERO_PX.pin}px)` }}>
       <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden">
@@ -274,17 +242,14 @@ export function Hero() {
 
         {/* 서비스 화면 목업(메모 115) */}
         <div
-          className="pointer-events-none absolute left-0 top-0 origin-top-left"
-          style={{ transform: `translate3d(${uiLeft}px, ${uiTop}px, 0) scale(${uiScale})`, opacity: uiOp, visibility: uiOp > 0 ? "visible" : "hidden" }}
+          className="absolute left-0 top-0 origin-top-left"
+          style={{ transform: `translate3d(${uiLeft}px, ${uiTop}px, 0) scale(${uiScale})`, opacity: uiOp, visibility: uiOp > 0 ? "visible" : "hidden", pointerEvents: uiOp > 0.5 ? "auto" : "none" }}
         >
-          <HeroAppMock frame={frame} barRef={(i) => (el) => void (barEls.current[i] = el)} />
-        </div>
-
-        {/* 막대 → 세로선(보라 화면과 같이 위에서부터 걷혀요) */}
-        <div aria-hidden className="pointer-events-none absolute inset-0" style={{ clipPath: clip, WebkitClipPath: clip }}>
-          {STORY_LINES.map((_, i) => (
-            <span key={i} ref={(el) => void (lineEls.current[i] = el)} className="absolute left-0 top-0 block" style={{ visibility: "hidden" }} />
-          ))}
+          <div className="rounded-xl border p-2 backdrop-blur-md" style={{ width: HERO_MOCK.w + 16, height: HERO_MOCK.h + 16, ...frame }}>
+            <div className="h-full overflow-hidden rounded-lg bg-bg-primary">
+              <TutorialCard />
+            </div>
+          </div>
         </div>
 
         {/* 헤더 색: 보라 화면이 헤더 밑을 채우는 동안 흰 글자 */}

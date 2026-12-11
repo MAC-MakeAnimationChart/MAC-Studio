@@ -29,11 +29,11 @@ const toUri = (svg: string) =>
 
 // Official logo (components/brand/logo.tsx) with its original gradient values, drawn as a standalone SVG.
 const logoSrc = toUri(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 401 106" width="401" height="106">` +
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 437 106" width="437" height="106">` +
     `<defs><linearGradient id="band" x1="-0.93" y1="103.48" x2="135.38" y2="1.25" gradientUnits="userSpaceOnUse"><stop stop-color="#0B015E"/><stop offset="0.4" stop-color="#3912BF"/><stop offset="1" stop-color="#5803FC"/></linearGradient>` +
     `<linearGradient id="bar" x1="-23.24" y1="120.21" x2="162.65" y2="-19.2" gradientUnits="userSpaceOnUse"><stop stop-color="#F0EAFC"/><stop offset="0.35" stop-color="#B598FC"/><stop offset="1" stop-color="#5803FC"/></linearGradient></defs>` +
     SYMBOL.map((p) => `<path d="${p.d}" fill="url(#${p.g})"/>`).join("") +
-    `<path d="${WORDMARK}" fill="#060115"/><rect x="384.213" y="88.5818" width="16.1455" height="16.1455" fill="#9441D8"/></svg>`,
+    `<path d="${WORDMARK}" fill="#060115"/><rect x="420.806" y="88.5818" width="16.1455" height="16.1455" fill="#5803FC"/></svg>`,
 );
 
 // Illustration of a chart card (violet bars + a blue line, the site's chart colors).
@@ -97,7 +97,7 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center" }}>
-          <img src={logoSrc} width={188} height={50} alt="" />
+          <img src={logoSrc} width={206} height={50} alt="" />
           <div
             style={{
               display: "flex",
